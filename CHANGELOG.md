@@ -1,3 +1,10 @@
+## [2.5.34] — 2026-11-29
+
+### Corregido
+
+- **Etiqueta de higiene**: «Turnos centro social» pasa a «Turnos de voluntariado»; el texto era una
+  referencia de cliente colada en el informe de memoria del núcleo. Sin cambio de datos ni de cálculo.
+
 ## [2.5.33] — 2026-11-27
 
 ### Corregido
