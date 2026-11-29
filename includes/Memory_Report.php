@@ -240,7 +240,7 @@ class Memory_Report {
                     <tr><td>Lista de espera</td><td>' . $i['lista_espera'] . ' personas</td></tr>
                     <tr><td>Actividades activas</td><td>' . $i['actividades'] . ' (' . $i['proximas'] . ' próximas)</td></tr>
                     <tr><td>Ingresos este mes</td><td><strong>' . number_format( $ingresos_mes, 2, ',', '.' ) . '€</strong></td></tr>
-                    <tr><td>Turnos centro social</td><td>' . $t['disponibles'] . ' libres / ' . $t['ocupados'] . ' ocupados / ' . $t['cerrados'] . ' cerrados</td></tr>
+                    <tr><td>Turnos de voluntariado</td><td>' . $t['disponibles'] . ' libres / ' . $t['ocupados'] . ' ocupados / ' . $t['cerrados'] . ' cerrados</td></tr>
                 </table>
             </div>
 
