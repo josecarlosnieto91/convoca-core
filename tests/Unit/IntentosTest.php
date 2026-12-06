@@ -80,6 +80,44 @@ class IntentosTest extends TestCase {
 	}
 
 	/**
+	 * Un sello falsificado es un bot, no una persona sin sello (core#110).
+	 */
+	public function test_un_sello_falsificado_es_bot(): void {
+		$ahora = 1700000000;
+		$datos = array(
+			Anti_Bot::TRAMPA => '',
+			Anti_Bot::SELLO  => '1700000000.deadbeefdeadbeef.deadbeefdeadbeefdead',
+		);
+
+		$this->assertSame( 'sello_falso', Anti_Bot::motivo( $datos, $ahora ) );
+		$this->assertFalse( Anti_Bot::sin_sello( $datos ), 'traía sello: lo que falla es la firma' );
+	}
+
+	/**
+	 * El mismo sello no vale dos veces.
+	 */
+	public function test_el_sello_es_de_un_solo_uso(): void {
+		$ahora = 1700000000;
+		$datos = array(
+			Anti_Bot::TRAMPA => '',
+			Anti_Bot::SELLO  => Anti_Bot::firmar( $ahora - 30 ),
+		);
+
+		$this->assertNull( Anti_Bot::motivo( $datos, $ahora ) );
+		$this->assertSame( 'sello_repetido', Anti_Bot::motivo( $datos, $ahora ) );
+	}
+
+	/**
+	 * El sello va atado a la acción: el de un formulario no vale en otro.
+	 */
+	public function test_el_sello_esta_atado_a_la_accion(): void {
+		$sello = Anti_Bot::firmar( 1700000000, 'alta_socio' );
+
+		$this->assertSame( 1700000000, Anti_Bot::leer_sello( $sello, 'alta_socio' ) );
+		$this->assertNull( Anti_Bot::leer_sello( $sello, 'baja_socio' ) );
+	}
+
+	/**
 	 * Los campos ocultos llevan la trampa, el sello firmado y no estorban al teclado.
 	 */
 	public function test_los_campos_ocultos(): void {

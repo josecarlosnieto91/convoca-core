@@ -58,7 +58,7 @@ final class Anti_Bot {
 	 *
 	 * @return string
 	 */
-	public static function campos(): string {
+	public static function campos( string $accion = '' ): string {
 		$trampa = self::TRAMPA;
 		$sello  = self::SELLO;
 
@@ -66,7 +66,7 @@ final class Anti_Bot {
 			. '<label for="' . esc_attr( $trampa ) . '">No rellenar</label>'
 			. '<input type="text" id="' . esc_attr( $trampa ) . '" name="' . esc_attr( $trampa ) . '" value="" tabindex="-1" autocomplete="off" />'
 			. '</div>'
-			. '<input type="hidden" name="' . esc_attr( $sello ) . '" value="' . esc_attr( self::firmar( time() ) ) . '" />';
+			. '<input type="hidden" name="' . esc_attr( $sello ) . '" value="' . esc_attr( self::firmar( time(), $accion ) ) . '" />';
 	}
 
 	/**
@@ -75,8 +75,22 @@ final class Anti_Bot {
 	 * @param int $ts Marca de tiempo.
 	 * @return string
 	 */
-	public static function firmar( int $ts ): string {
-		return $ts . '.' . substr( hash_hmac( 'sha256', (string) $ts, wp_salt( 'nonce' ) ), 0, 20 );
+	public static function firmar( int $ts, string $accion = '' ): string {
+		$jti = bin2hex( random_bytes( 8 ) );
+
+		return $ts . '.' . $jti . '.' . self::mac( $ts, $accion, $jti );
+	}
+
+	/**
+	 * Firma del sello: ata la marca de tiempo a la acción y a su identificador de un solo uso.
+	 *
+	 * @param int    $ts     Marca de tiempo.
+	 * @param string $accion Acción ('' para el sello genérico).
+	 * @param string $jti    Identificador del sello.
+	 * @return string
+	 */
+	private static function mac( int $ts, string $accion, string $jti ): string {
+		return substr( hash_hmac( 'sha256', $ts . '|' . $accion . '|' . $jti, wp_salt( 'nonce' ) ), 0, 20 );
 	}
 
 	/**
@@ -85,18 +99,51 @@ final class Anti_Bot {
 	 * @param string $token Sello.
 	 * @return int|null
 	 */
-	public static function leer_sello( string $token ): ?int {
+	public static function leer_sello( string $token, string $accion = '' ): ?int {
+		$detalle = self::detalle_sello( $token, $accion );
+
+		return null === $detalle ? null : (int) $detalle['ts'];
+	}
+
+	/**
+	 * Sello desglosado, o `null` si la firma no vale.
+	 *
+	 * Acepta el formato antiguo (`ts.mac`, sin identificador) para no romper una página que se
+	 * sirvió antes de este cambio.
+	 *
+	 * @param string $token  Sello.
+	 * @param string $accion Acción a la que tiene que estar atado.
+	 * @return array{ts: int, jti: string}|null
+	 */
+	public static function detalle_sello( string $token, string $accion = '' ): ?array {
 		$partes = explode( '.', trim( $token ) );
-		if ( 2 !== count( $partes ) || ! ctype_digit( $partes[0] ) ) {
+
+		if ( 2 === count( $partes ) && ctype_digit( $partes[0] ) ) {
+			// Formato antiguo: sin acción ni identificador.
+			$esperado = substr( hash_hmac( 'sha256', $partes[0], wp_salt( 'nonce' ) ), 0, 20 );
+
+			if ( ! hash_equals( $esperado, $partes[1] ) ) {
+				return null;
+			}
+
+			return array(
+				'ts'  => (int) $partes[0],
+				'jti' => '',
+			);
+		}
+
+		if ( 3 !== count( $partes ) || ! ctype_digit( $partes[0] ) ) {
 			return null;
 		}
 
-		$esperado = substr( hash_hmac( 'sha256', $partes[0], wp_salt( 'nonce' ) ), 0, 20 );
-		if ( ! hash_equals( $esperado, $partes[1] ) ) {
+		if ( ! hash_equals( self::mac( (int) $partes[0], $accion, $partes[1] ), $partes[2] ) ) {
 			return null;
 		}
 
-		return (int) $partes[0];
+		return array(
+			'ts'  => (int) $partes[0],
+			'jti' => $partes[1],
+		);
 	}
 
 	/**
@@ -108,7 +155,8 @@ final class Anti_Bot {
 	public static function sin_sello( array $datos ): bool {
 		$sello = (string) ( $datos[ self::SELLO ] ?? '' );
 
-		return '' === $sello || null === self::leer_sello( $sello );
+		// Solo cuenta como «sin sello» el que no viene. Un sello falsificado es otra cosa.
+		return '' === $sello;
 	}
 
 	/**
@@ -116,7 +164,7 @@ final class Anti_Bot {
 	 *
 	 * @param array<string, mixed> $datos Datos del envío ($_POST saneado).
 	 * @param int|null             $ahora Momento actual (para las pruebas).
-	 * @return string|null honeypot | rapido | caducado
+	 * @return string|null honeypot | sello_falso | sello_repetido | rapido | caducado
 	 */
 	public static function motivo( array $datos, ?int $ahora = null ): ?string {
 		if ( '' !== trim( (string) ( $datos[ self::TRAMPA ] ?? '' ) ) ) {
@@ -131,13 +179,20 @@ final class Anti_Bot {
 			return null;
 		}
 
-		$momento = self::leer_sello( $sello );
-		if ( null === $momento ) {
-			return null;
+		$detalle = self::detalle_sello( $sello );
+
+		// Un sello que no valida es un bot: antes se dejaba pasar como si no hubiera sello (#110).
+		if ( null === $detalle ) {
+			return 'sello_falso';
+		}
+
+		// Un solo uso: el mismo sello no vale para dos envíos.
+		if ( '' !== $detalle['jti'] && false !== get_transient( self::transient_sello( $detalle['jti'] ) ) ) {
+			return 'sello_repetido';
 		}
 
 		$ahora        = $ahora ?? time();
-		$transcurrido = $ahora - $momento;
+		$transcurrido = $ahora - $detalle['ts'];
 
 		if ( $transcurrido < self::MINIMO_SEGUNDOS ) {
 			return 'rapido';
@@ -147,6 +202,20 @@ final class Anti_Bot {
 			return 'caducado';
 		}
 
+		if ( '' !== $detalle['jti'] ) {
+			set_transient( self::transient_sello( $detalle['jti'] ), 1, self::VIGENCIA_HORAS * HOUR_IN_SECONDS );
+		}
+
 		return null;
+	}
+
+	/**
+	 * Clave del sello ya usado.
+	 *
+	 * @param string $jti Identificador.
+	 * @return string
+	 */
+	private static function transient_sello( string $jti ): string {
+		return 'convoca_sello_' . md5( $jti );
 	}
 }

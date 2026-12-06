@@ -15,6 +15,7 @@
 
 namespace Convoca\Core\Tests;
 
+use Convoca\Core\Rate_Limit_Red;
 use Convoca\Core\Utils;
 use PHPUnit\Framework\TestCase;
 
@@ -181,22 +182,63 @@ final class UtilsCsvExportacionTest extends TestCase {
 	}
 
 	/**
-	 * El limitador de intentos: si la caché dice «bloqueado», no se pasa —ni se toca la base de datos—.
+	 * El contador por identidad NO cierra la puerta: cualquiera bloqueaba a una socia enviando
+	 * intentos con su correo (core#111). Endurece el tope de conexión y deja pasar.
 	 */
-	public function test_el_limitador_usa_el_atajo_de_cache(): void {
+	public function test_el_bloqueo_por_identidad_no_cierra_la_puerta(): void {
 		$identidad = 'ada@example.test';
 		$clave     = 'convoca_rl_login_id_' . md5( strtolower( $identidad ) );
 		wp_cache_set( $clave, 0, 'convoca_rate_limits' );
 
-		$this->assertFalse(
+		$this->assertTrue(
 			Utils::check_rate_limit( 'login', 10, 300, $identidad ),
-			'con la marca de bloqueo puesta, no se permite el intento'
+			'el contador de la persona no puede dejar a nadie fuera'
 		);
 
-		// Y con otra persona el contador es otro: el bloqueo de una no cierra la puerta a todos.
 		$this->assertTrue(
 			Utils::check_rate_limit( 'login', 10, 300, 'grace@example.test' ),
-			'el bloqueo es de quien lo provoca'
+			'el contador es de cada persona'
 		);
+
+	}
+
+	/**
+	 * La purga borra los contadores caducados y deja los vivos (core#111).
+	 */
+	public function test_la_purga_borra_los_contadores_caducados(): void {
+		$caducado = 'convoca_rl_login_ip_' . md5( '198.51.100.1' );
+		$vivo     = 'convoca_rl_login_ip_' . md5( '198.51.100.2' );
+
+		update_option( $caducado, ( ( time() - 10 ) << 20 ) | 3 );
+		update_option( $vivo, ( ( time() + 300 ) << 20 ) | 1 );
+
+		$borradas = Rate_Limit_Red::purgar();
+
+		$this->assertGreaterThanOrEqual( 1, $borradas );
+		$this->assertFalse( get_option( $caducado, false ), 'el caducado se va' );
+		$this->assertNotFalse( get_option( $vivo, false ), 'el vivo se queda' );
+	}
+
+	/**
+	 * La IP sale de la cabecera del proxy solo si el proxy es de confianza (core#111).
+	 */
+	public function test_la_ip_del_proxy_solo_si_es_de_confianza(): void {
+		$_SERVER['REMOTE_ADDR']          = '198.51.100.7';
+		$_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.9, 10.0.0.1';
+
+		try {
+			$this->assertSame( '198.51.100.7', Rate_Limit_Red::ip(), 'sin confianza, manda REMOTE_ADDR' );
+
+			add_filter(
+				'convoca_trusted_proxies',
+				static function () {
+					return array( '198.51.100.0/24' );
+				}
+			);
+
+			$this->assertSame( '203.0.113.9', Rate_Limit_Red::ip(), 'con proxy de confianza, la cabecera' );
+		} finally {
+			unset( $_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_X_FORWARDED_FOR'] );
+		}
 	}
 }

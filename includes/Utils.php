@@ -512,16 +512,22 @@ class Utils {
 	 * @return bool true si puede seguir; false si está bloqueado.
 	 */
 	public static function check_rate_limit( string $action, int $max = 10, int $window = 300, string $identity = '' ): bool {
-		$ip = (string) ( $_SERVER['REMOTE_ADDR'] ?? 'unknown' );
+		$ip = Rate_Limit_Red::ip();
+
+		$reforzado = false;
 
 		if ( '' !== trim( $identity ) ) {
 			$quien = strtolower( trim( $identity ) );
+
 			if ( ! self::contar_intento( 'convoca_rl_' . $action . '_id_' . md5( $quien ), $max, $window, $quien, 'persona' ) ) {
-				return false;
+				// Un contador por identidad NO puede cerrar la puerta: cualquiera bloquea a una
+				// socia enviando intentos con su correo. Se endurece el tope de conexión y se
+				// sigue, que es lo que frena la fuerza bruta sin dejar a nadie fuera (core#111).
+				$reforzado = true;
 			}
 		}
 
-		$tope_conexion = max( $max * 5, $max + 20 );
+		$tope_conexion = $reforzado ? $max : max( $max * 5, $max + 20 );
 
 		return self::contar_intento(
 			'convoca_rl_' . $action . '_ip_' . md5( $ip ),
@@ -531,6 +537,9 @@ class Utils {
 			'conexion'
 		);
 	}
+
+
+
 
 	/**
 	 * Cuenta un intento y dice si sigue permitido. Guarda el contador en una opción con la caducidad

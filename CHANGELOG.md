@@ -1,3 +1,17 @@
+## [2.5.36] — 2026-12-06
+
+### Corregido
+
+- **Un sello antibot falsificado se trata como bot (#110).** Antes se dejaba pasar como si no
+  hubiera sello. El sello va atado a la acción y es de un solo uso (transient por identificador).
+- **El limitador ya no bloquea a una persona por su correo (#111).** Un contador por identidad no
+  puede cerrar la puerta: cualquiera bloqueaba a una socia enviando intentos con su correo. Ahora
+  endurece el tope de conexión y deja pasar.
+- **La IP real se resuelve con proxies de confianza (#111).** `convoca_trusted_proxies` (IPs o
+  CIDR); sin confianza manda `REMOTE_ADDR`, y detrás de Cloudflare ya no comparten contador todos.
+- **Purga diaria de los contadores caducados (#111).** `Rate_Limit_Red::purgar()` en el cron
+  `convoca_rate_limit_purge`: ya no quedan filas en `wp_options` hasta que alguien abra el listado.
+
 ## [2.5.35] — 2026-12-06
 
 ### Corregido

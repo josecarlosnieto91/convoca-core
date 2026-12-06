@@ -151,6 +151,10 @@ class Installer {
 		if ( ! wp_next_scheduled( 'convoca_log_purge' ) ) {
 			wp_schedule_event( time(), 'daily', 'convoca_log_purge' );
 		}
+		// Purga diaria de los contadores del limitador de intentos (core#111).
+		if ( ! wp_next_scheduled( 'convoca_rate_limit_purge' ) ) {
+			wp_schedule_event( time(), 'daily', 'convoca_rate_limit_purge' );
+		}
 
 		// Run migrations.
 		self::ensure_member_access_codes();
