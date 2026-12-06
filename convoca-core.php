@@ -222,6 +222,9 @@ add_action(
 
 		// Un monitor edita actividades y turnos, no las entradas del blog (core#55).
 		add_filter( 'map_meta_cap', array( Capabilities::class, 'limitar_monitor' ), 10, 4 );
+		// Por REST las primitivas (`edit_posts`, `publish_posts`) no pasan por `map_meta_cap`:
+		// el alta de una entrada se corta aquí (core#104).
+		add_filter( 'rest_pre_insert_post', array( Capabilities::class, 'bloquear_alta_de_entrada' ), 10, 2 );
 
 		if ( is_admin() ) {
 			$admin_role = get_role( 'administrator' );

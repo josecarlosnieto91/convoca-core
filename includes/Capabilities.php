@@ -265,6 +265,32 @@ class Capabilities {
 	}
 
 	/**
+	 * Un monitor no crea ni publica entradas del blog por REST.
+	 *
+	 * `POST /wp/v2/posts` solo pide `edit_posts` / `publish_posts`, que son primitivas sin objeto:
+	 * `map_meta_cap` no llega a verlas y el corte de `limitar_monitor()` no se aplicaba, así que
+	 * un monitor publicaba en la portada y podía leer entradas privadas (auditoría 2026-12,
+	 * core#104).
+	 *
+	 * @param \stdClass|\WP_Error $prepared_post Entrada preparada para insertar.
+	 * @param \WP_REST_Request    $request       Petición.
+	 * @return \stdClass|\WP_Error
+	 */
+	public static function bloquear_alta_de_entrada( $prepared_post, $request ) {
+		$user = wp_get_current_user();
+
+		if ( ! in_array( 'monitor_actividad', (array) $user->roles, true ) ) {
+			return $prepared_post;
+		}
+
+		return new \WP_Error(
+			'convoca_monitor_no_publica',
+			__( 'Tu rol no puede crear ni publicar entradas del blog.', 'convoca-core' ),
+			array( 'status' => 403 )
+		);
+	}
+
+	/**
 	 * Ensure all granular capabilities exist on all roles.
 	 *
 	 * Call on plugins_loaded to handle upgrades without re-activation.

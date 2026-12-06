@@ -15,6 +15,14 @@ class CapabilitiesTest extends TestCase
         $this->loadClass();
     }
 
+    /**
+     * No deja el usuario de la prueba puesto para las siguientes clases.
+     */
+    protected function tearDown(): void
+    {
+        unset( $GLOBALS['_test_user_id'], $GLOBALS['_wp_stores']['users'] );
+    }
+
     public function test_un_monitor_no_edita_ni_borra_entradas(): void
     {
         $GLOBALS['_test_users'][5] = (object) array( 'ID' => 5, 'roles' => array( 'monitor_actividad' ) );
@@ -27,6 +35,36 @@ class CapabilitiesTest extends TestCase
                 "un monitor no puede $cap una entrada"
             );
         }
+    }
+
+    /**
+     * Por REST, un monitor no puede crear ni publicar una entrada del blog.
+     *
+     * `POST /wp/v2/posts` pide `edit_posts` y `publish_posts`, que son primitivas sin objeto: el
+     * corte de `map_meta_cap` no llegaba y el monitor publicaba en la portada (core#104).
+     */
+    public function test_un_monitor_no_puede_crear_entradas_por_rest(): void
+    {
+        $GLOBALS['_test_user_id'] = 5;
+        $GLOBALS['_wp_stores']['users'][5] = array( 'roles' => array( 'monitor_actividad' ) );
+
+        $resultado = \Convoca\Core\Capabilities::bloquear_alta_de_entrada( (object) array( 'post_title' => 'Hola' ), null );
+
+        $this->assertInstanceOf( \WP_Error::class, $resultado );
+        $this->assertSame( 'convoca_monitor_no_publica', $resultado->get_error_code() );
+    }
+
+    /**
+     * Y a quien no es monitor no se le corta nada.
+     */
+    public function test_un_editor_si_puede_crear_entradas(): void
+    {
+        $GLOBALS['_test_user_id'] = 6;
+        $GLOBALS['_wp_stores']['users'][6] = array( 'roles' => array( 'editor' ) );
+
+        $entrada = (object) array( 'post_title' => 'Hola' );
+
+        $this->assertSame( $entrada, \Convoca\Core\Capabilities::bloquear_alta_de_entrada( $entrada, null ) );
     }
 
     public function test_un_monitor_sigue_editando_actividades(): void
