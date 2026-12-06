@@ -95,6 +95,66 @@ class Hour_Ledger {
 	}
 
 	/**
+	 * Toma el cerrojo del hecho, reintentando un momento si está ocupado.
+	 *
+	 * @param string $clave Cerrojo.
+	 * @return string|false Token, o `false` si sigue ocupado.
+	 */
+	private static function bloquear( string $clave ) {
+		$lock = \Convoca\Core\Utils::acquire_lock( $clave, 30 );
+
+		for ( $intento = 0; ! $lock && $intento < 3; $intento++ ) {
+			usleep( 200000 ); // 0,2 s.
+			$lock = \Convoca\Core\Utils::acquire_lock( $clave, 30 );
+		}
+
+		return $lock;
+	}
+
+	/**
+	 * Reactiva la acreditación de un hecho que ya tenía registro (no se duplica).
+	 *
+	 * @param int                  $log_id Registro.
+	 * @param array<string, mixed> $datos  origen, origen_id, user_id, hours y fecha.
+	 * @return int Registro.
+	 */
+	private static function reactivar( int $log_id, array $datos ): int {
+		$origen    = (string) ( $datos['origen'] ?? '' );
+		$origen_id = (int) ( $datos['origen_id'] ?? 0 );
+		$user_id   = (int) ( $datos['user_id'] ?? 0 );
+		$hours     = (float) ( $datos['hours'] ?? 0 );
+		$fecha     = (string) ( $datos['fecha'] ?? '' );
+
+		update_post_meta( $log_id, '_convoca_horas', $hours );
+		update_post_meta( $log_id, '_convoca_fecha', $fecha );
+		update_post_meta( $log_id, '_convoca_estado', self::ESTADO_APROBADA );
+		delete_post_meta( $log_id, '_convoca_anulada_en' );
+		delete_post_meta( $log_id, '_convoca_anulada_motivo' );
+
+		// Un registro anulado pudo quedar con otro autor o estado: se normaliza.
+		update_post_meta( $log_id, '_convoca_usuario_id', $user_id );
+
+		if ( 'publish' !== get_post_status( $log_id ) ) {
+			wp_update_post(
+				array(
+					'ID'          => $log_id,
+					'post_status' => 'publish',
+				)
+			);
+		}
+
+		self::link_origin( $log_id, $origen, $origen_id );
+
+		Logger::info(
+			sprintf( 'Acreditación reactivada: registro #%d (%s #%d, %.2f h)', $log_id, $origen, $origen_id, $hours ),
+			'Core/HourLedger',
+			$log_id
+		);
+
+		return $log_id;
+	}
+
+	/**
 	 * Motivo del último fallo de `credit()`.
 	 *
 	 * @return string
@@ -143,12 +203,7 @@ class Hour_Ledger {
 		// un cerrojo huérfano dejaban a la persona sin horas y sin aviso (core#114). Cuando se
 		// rinde, `ultimo_error()` dice que fue por ocupación, no porque no se pueda acreditar.
 		$lock_key = 'hour_credit_' . $origen . '_' . $origen_id;
-		$lock     = \Convoca\Core\Utils::acquire_lock( $lock_key, 30 );
-
-		for ( $intento = 0; ! $lock && $intento < 3; $intento++ ) {
-			usleep( 200000 ); // 0,2 s.
-			$lock = \Convoca\Core\Utils::acquire_lock( $lock_key, 30 );
-		}
+		$lock     = self::bloquear( $lock_key );
 
 		if ( ! $lock ) {
 			self::$ultimo_error = 'ocupado';
@@ -165,34 +220,18 @@ class Hour_Ledger {
 		$log_id = self::find( $origen, $origen_id );
 
 		if ( $log_id ) {
-			// El hecho ya tenía acreditación: se reactiva el MISMO registro (no se duplica).
-			update_post_meta( $log_id, '_convoca_horas', $hours );
-			update_post_meta( $log_id, '_convoca_fecha', $fecha );
-			update_post_meta( $log_id, '_convoca_estado', self::ESTADO_APROBADA );
-			delete_post_meta( $log_id, '_convoca_anulada_en' );
-			delete_post_meta( $log_id, '_convoca_anulada_motivo' );
-
-			// Un registro anulado pudo quedar con otro autor o estado: se normaliza.
-			update_post_meta( $log_id, '_convoca_usuario_id', $user_id );
-			if ( 'publish' !== get_post_status( $log_id ) ) {
-				wp_update_post(
-					array(
-						'ID'          => $log_id,
-						'post_status' => 'publish',
-					)
-				);
-			}
-
-			self::link_origin( $log_id, $origen, $origen_id );
-
-			Logger::info(
-				sprintf( 'Acreditación reactivada: registro #%d (%s #%d, %.2f h)', $log_id, $origen, $origen_id, $hours ),
-				'Core/HourLedger',
-				$log_id
-			);
-
 			\Convoca\Core\Utils::release_lock( $lock_key );
-			return $log_id;
+
+			return self::reactivar(
+				(int) $log_id,
+				array(
+					'origen'    => $origen,
+					'origen_id' => $origen_id,
+					'user_id'   => $user_id,
+					'hours'     => $hours,
+					'fecha'     => $fecha,
+				)
+			);
 		}
 
 		$log_id = wp_insert_post(

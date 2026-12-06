@@ -840,7 +840,7 @@ final class AdminBackupTest extends TestCase {
 		file_put_contents( $nuevo, 'x' );
 		touch( $viejo, time() - 7200 );
 
-		$borrados = ( new Admin_Backup() )->purgar_importaciones();
+		$borrados = \Convoca\Core\Import_Temporales::purgar();
 
 		$this->assertGreaterThanOrEqual( 1, $borrados );
 		$this->assertFileDoesNotExist( $viejo, 'el abandonado se va' );

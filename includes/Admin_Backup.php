@@ -41,8 +41,8 @@ class Admin_Backup {
 		add_action( 'admin_post_convoca_export_backup', array( $this, 'handle_export' ) );
 		add_action( 'admin_post_convoca_import_backup', array( $this, 'handle_import_preview' ) );
 		add_action( 'admin_post_convoca_import_backup_run', array( $this, 'handle_import_run' ) );
-		add_action( 'admin_post_convoca_import_cancel', array( $this, 'handle_import_cancel' ) );
-		add_action( 'convoca_import_purge', array( $this, 'purgar_importaciones' ) );
+		add_action( 'admin_post_convoca_import_cancel', array( '\Convoca\Core\Import_Temporales', 'cancelar' ) );
+		add_action( 'convoca_import_purge', array( '\Convoca\Core\Import_Temporales', 'purgar' ) );
 	}
 
 	public function register_page(): void {
@@ -531,67 +531,7 @@ class Admin_Backup {
 		return $entities;
 	}
 
-	/**
-	 * Cancela la importación pendiente: borra el ZIP temporal y la vista previa.
-	 *
-	 * El enlace decía «Cancelar y borrar temporal» pero solo navegaba: el ZIP con datos personales
-	 * se quedaba en `uploads/` para siempre (core#107).
-	 *
-	 * @return void
-	 */
-	public function handle_import_cancel(): void {
-		check_admin_referer( 'convoca_import_cancel' );
 
-		if ( ! current_user_can( 'common_manage_backup' ) ) {
-			wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
-		}
-
-		$preview = get_transient( 'convoca_import_preview_' . get_current_user_id() );
-
-		if ( is_array( $preview ) && ! empty( $preview['token'] ) ) {
-			$upload_dir = wp_upload_dir();
-			$ruta       = $upload_dir['basedir'] . '/' . self::IMPORT_DIR . '/import-' . $preview['token'] . '.zip';
-
-			if ( file_exists( $ruta ) ) {
-				wp_delete_file( $ruta );
-			}
-		}
-
-		delete_transient( 'convoca_import_preview_' . get_current_user_id() );
-
-		wp_safe_redirect( admin_url( 'admin.php?page=conv-backup&import_cancelado=1' ) );
-		exit;
-	}
-
-	/**
-	 * Borra los ZIP de importación abandonados (más de una hora).
-	 *
-	 * Un ZIP de vista previa caducada se quedaba en `uploads/` con DNI y correos dentro (core#107).
-	 *
-	 * @return int Ficheros borrados.
-	 */
-	public function purgar_importaciones(): int {
-		$upload_dir = wp_upload_dir();
-		$dir        = $upload_dir['basedir'] . '/' . self::IMPORT_DIR;
-
-		if ( ! is_dir( $dir ) ) {
-			return 0;
-		}
-
-		$borrados = 0;
-		$limite   = time() - HOUR_IN_SECONDS;
-
-		$ficheros = glob( $dir . '/import-*.zip' );
-
-		foreach ( is_array( $ficheros ) ? $ficheros : array() as $ruta ) {
-			if ( is_file( $ruta ) && (int) filemtime( $ruta ) < $limite ) {
-				wp_delete_file( $ruta );
-				++$borrados;
-			}
-		}
-
-		return $borrados;
-	}
 
 	/* ── Import Run ── */
 
@@ -799,6 +739,26 @@ class Admin_Backup {
 	}
 
 	/**
+	 * Aplica los metadatos de un turno importado.
+	 *
+	 * @param int                 $id   Turno nuevo.
+	 * @param array<int, mixed>   $data Fila del CSV.
+	 * @return void
+	 */
+	private function importar_turno( int $id, array $data ): void {
+		update_post_meta( $id, '_estado_real', sanitize_text_field( $data[3] ?? 'pendiente' ) );
+		update_post_meta( $id, '_hora_fin', sanitize_text_field( $data[4] ?? '' ) );
+
+		// El responsable se resuelve por la ficha importada (que se enlazó por correo), no por su
+		// id antiguo: en otro sitio ese id es otra persona (core#109).
+		$new_resp = $this->mapear_usuario_importado( (int) ( $data[2] ?? 0 ) );
+
+		// convoca-acoplamiento-ignore: restaurar un backup escribe todos los metas del sitio por definición; no es
+		// proveer la asignación de turnos, es devolver la copia a su estado.
+		update_post_meta( $id, '_id_responsable', $new_resp );
+	}
+
+	/**
 	 * Traduce el id antiguo de un responsable al usuario de este sitio.
 	 *
 	 * Se apoya en la ficha importada (`_convoca_old_import_id`), que a su vez se enlazó por correo.
@@ -880,14 +840,7 @@ class Admin_Backup {
 				}
 				break;
 			case 'turnos':
-				update_post_meta( $id, '_estado_real', sanitize_text_field( $data[3] ?? 'pendiente' ) );
-				update_post_meta( $id, '_hora_fin', sanitize_text_field( $data[4] ?? '' ) );
-				// El responsable se resuelve por la ficha importada (que se enlazó por correo), no
-				// por su id antiguo: en otro sitio ese id es otra persona (core#109).
-				$new_resp = $this->mapear_usuario_importado( (int) ( $data[2] ?? 0 ) );
-				// convoca-acoplamiento-ignore: restaurar un backup escribe todos los metas del sitio por definición; no es
-				// proveer la asignación de turnos, es devolver la copia a su estado.
-				update_post_meta( $id, '_id_responsable', $new_resp );
+				$this->importar_turno( $id, $data );
 				break;
 		}
 	}
