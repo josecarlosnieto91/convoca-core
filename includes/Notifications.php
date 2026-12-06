@@ -66,15 +66,20 @@ class Notifications {
 	/* ── Storage ── */
 
 	/**
-	 * Add a notification for all admin users.
+	 * Añade un aviso a los usuarios que deben verlo.
+	 *
+	 * Antes iba a `administrator` **y** `monitor_actividad` siempre: un monitor de actividades recibía
+	 * el nombre de quien pide la baja y los pagos fallidos, que no gestiona ni le tocan (core#136).
+	 * Ahora cada aviso declara la capacidad que da derecho a verlo, y sin capacidad solo llega a los
+	 * administradores.
+	 *
+	 * @param string   $title        Título del aviso.
+	 * @param string   $url          Enlace.
+	 * @param string   $type         info|warning|error.
+	 * @param string[] $capabilities Capacidades que dan derecho a recibirlo. Vacío = solo administradores.
 	 */
-	public static function add( string $title, string $url, string $type = 'info' ): void {
-		$admins       = get_users(
-			array(
-				'role__in' => array( 'administrator', 'monitor_actividad' ),
-				'fields'   => 'ID',
-			)
-		);
+	public static function add( string $title, string $url, string $type = 'info', array $capabilities = array() ): void {
+		$admins       = self::destinatarios_de( $capabilities );
 		$notification = array(
 			'id'    => uniqid( 'convoca_', true ),
 			'title' => $title,
@@ -91,6 +96,50 @@ class Notifications {
 			$notifications = array_slice( $notifications, 0, 50 );
 			update_user_meta( $user_id, self::META_KEY, $notifications );
 		}
+	}
+
+	/**
+	 * Quién recibe un aviso, según la capacidad que lo justifica.
+	 *
+	 * Se miran solo los roles que pueden tener avisos (administrador, monitor de actividades y
+	 * responsable de tienda) y se comprueba la capacidad con `user_can()`, que es la única fuente de
+	 * verdad: el mapa de roles de `Capabilities` puede cambiar y una lista copiada aquí se quedaría
+	 * vieja.
+	 *
+	 * @param string[] $capabilities Capacidades que dan derecho al aviso.
+	 * @return int[]
+	 */
+	private static function destinatarios_de( array $capabilities ): array {
+		$candidatos = get_users(
+			array(
+				'role__in' => array( 'administrator', 'monitor_actividad', 'shop_manager' ),
+				'fields'   => 'ID',
+			)
+		);
+
+		if ( empty( $capabilities ) ) {
+			// Sin capacidad declarada, administradores por **rol**: es la definición de administrador y
+			// no depende de que alguien haya repartido `manage_options` a mano.
+			$admins = get_users(
+				array(
+					'role__in' => array( 'administrator' ),
+					'fields'   => 'ID',
+				)
+			);
+			return array_map( 'intval', $admins );
+		}
+
+		$destinatarios = array();
+		foreach ( $candidatos as $user_id ) {
+			foreach ( $capabilities as $capacidad ) {
+				if ( user_can( (int) $user_id, $capacidad ) ) {
+					$destinatarios[] = (int) $user_id;
+					break;
+				}
+			}
+		}
+
+		return $destinatarios;
 	}
 
 	/* ── Member Notifications (post meta) ── */
@@ -420,7 +469,7 @@ class Notifications {
 		$title = sprintf( __( 'Pago fallido: %s', 'convoca-core' ), $order_id );
 		$url   = admin_url( 'admin.php?page=conv-gateway-payments-detail&id=' . $pago_id );
 
-		self::add( $title, $url, 'error' );
+		self::add( $title, $url, 'error', array( 'convoca_manage_payments' ) );
 		self::push( __( 'Pago fallido', 'convoca-core' ), $title, 'urgent', array( 'warning' ) );
 
 		// Also notify the member if we can find the member ID from the pago.
@@ -441,7 +490,7 @@ class Notifications {
 		$title = sprintf( __( 'Horas pendientes de aprobar: %s', 'convoca-core' ), $member_name );
 		$url   = admin_url( 'admin.php?page=conv-horas' );
 
-		self::add( $title, $url, 'warning' );
+		self::add( $title, $url, 'warning', array( 'convoca_manage_hours' ) );
 		self::push( __( 'Horas voluntariado', 'convoca-core' ), $title, 'default', array( 'clock' ) );
 	}
 
@@ -450,7 +499,7 @@ class Notifications {
 		$title = sprintf( __( 'Inscripción pendiente de pago: %s', 'convoca-core' ), $nombre );
 		$url   = admin_url( 'admin.php?page=convoca-core-enroll&inscripcion_id=' . $inscripcion_id );
 
-		self::add( $title, $url, 'warning' );
+		self::add( $title, $url, 'warning', array( 'manage_inscripciones' ) );
 		self::push( __( 'Pago pendiente', 'convoca-core' ), $title, 'high', array( 'warning' ) );
 
 		// Try to find the member related to this inscription.
@@ -490,7 +539,7 @@ class Notifications {
 		$title = sprintf( __( 'Nueva solicitud de voluntariado: %s', 'convoca-core' ), $user->display_name );
 		$url   = admin_url( 'edit.php?post_type=centro_turno&page=convoca_shifts_voluntarios_pendientes' );
 
-		self::add( $title, $url, 'info' );
+		self::add( $title, $url, 'info', array( 'convoca_shifts_manage_turnos' ) );
 		self::push( __( 'Voluntariado', 'convoca-core' ), $title, 'high', array( 'raising_hand' ) );
 	}
 

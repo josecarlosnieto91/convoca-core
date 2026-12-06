@@ -171,18 +171,55 @@ final class NotificationsAvisosTest extends TestCase {
 		$this->usuario( 2, 'monitor_actividad' );
 		$this->usuario( 3, 'socio' );
 
-		Notifications::add( 'Pago fallido', '/admin', 'error' );
+		// Un aviso de pagos lo ve quien lleva pagos, no todo el que entra al panel (core#136).
+		// El arnés es permisivo por defecto, así que aquí se declara quién tiene qué.
+		$GLOBALS['_test_user_caps'][1]['convoca_manage_payments'] = true;
+		$GLOBALS['_test_user_caps'][2]['convoca_manage_payments'] = false;
 
-		foreach ( array( 1, 2 ) as $destinatario ) {
-			$suyos = (array) get_user_meta( $destinatario, Notifications::META_KEY, true );
-			$this->assertCount( 1, $suyos, "el usuario {$destinatario} recibe el aviso" );
-			$this->assertSame( 'Pago fallido', $suyos[0]['title'] );
-			$this->assertFalse( $suyos[0]['read'] );
-		}
+		Notifications::add( 'Pago fallido', '/admin', 'error', array( 'convoca_manage_payments' ) );
+
+		$del_admin = (array) get_user_meta( 1, Notifications::META_KEY, true );
+		$this->assertCount( 1, $del_admin, 'el administrador recibe el aviso' );
+		$this->assertSame( 'Pago fallido', $del_admin[0]['title'] );
+		$this->assertFalse( $del_admin[0]['read'] );
+
+		$this->assertEmpty(
+			get_user_meta( 2, Notifications::META_KEY, true ),
+			'el monitor de actividades no recibe avisos de pagos'
+		);
 		$this->assertEmpty(
 			get_user_meta( 3, Notifications::META_KEY, true ),
 			'a un socio no se le manda el aviso de la junta'
 		);
+	}
+
+	/**
+	 * Y si el monitor tiene la capacidad —porque la asociación se la ha dado— sí lo recibe.
+	 *
+	 * El reparto es por **capacidad**, no por el nombre del rol: un monitor al que le toca cobrar
+	 * tiene que enterarse de un pago fallido.
+	 */
+	public function test_un_monitor_con_la_capacidad_si_recibe_el_aviso(): void {
+		$this->usuario( 1 );
+		$this->usuario( 2, 'monitor_actividad' );
+		$GLOBALS['_test_user_caps'][2]['convoca_manage_payments'] = true;
+
+		Notifications::add( 'Pago fallido', '/admin', 'error', array( 'convoca_manage_payments' ) );
+
+		$this->assertCount( 1, (array) get_user_meta( 2, Notifications::META_KEY, true ), 'con la capacidad, sí' );
+	}
+
+	/**
+	 * El aviso de horas de voluntariado va a quien gestiona horas, no a quien lleva pagos.
+	 */
+	public function test_el_aviso_de_horas_no_va_a_quien_lleva_pagos(): void {
+		$this->usuario( 1 );
+		$this->usuario( 2, 'monitor_actividad' );
+		$GLOBALS['_test_user_caps'][2]['convoca_manage_hours'] = true;
+
+		Notifications::add( 'Horas pendientes', '/horas', 'warning', array( 'convoca_manage_hours' ) );
+
+		$this->assertCount( 1, (array) get_user_meta( 2, Notifications::META_KEY, true ), 'el monitor de horas sí' );
 	}
 
 	/**

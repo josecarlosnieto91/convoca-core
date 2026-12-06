@@ -512,15 +512,23 @@ class Utils {
 	 *     agotarlo no arrastra a nadie más.
 	 *  2. Y se cuenta también **por conexión**, pero con un tope mucho más alto: sirve para frenar a un
 	 *     abusón que va cambiando de identidad, sin cerrarle la puerta a una sede entera por los errores de
-	 *     una persona. El tope de conexión es el mayor entre `5 × max` y `max + 20`.
+	 *     una persona. El tope de conexión es el mayor entre `5 × max` y `max + 20`, y baja a
+	 *     `max( 2 × max, max + 10 )` cuando alguien ha agotado su cupo por persona — nunca a `max`, que
+	 *     dejaría fuera a toda la línea por los intentos de uno.
 	 *
-	 * @param string $action   Acción (p. ej. 'alta_socio').
-	 * @param int    $max      Intentos permitidos por persona y ventana.
-	 * @param int    $window   Ventana en segundos.
-	 * @param string $identity Quien lo intenta (correo o usuario). Vacío = solo se mira la conexión.
+	 * Y agotar el cupo por persona **cierra la puerta solo en el acceso**, donde el atacante va contra una
+	 * cuenta concreta; en los formularios públicos solo refuerza la conexión, porque ahí el correo lo
+	 * escribe cualquiera y bloquear por identidad deja que un tercero eche a una socia.
+	 *
+	 * @param string $action    Acción (p. ej. 'alta_socio').
+	 * @param int    $max       Intentos permitidos por persona y ventana.
+	 * @param int    $window    Ventana en segundos.
+	 * @param string $identity  Quien lo intenta (correo o usuario). Vacío = solo se mira la conexión.
+	 * @param bool   $cerrar_por_identidad Si el cupo por persona **cierra la puerta** (acceso) o solo
+	 *                                     refuerza la conexión (formularios públicos). Ver abajo.
 	 * @return bool true si puede seguir; false si está bloqueado.
 	 */
-	public static function check_rate_limit( string $action, int $max = 10, int $window = 300, string $identity = '' ): bool {
+	public static function check_rate_limit( string $action, int $max = 10, int $window = 300, string $identity = '', bool $cerrar_por_identidad = false ): bool {
 		$ip = Rate_Limit_Red::ip();
 
 		$reforzado = false;
@@ -529,14 +537,31 @@ class Utils {
 			$quien = strtolower( trim( $identity ) );
 
 			if ( ! self::contar_intento( 'convoca_rl_' . $action . '_id_' . md5( $quien ), $max, $window, $quien, 'persona' ) ) {
-				// Un contador por identidad NO puede cerrar la puerta: cualquiera bloquea a una
-				// socia enviando intentos con su correo. Se endurece el tope de conexión y se
-				// sigue, que es lo que frena la fuerza bruta sin dejar a nadie fuera (core#111).
+				// Agotar el cupo por persona significa cosas distintas según dónde esté el formulario
+				// (decisión del 06/12/2026, core#111 + members#46):
+				//
+				// · En el **acceso**, sí cierra la puerta. Ahí el atacante prueba contraseñas contra una
+				//   cuenta concreta y, si no se bloquea esa cuenta, puede seguir indefinidamente desde
+				//   direcciones distintas. La víctima es quien tiene la cuenta, y es a quien hay que
+				//   proteger de que le adivinen la contraseña.
+				//
+				// · En un **formulario público** (alta de socio, voluntariado), no. Ahí el correo lo
+				//   escribe cualquiera y el atacante elegiría el de su víctima para dejarla fuera sin
+				//   más que mandar intentos con su dirección. Se refuerza la conexión y se sigue.
+				if ( $cerrar_por_identidad ) {
+					return false;
+				}
+
 				$reforzado = true;
 			}
 		}
 
-		$tope_conexion = $reforzado ? $max : max( $max * 5, $max + 20 );
+		// El refuerzo nunca baja el tope de conexión hasta `$max`: eso dejaría a toda la sede fuera por
+		// los intentos de una persona, que es exactamente lo que members#46 prohíbe. Baja a la mitad
+		// del normal, que sigue frenando a quien cambia de identidad sin tumbar la línea compartida.
+		$tope_conexion = $reforzado
+			? max( $max * 2, $max + 10 )
+			: max( $max * 5, $max + 20 );
 
 		return self::contar_intento(
 			'convoca_rl_' . $action . '_ip_' . md5( $ip ),

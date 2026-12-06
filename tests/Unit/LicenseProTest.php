@@ -297,6 +297,11 @@ final class LicenseProTest extends TestCase {
 
 		$this->licencia( array( 'key' => 'CLAVE-SECRETA' ) );
 		set_transient( 'convoca_license_check_' . md5( 'CLAVE-SECRETA' ), array( 'success' => true ), 3600 );
+		// El servidor confirma. Sin confirmación no se borra nada (core#134).
+		$GLOBALS['_wp_stores']['http_response'] = array(
+			'response' => array( 'code' => 200 ),
+			'body'     => '{"success":true,"message":"License deactivated for this site"}',
+		);
 
 		$con = License_Manager::deactivate();
 
@@ -313,6 +318,77 @@ final class LicenseProTest extends TestCase {
 
 	/**
 	 * La revisión periódica: se programa semanal con licencia y se retira cuando no hay.
+	 */
+	/**
+	 * Si el servidor no confirma, la licencia local **no** se borra: la plaza seguiría ocupada en
+	 * remoto y la persona no podría moverla a otro sitio (core#134).
+	 */
+	public function test_desactivar_no_borra_si_el_servidor_no_confirma(): void {
+		$this->licencia( array( 'key' => 'CLAVE-SECRETA' ) );
+		$GLOBALS['_wp_stores']['http_response'] = array(
+			'response' => array( 'code' => 500 ),
+			'body'     => '{"success":false,"message":"boom"}',
+		);
+
+		$r = License_Manager::deactivate();
+
+		$this->assertFalse( $r['success'], 'se dice que no se ha podido' );
+		$this->assertSame( 'CLAVE-SECRETA', (string) License_Manager::get_license()['key'], 'la licencia sigue aquí' );
+		$this->assertSame(
+			'CLAVE-SECRETA',
+			(string) get_transient( 'convoca_license_deactivate_pendiente' ),
+			'queda apuntada para reintentar'
+		);
+	}
+
+	/**
+	 * Un fallo de red tampoco borra: es justo el caso en que el servidor no se ha enterado.
+	 */
+	public function test_desactivar_con_la_red_caida_no_borra(): void {
+		$this->licencia( array( 'key' => 'CLAVE-SECRETA' ) );
+		$GLOBALS['_wp_stores']['http_response'] = new \WP_Error( 'http_request_failed', 'sin red' );
+
+		$r = License_Manager::deactivate();
+
+		$this->assertFalse( $r['success'] );
+		$this->assertSame( 'CLAVE-SECRETA', (string) License_Manager::get_license()['key'] );
+	}
+
+	/**
+	 * Pero la persona no puede quedarse atrapada: con `forzar` se borra aquí aunque el servidor calle.
+	 */
+	public function test_desactivar_a_la_fuerza(): void {
+		$this->licencia( array( 'key' => 'CLAVE-SECRETA' ) );
+		$GLOBALS['_wp_stores']['http_response'] = array(
+			'response' => array( 'code' => 503 ),
+			'body'     => '',
+		);
+
+		$r = License_Manager::deactivate( true );
+
+		$this->assertTrue( $r['success'], 'forzado sí' );
+		$this->assertStringContainsString( '503', (string) $r['message'], 'y se dice lo que pasó' );
+		$this->assertSame( '', (string) License_Manager::get_license()['key'] );
+	}
+
+	/**
+	 * Un 404 también libera: el servidor dice que esa licencia ya no está.
+	 */
+	public function test_desactivar_con_404_borra(): void {
+		$this->licencia( array( 'key' => 'CLAVE-SECRETA' ) );
+		$GLOBALS['_wp_stores']['http_response'] = array(
+			'response' => array( 'code' => 404 ),
+			'body'     => '{"error":"not found"}',
+		);
+
+		$r = License_Manager::deactivate();
+
+		$this->assertTrue( $r['success'], 'si el servidor no la tiene, la plaza ya está libre' );
+		$this->assertSame( '', (string) License_Manager::get_license()['key'] );
+	}
+
+	/**
+	 * La revisión periódica revisa la licencia.
 	 */
 	public function test_la_revision_periodica(): void {
 		$this->licencia( array( 'key' => 'CLAVE-SECRETA' ) );

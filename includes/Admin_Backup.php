@@ -27,6 +27,22 @@ class Admin_Backup {
 	private const IMPORT_DIR   = 'convoca-imports';
 	private const PREVIEW_TTL  = 600;
 
+	/**
+	 * Opciones que viajan en `settings.json` y que la restauración acepta.
+	 *
+	 * Estaba copiada en dos sitios —al exportar y al restaurar— y añadir una opción en uno solo rompía
+	 * la copia en silencio: se exportaba algo que la restauración descartaba sin avisar (core#137).
+	 */
+	private const AJUSTES_RESPALDABLES = array(
+		'convoca_gateway_settings',
+		'convoca_members_settings',
+		'convoca_members_plans',
+		'convoca_enroll_settings',
+		'convoca_shifts_hora_apertura',
+		'convoca_shifts_hora_cierre',
+		'convoca_shifts_calendar_page_url',
+	);
+
 	/** Mapa entidad CSV export/import → CPT destino. */
 	private const ENTITY_CPT_MAP = array(
 		'miembros'      => 'miembro',
@@ -231,9 +247,8 @@ class Admin_Backup {
 			return;
 		}
 
-		$settings        = array();
-		$allowed_options = array( 'convoca_gateway_settings', 'convoca_members_settings', 'convoca_members_plans', 'convoca_enroll_settings', 'convoca_shifts_hora_apertura', 'convoca_shifts_hora_cierre', 'convoca_shifts_calendar_page_url' );
-		foreach ( $allowed_options as $k ) {
+		$settings = array();
+		foreach ( self::AJUSTES_RESPALDABLES as $k ) {
 			$settings[ $k ] = get_option( $k );
 		}
 
@@ -872,7 +887,7 @@ class Admin_Backup {
 			return;
 		}
 
-		$allowed = array( 'convoca_gateway_settings', 'convoca_members_settings', 'convoca_members_plans', 'convoca_enroll_settings', 'convoca_shifts_hora_apertura', 'convoca_shifts_hora_cierre', 'convoca_shifts_calendar_page_url' );
+		$allowed = self::AJUSTES_RESPALDABLES;
 
 		$previos = array();
 		foreach ( $allowed as $key ) {

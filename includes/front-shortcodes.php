@@ -208,7 +208,10 @@ function shortcode_related( $atts ): string {
 		array(
 			'post_type'           => 'post',
 			'post_status'         => 'publish',
-			'posts_per_page'      => max( 1, (int) $atts['number'] ),
+			// Con tope: `number` lo escribe quien edita la entrada, y `number=100000` convertía una
+			// página pública en una consulta de cien mil filas (core#131). Doce es más de lo que
+			// enseña cualquier plantilla razonable y sigue dejando margen.
+			'posts_per_page'      => max( 1, min( 12, (int) $atts['number'] ) ),
 			'post__not_in'        => array( $id ),
 			'ignore_sticky_posts' => true,
 			'category__in'        => $cats ? $cats : array(),

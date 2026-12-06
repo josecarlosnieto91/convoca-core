@@ -649,9 +649,26 @@ if (!function_exists('current_datetime')) {
  * tras el acceso o los permisos de una pantalla concreta se deciden sobre el usuario que entra.
  */
 if (!function_exists('user_can')) {
+    /**
+     * WordPress acepta un id, un objeto `WP_User` o un objeto con `ID`. El arnés solo aceptaba el
+     * objeto, así que `user_can( $user_id, 'cap' )` —la forma normal— devolvía **siempre false** y una
+     * prueba de permisos daba por bueno un camino que en producción sí pasa.
+     */
     function user_can($user, $cap, ...$a) {
-        if (!($user instanceof WP_User)) { return false; }
-        return $GLOBALS['_test_user_caps'][$user->ID][$cap] ?? ($GLOBALS['_test_caps'][$cap] ?? true);
+        $id = 0;
+        if ($user instanceof WP_User) {
+            $id = (int) $user->ID;
+        } elseif (is_numeric($user)) {
+            // WordPress acepta el id además del objeto, y el arnés solo aceptaba el objeto: la forma
+            // normal (`user_can( $user_id, 'cap' )`) devolvía **siempre false** y una prueba de permisos
+            // daba por bueno un camino que en producción sí pasa.
+            $id = (int) $user;
+        } else {
+            // Un doble que no es `WP_User` no tiene capacidades: no se le inventan.
+            return false;
+        }
+        if (0 === $id) { return false; }
+        return $GLOBALS['_test_user_caps'][$id][$cap] ?? ($GLOBALS['_test_caps'][$cap] ?? true);
     }
 }
 if (!function_exists('wp_create_nonce')) { function wp_create_nonce($a = -1) { return md5($a . time()); } }

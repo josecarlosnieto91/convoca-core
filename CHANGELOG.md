@@ -1,3 +1,36 @@
+## [2.5.48] — 2026-12-06
+
+### Corregido
+
+- **El limitador de intentos distingue dónde está el formulario (#111, members#46).** Agotar el cupo por
+  persona **cierra la puerta en el acceso** —el atacante prueba contraseñas contra una cuenta concreta y,
+  sin bloqueo por cuenta, sigue desde otra dirección— y **solo refuerza la conexión en los formularios
+  públicos**, donde el correo lo escribe cualquiera y bloquear por identidad deja que un tercero eche a una
+  socia mandando intentos con su dirección.
+- **El refuerzo ya no tumba la sede.** Bajaba el tope de conexión a `$max`, así que los intentos de una
+  persona dejaban fuera a todas las de su línea. Ahora baja a `max( 2 × max, max + 10 )`: la mitad del
+  normal, que sigue frenando a quien cambia de identidad sin cerrarle la puerta a nadie.
+- **Los monitores dejan de recibir avisos que no les tocan (#136).** Un aviso de pago fallido o una
+  solicitud de baja —con el nombre de la persona— llegaban a `monitor_actividad` porque el aviso iba a
+  «administradores y monitores» sin más. Ahora cada aviso declara la capacidad que da derecho a verlo
+  (`convoca_manage_payments`, `convoca_manage_hours`, `manage_inscripciones`,
+  `convoca_shifts_manage_turnos`) y sin capacidad solo llega a administradores.
+- **La desactivación de licencia ya no borra sin confirmación (#134).** Se ignoraba la respuesta del
+  servidor: si fallaba, la licencia se borraba aquí y la plaza seguía ocupada allí, sin forma de moverla a
+  otro sitio. Ahora el 2xx con `success` o un 404/410 liberan; un 500, un fallo de red o un cuerpo sin
+  confirmación **no** borran, dejan la clave apuntada y el cron lo reintenta cada hora. Y hay un botón de
+  «Desactivar de todas formas» para que nadie quede atrapado si el servidor está muerto.
+- **`[convoca_relacionadas]` con tope (#131).** `number=100000` convertía una página pública en una
+  consulta de cien mil filas. Máximo doce.
+- **Los ajustes del respaldo, en una sola lista (#137).** Estaban copiados al exportar y al restaurar:
+  añadir una opción en un lado hacía que la copia se exportara y la restauración la descartara en silencio.
+
+### Pruebas
+
+15 casos nuevos sobre el limitador (por contexto, con la comprobación al revés: con el tope antiguo fallan),
+3 sobre la lista del respaldo y los de la licencia (no borra sin confirmación, no borra sin red, 404 libera,
+forzado sí y dice qué pasó). 830 pruebas, 3738 aserciones.
+
 ## [2.5.47] — 2026-12-06
 
 ### Corregido

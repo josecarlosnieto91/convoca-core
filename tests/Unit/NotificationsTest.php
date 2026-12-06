@@ -91,7 +91,9 @@ final class NotificationsTest extends TestCase {
 		$this->assertSame( 'Nuevo socio pendiente', $de_uno[0]['title'] );
 		$this->assertSame( 'https://example.test/a', $de_uno[0]['url'] );
 		$this->assertFalse( $de_uno[0]['read'], 'nace sin leer' );
-		$this->assertSame( $de_uno[0]['id'], $de_dos[0]['id'], 'la misma notificación para ambos' );
+		// El monitor **no** la recibe: un alta de socio es un dato de socio y la gestiona quien lleva
+		// socios, no quien coordina actividades (core#136). Antes iba a los dos y el test lo daba por bueno.
+		$this->assertSame( '', $de_dos, 'el monitor de actividades no recibe avisos de socios' );
 		$this->assertEmpty( get_user_meta( 3, Notifications::META_KEY, true ), 'el suscriptor no la recibe' );
 	}
 

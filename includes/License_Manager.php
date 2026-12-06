@@ -78,6 +78,9 @@ class License_Manager {
 
 		// Weekly cron validation.
 		add_action( 'convoca_license_validate', array( __CLASS__, 'validate_remote' ) );
+		// La desactivación que quedó a medias (el servidor no contestó) se reintenta en la misma
+		// pasada del cron (core#134).
+		add_action( 'convoca_license_validate', array( __CLASS__, 'reintentar_desactivacion_pendiente' ), 5 );
 		self::ensure_cron();
 	}
 
@@ -93,7 +96,8 @@ class License_Manager {
 	 */
 	public static function ensure_cron( ?int $now = null ): void {
 		$license = self::get_license();
-		$tiene   = '' !== trim( (string) ( $license['key'] ?? '' ) );
+		$tiene   = '' !== trim( (string) ( $license['key'] ?? '' ) )
+			|| '' !== (string) get_transient( 'convoca_license_deactivate_pendiente' );
 
 		if ( $tiene ) {
 			if ( ! wp_next_scheduled( 'convoca_license_validate' ) ) {
@@ -321,7 +325,7 @@ class License_Manager {
 	 *
 	 * @return array<string, mixed>
 	 */
-	public static function deactivate(): array {
+	public static function deactivate( bool $forzar = false ): array {
 		$license = self::get_license();
 		if ( empty( $license['key'] ) ) {
 			return array(
@@ -330,8 +334,8 @@ class License_Manager {
 			);
 		}
 
-		$api_url = self::get_api_url();
-		wp_remote_post(
+		$api_url  = self::get_api_url();
+		$response = wp_safe_remote_post(
 			$api_url,
 			array(
 				'timeout' => 10,
@@ -346,13 +350,69 @@ class License_Manager {
 			)
 		);
 
+		// Un fallo de red llega como `WP_Error` y no tiene código: preguntárselo es un aviso en PHP.
+		if ( is_wp_error( $response ) ) {
+			$codigo = 0;
+			$cuerpo = null;
+		} else {
+			$codigo = (int) wp_remote_retrieve_response_code( $response );
+			$cuerpo = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		}
+
+		// Se da por desactivada en remoto cuando el servidor lo confirma, o cuando dice que esa
+		// licencia ya no está (404/410): en los dos casos la plaza está libre.
+		$remoto_ok = ( $codigo >= 200 && $codigo < 300 && is_array( $cuerpo ) && ! empty( $cuerpo['success'] ) )
+			|| in_array( $codigo, array( 404, 410 ), true );
+
+		if ( ! $remoto_ok && ! $forzar ) {
+			// Borrar la licencia aquí sin que el servidor se entere deja la plaza ocupada en remoto y a
+			// la persona sin poder moverla a otro sitio (core#134). Se deja la clave apuntada para que
+			// el cron lo reintente y se dice qué ha pasado.
+			set_transient( 'convoca_license_deactivate_pendiente', (string) $license['key'], WEEK_IN_SECONDS );
+
+			return array(
+				'success' => false,
+				'message' => __( 'El servidor de licencias no ha confirmado la desactivación. Se reintentará solo; si quieres desactivarla aquí igualmente, vuelve a intentarlo con «Desactivar de todas formas».', 'convoca-core' ),
+				'codigo'  => $codigo,
+			);
+		}
+
+		delete_transient( 'convoca_license_deactivate_pendiente' );
 		delete_option( self::OPTION_KEY );
 		delete_transient( 'convoca_license_check_' . md5( $license['key'] ) );
 
 		return array(
 			'success' => true,
-			'message' => __( 'Licencia desactivada.', 'convoca-core' ),
+			'message' => $forzar && ! $remoto_ok
+				/* translators: %d: HTTP status code of the license server. */
+				? sprintf( __( 'Licencia desactivada en este sitio. El servidor no respondió (HTTP %d), así que la plaza puede seguir ocupada allí: se reintentará al reactivarla.', 'convoca-core' ), $codigo )
+				: __( 'Licencia desactivada.', 'convoca-core' ),
 		);
+	}
+
+	/**
+	 * Reintenta la desactivación que quedó pendiente porque el servidor no contestó.
+	 *
+	 * Sin esto, el aviso de «se reintentará solo» sería una promesa vacía.
+	 *
+	 * @return void
+	 */
+	public static function reintentar_desactivacion_pendiente(): void {
+		$clave = (string) get_transient( 'convoca_license_deactivate_pendiente' );
+
+		if ( '' === $clave ) {
+			return;
+		}
+
+		$license = self::get_license();
+
+		// Si ya no hay licencia guardada, o es otra, no hay nada que reintentar.
+		if ( empty( $license['key'] ) || (string) $license['key'] !== $clave ) {
+			delete_transient( 'convoca_license_deactivate_pendiente' );
+			return;
+		}
+
+		self::deactivate();
 	}
 
 	/* ── Admin ──────────────────────────────────── */
@@ -431,6 +491,12 @@ class License_Manager {
 							<?php wp_nonce_field( 'convoca_deactivate' ); ?>
 							<button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js( __( '¿Desactivar la licencia de este sitio?', 'convoca-core' ) ); ?>')">
 								<?php esc_html_e( 'Desactivar licencia', 'convoca-core' ); ?>
+							</button>
+							<p style="margin:14px 0 0;font-size:12px;color:#646970;">
+								<?php esc_html_e( 'Si el servidor de licencias no responde, la desactivación NO se hace: la plaza sigue ocupada allí y se reintenta sola cada hora. Para desactivarla aquí de todas formas, usa este otro botón.', 'convoca-core' ); ?>
+							</p>
+							<button type="submit" name="forzar" value="1" class="button button-link-delete" onclick="return confirm('<?php echo esc_js( __( '¿Desactivar la licencia SOLO en este sitio? La plaza puede seguir ocupada en el servidor y no se liberará sola.', 'convoca-core' ) ); ?>')">
+								<?php esc_html_e( 'Desactivar de todas formas', 'convoca-core' ); ?>
 							</button>
 						</form>
 					<?php else : ?>
@@ -514,9 +580,10 @@ class License_Manager {
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
 		}
 
-		self::deactivate();
+		$resultado = self::deactivate( ! empty( $_POST['forzar'] ) );
+
 		self::ensure_cron();
-		set_transient( 'convoca_license_message', __( 'Licencia desactivada.', 'convoca-core' ), 30 );
+		set_transient( 'convoca_license_message', (string) $resultado['message'], 30 );
 
 		$volver = wp_get_referer();
 		wp_safe_redirect( false === $volver ? admin_url() : $volver );
