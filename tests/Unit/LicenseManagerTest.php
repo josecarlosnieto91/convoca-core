@@ -227,12 +227,31 @@ class LicenseManagerTest extends TestCase
      */
     public function test_has_pro_true_when_unlimited(): void
     {
-        self::licencia()['key']  = 'TEST-KEY-UNLIMITED';
-        self::licencia()['type'] = 'unlimited';
+        self::licencia()['key']    = 'TEST-KEY-UNLIMITED';
+        self::licencia()['status'] = 'active';
+        self::licencia()['type']   = 'unlimited';
 
         $this->assertTrue(
             License_Manager::has_pro('members'),
             'has_pro should return true for unlimited license type.'
+        );
+    }
+
+    /**
+     * Una licencia revocada no da acceso aunque la clave siga puesta.
+     *
+     * El servidor puede contestar `status: invalid`; antes `has_pro()` solo miraba caducidad y
+     * tipo, así que seguía dando PRO y la pantalla decía otra cosa (core#103).
+     */
+    public function test_has_pro_false_when_status_invalid(): void
+    {
+        self::licencia()['key']    = 'TEST-KEY-REVOCADA';
+        self::licencia()['status'] = 'invalid';
+        self::licencia()['type']   = 'unlimited';
+
+        $this->assertFalse(
+            License_Manager::has_pro('members'),
+            'revocada no puede dar acceso'
         );
     }
 
@@ -243,8 +262,9 @@ class LicenseManagerTest extends TestCase
      */
     public function test_has_pro_true_for_all_features_when_unlimited(): void
     {
-        self::licencia()['key']  = 'TEST-KEY-UNLIMITED-2';
-        self::licencia()['type'] = 'unlimited';
+        self::licencia()['key']    = 'TEST-KEY-UNLIMITED-2';
+        self::licencia()['status'] = 'active';
+        self::licencia()['type']   = 'unlimited';
 
         foreach (array_keys(License_Manager::pro_features()) as $feature) {
             $this->assertTrue(
@@ -286,6 +306,7 @@ class LicenseManagerTest extends TestCase
     public function test_has_pro_true_when_feature_in_array(): void
     {
         self::licencia()['key']      = 'TEST-KEY-SINGLE';
+        self::licencia()['status']   = 'active';
         self::licencia()['type']     = 'single';
         self::licencia()['features'] = ['members', 'shifts'];
 
@@ -528,6 +549,7 @@ class LicenseManagerTest extends TestCase
     public function test_has_pro_false_for_free_type_with_features(): void
     {
         self::licencia()['key']      = 'TEST-KEY-FREE-2';
+        self::licencia()['status']   = 'active';
         self::licencia()['type']     = 'free';
         self::licencia()['features'] = ['members', 'enroll'];
 

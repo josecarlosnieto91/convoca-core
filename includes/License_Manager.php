@@ -120,6 +120,17 @@ class License_Manager {
 			return false;
 		}
 
+		// Una licencia revocada o reembolsada no da acceso aunque no haya caducado. La pantalla
+		// ya miraba `status`; el control, no, así que la interfaz y `has_pro()` no coincidían
+		// (auditoría 2026-12, core#103). Se exige solo cuando hay estado guardado: los registros
+		// anteriores a este campo siguen valiendo.
+		$crudo  = get_option( self::OPTION_KEY, array() );
+		$status = is_array( $crudo ) ? (string) ( $crudo['status'] ?? '' ) : '';
+
+		if ( '' !== $status && ! in_array( $status, array( 'active', 'valid' ), true ) ) {
+			return false;
+		}
+
 		// Expired license.
 		if ( ! empty( $license['expires'] ) && strtotime( $license['expires'] ) < time() ) {
 			return false;
@@ -225,6 +236,20 @@ class License_Manager {
 		$body = json_decode( wp_remote_retrieve_body( $response ), true );
 
 		if ( ! $body || empty( $body['success'] ) ) {
+			// Si el servidor habló y dijo que no (4xx con cuerpo), la licencia ha dejado de valer:
+			// se marca para que `has_pro()` deje de dar acceso. Un fallo de red no degrada nada,
+			// para no revocar una licencia buena por un timeout.
+			$codigo = (int) wp_remote_retrieve_response_code( $response );
+
+			if ( is_array( $body ) && array() !== $body && $codigo >= 400 && $codigo < 500 ) {
+				$actual = self::get_license();
+
+				if ( ! empty( $actual['key'] ) ) {
+					$actual['status'] = 'invalid';
+					update_option( self::OPTION_KEY, $actual );
+				}
+			}
+
 			return array(
 				'success' => false,
 				'message' => $body['message'] ?? __( 'Error de validación con el servidor.', 'convoca-core' ),
