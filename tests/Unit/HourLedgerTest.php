@@ -142,6 +142,9 @@ class HourLedgerTest extends TestCase {
 		$this->assertSame( 0, $id, 'sin el cerrojo no se acredita' );
 		$this->assertCount( 0, $this->registros_de( Hour_Ledger::ORIGEN_INSCRIPCION, self::INSC_1 ), 'ni se crea el registro' );
 
+		// Y el motivo queda dicho: no es «no acreditable», es que el cerrojo sigue ocupado (core#114).
+		$this->assertSame( 'ocupado', Hour_Ledger::ultimo_error() );
+
 		\Convoca\Core\Utils::release_lock( $llave, $token );
 	}
 

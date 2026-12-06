@@ -187,13 +187,15 @@ final class AdminBackupTest extends TestCase {
 	}
 
 	/**
-	 * Si el proyecto no vino en el ZIP, se conserva la referencia original en vez de inventar un cero.
+	 * Si el proyecto no vino en el ZIP, la inscripción NO se cuelga de un id local cualquiera: se
+	 * queda a 0 y el id de origen queda anotado (core#109).
 	 */
-	public function test_si_no_hay_proyecto_se_conserva_la_referencia(): void {
+	public function test_si_no_hay_proyecto_la_inscripcion_no_apunta_a_otro_post(): void {
 		$this->privado( 'apply_meta', 'inscripciones', 80, array( '80', 'Ana', 'ana@example.test', 'confirmada', '55' ) );
 
 		$meta = (array) ( $GLOBALS['_wp_stores']['post_meta'][80] ?? array() );
-		$this->assertSame( 55, (int) $meta['_convoca_actividad_id'] );
+		$this->assertSame( 0, (int) $meta['_convoca_actividad_id'], 'sin mapeo no hay vínculo' );
+		$this->assertSame( 55, (int) $meta['_convoca_old_actividad_id'], 'pero se sabe cuál era' );
 	}
 
 	/**
@@ -207,20 +209,26 @@ final class AdminBackupTest extends TestCase {
 	}
 
 	/**
-	 * Y si existe, se conserva.
+	 * El responsable se resuelve por la ficha importada, no por su id antiguo: en otro sitio ese id
+	 * es otra persona (core#109).
 	 */
-	public function test_un_responsable_existente_se_guarda(): void {
-		$GLOBALS['_wp_stores']['usuarios'][7] = (object) array(
-			'ID'           => 7,
-			'display_name' => 'Ada',
-			'user_email'   => 'ada@example.test',
-			'roles'        => array( 'subscriber' ),
+	public function test_el_responsable_se_resuelve_por_la_ficha_importada(): void {
+		$ficha = 501;
+		$GLOBALS['_wp_stores']['posts'][ $ficha ] = (object) array(
+			'ID'          => $ficha,
+			'post_type'   => 'miembro',
+			'post_status' => 'publish',
+			'post_title'  => 'Ada',
+		);
+		$GLOBALS['_wp_stores']['post_meta'][ $ficha ] = array(
+			'_convoca_old_import_id' => '7',
+			'_convoca_user_id'       => '9',
 		);
 
 		$this->privado( 'apply_meta', 'turnos', 90, array( '90', 'Mañana', '7', 'pendiente', '14:00' ) );
 
 		$meta = (array) ( $GLOBALS['_wp_stores']['post_meta'][90] ?? array() );
-		$this->assertSame( 7, (int) $meta['_id_responsable'] );
+		$this->assertSame( 9, (int) $meta['_id_responsable'], 'el usuario de la ficha, no el id 7 de origen' );
 	}
 
 	/**

@@ -1,3 +1,13 @@
+## [2.5.38] — 2026-12-06
+
+### Corregido
+
+- **La importación ya no asigna registros a entidades ajenas (#109).** Sin correspondencia, la
+  inscripción queda a 0 con `_convoca_old_actividad_id`, y el responsable de un turno se resuelve
+  por la ficha importada (enlazada por correo), no por su id antiguo.
+- **Las horas no se pierden en silencio si el cerrojo está ocupado (#114).** Se reintenta tres veces
+  con espera corta, queda un aviso en el log y `Hour_Ledger::ultimo_error()` dice `ocupado`.
+
 ## [2.5.37] — 2026-12-06
 
 ### Corregido

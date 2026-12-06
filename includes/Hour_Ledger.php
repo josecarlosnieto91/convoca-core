@@ -57,6 +57,15 @@ class Hour_Ledger {
 	const ESTADO_ANULADA  = 'anulada';
 
 	/**
+	 * Último motivo por el que `credit()` devolvió 0.
+	 *
+	 * Vacío si no hubo error; `datos` u `ocupado`.
+	 *
+	 * @var string
+	 */
+	private static string $ultimo_error = '';
+
+	/**
 	 * ¿Puede esta persona acreditar horas de voluntariado o monitorado?
 	 *
 	 * Decisión de producto (JC, 21/10/2026): **sin la gestión de personas no se acreditan horas**. El
@@ -86,6 +95,15 @@ class Hour_Ledger {
 	}
 
 	/**
+	 * Motivo del último fallo de `credit()`.
+	 *
+	 * @return string
+	 */
+	public static function ultimo_error(): string {
+		return self::$ultimo_error;
+	}
+
+	/**
 	 * Acredita las horas de un hecho: reutiliza su registro si ya existe (reactivándolo)
 	 * y solo crea uno nuevo cuando el hecho no tiene acreditación previa.
 	 *
@@ -97,7 +115,10 @@ class Hour_Ledger {
 	 * @return int ID del registro, o 0 si no se pudo acreditar.
 	 */
 	public static function credit( string $origen, int $origen_id, int $user_id, float $hours, array $args = array() ): int {
+		self::$ultimo_error = '';
+
 		if ( $origen_id <= 0 || $user_id <= 0 || $hours <= 0 ) {
+			self::$ultimo_error = 'datos';
 			return 0;
 		}
 
@@ -118,8 +139,26 @@ class Hour_Ledger {
 		$fecha = (string) ( $args['fecha'] ?? wp_date( 'Y-m-d' ) );
 
 		// Buscar e insertar son dos pasos: sin cerrojo, dos productores crean dos registros (core#45).
+		// Si el cerrojo está ocupado se reintenta un momento antes de rendirse: un check-in doble o
+		// un cerrojo huérfano dejaban a la persona sin horas y sin aviso (core#114). Cuando se
+		// rinde, `ultimo_error()` dice que fue por ocupación, no porque no se pueda acreditar.
 		$lock_key = 'hour_credit_' . $origen . '_' . $origen_id;
-		if ( ! \Convoca\Core\Utils::acquire_lock( $lock_key, 30 ) ) {
+		$lock     = \Convoca\Core\Utils::acquire_lock( $lock_key, 30 );
+
+		for ( $intento = 0; ! $lock && $intento < 3; $intento++ ) {
+			usleep( 200000 ); // 0,2 s.
+			$lock = \Convoca\Core\Utils::acquire_lock( $lock_key, 30 );
+		}
+
+		if ( ! $lock ) {
+			self::$ultimo_error = 'ocupado';
+
+			Logger::warning(
+				"Horas no acreditadas: el cerrojo de {$origen} #{$origen_id} sigue ocupado tras reintentar.",
+				'Core/HourLedger',
+				$origen_id
+			);
+
 			return 0;
 		}
 

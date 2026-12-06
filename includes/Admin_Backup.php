@@ -792,7 +792,45 @@ class Admin_Backup {
 			}
 		}
 
-		return $old_id;
+		// Sin correspondencia NO se devuelve el id antiguo: en otro sitio ese id es otro post y la
+		// inscripción quedaría colgada de una entidad ajena (core#109). Se pierde el vínculo, que es
+		// lo honesto, y queda el antiguo en `_convoca_old_*` para poder remapearlo a mano.
+		return 0;
+	}
+
+	/**
+	 * Traduce el id antiguo de un responsable al usuario de este sitio.
+	 *
+	 * Se apoya en la ficha importada (`_convoca_old_import_id`), que a su vez se enlazó por correo.
+	 * Sin correspondencia devuelve 0: mejor un turno sin responsable que uno asignado a un
+	 * desconocido que recibiría avisos y horas (core#109).
+	 *
+	 * @param int $old_id Id del usuario en el sitio de origen.
+	 * @return int Usuario local, o 0.
+	 */
+	private function mapear_usuario_importado( int $old_id ): int {
+		if ( $old_id <= 0 ) {
+			return 0;
+		}
+
+		$fichas = get_posts(
+			array(
+				'post_type'      => 'miembro',
+				'post_status'    => 'any',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- búsqueda acotada.
+				'meta_key'       => '_convoca_old_import_id',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'meta_value'     => (string) $old_id,
+			)
+		);
+
+		if ( empty( $fichas ) ) {
+			return 0;
+		}
+
+		return (int) get_post_meta( (int) $fichas[0], '_convoca_user_id', true );
 	}
 
 	/**
@@ -832,17 +870,21 @@ class Admin_Backup {
 				update_post_meta( $id, '_convoca_email', sanitize_email( $data[2] ?? '' ) );
 				update_post_meta( $id, '_convoca_estado', sanitize_text_field( $data[3] ?? 'pendiente' ) );
 
-				$new_pid = $this->mapear_actividad_importada( (int) ( $data[4] ?? 0 ) );
+				$old_pid = (int) ( $data[4] ?? 0 );
+				$new_pid = $this->mapear_actividad_importada( $old_pid );
 				update_post_meta( $id, '_convoca_actividad_id', $new_pid );
+
+				// Sin correspondencia se guarda 0 y el id de origen, para poder remapear a mano.
+				if ( $new_pid <= 0 && $old_pid > 0 ) {
+					update_post_meta( $id, '_convoca_old_actividad_id', $old_pid );
+				}
 				break;
 			case 'turnos':
 				update_post_meta( $id, '_estado_real', sanitize_text_field( $data[3] ?? 'pendiente' ) );
 				update_post_meta( $id, '_hora_fin', sanitize_text_field( $data[4] ?? '' ) );
-				$old_resp = (int) ( $data[2] ?? 0 );
-				$new_resp = 0;
-				if ( $old_resp && get_userdata( $old_resp ) ) {
-					$new_resp = $old_resp;
-				}
+				// El responsable se resuelve por la ficha importada (que se enlazó por correo), no
+				// por su id antiguo: en otro sitio ese id es otra persona (core#109).
+				$new_resp = $this->mapear_usuario_importado( (int) ( $data[2] ?? 0 ) );
 				// convoca-acoplamiento-ignore: restaurar un backup escribe todos los metas del sitio por definición; no es
 				// proveer la asignación de turnos, es devolver la copia a su estado.
 				update_post_meta( $id, '_id_responsable', $new_resp );
