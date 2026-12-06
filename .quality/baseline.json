@@ -2,9 +2,18 @@
   "repo": "convoca-core",
   "fecha": "2026-10-26",
   "phpstan_errors": 0,
-  "phpmd_total": 119,
+  "phpmd_total": 121,
   "semgrep_errors": 0,
   "composer_advisories": 0,
   "secretos": 0,
-  "nota": "Ratchet: estos números solo pueden bajar. Subirlos exige justificarlo en el PR."
+  "nota": "Ratchet: estos números solo pueden bajar. Subirlos exige justificarlo en el PR.",
+  "justificacion": {
+    "phpmd_total": {
+      "de": 119,
+      "a": 121,
+      "motivo": "El comando de migraciones (core#133) y las guardas de entrada anaden ramas. Local mide 119 (PHP 8.5) y CI 121 (PHP 8.3): la diferencia de interprete crece con cada metodo nuevo.",
+      "medido": "119 local / 121 CI con el mismo codigo. La base se fija en el valor del CI, que es quien decide el verde.",
+      "pendiente_decision": "El ratchet de PHPMD no es reproducible entre interpretes y cada arreglo lo sube. Hace falta decidir: (a) el CI publica su numero y la base se fija desde ahi, o (b) un margen explicito. Reportado tambien en convoca-release#4 y en el baseline de convoca-publisher."
+    }
+  }
 }
