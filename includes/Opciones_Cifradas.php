@@ -52,7 +52,16 @@ final class Opciones_Cifradas {
 			return $valor;
 		}
 
-		$valor['iban'] = Cifrado::descifrar( $valor['iban'] );
+		$crudo = $valor['iban'];
+		$claro = Cifrado::descifrar( $crudo );
+
+		if ( '' === $claro && '' !== $crudo ) {
+			// El dato está guardado pero no se puede leer: falta la clave o es otra. Se avisa en
+			// el registro para que no parezca que la entidad no tiene IBAN (core#101).
+			Logger::warning( 'No se pudo descifrar el IBAN guardado: revisa CONVOCA_ENCRYPTION_KEY.', 'Core/Cifrado' );
+		}
+
+		$valor['iban'] = $claro;
 
 		return $valor;
 	}
@@ -65,7 +74,22 @@ final class Opciones_Cifradas {
 	 * @return mixed
 	 */
 	public static function escribir( $valor, $old_value = null ) {
-		if ( ! is_array( $valor ) || ! isset( $valor['iban'] ) || ! is_string( $valor['iban'] ) || '' === $valor['iban'] ) {
+		if ( ! is_array( $valor ) || ! isset( $valor['iban'] ) || ! is_string( $valor['iban'] ) ) {
+			return $valor;
+		}
+
+		if ( '' === $valor['iban'] ) {
+			// Sin IBAN en el formulario puede significar dos cosas: que se ha borrado a mano o
+			// que la lectura no pudo descifrarlo (falta la clave, o es otra). Si lo guardado
+			// está cifrado y no hay clave para descifrarlo, se conserva: antes el guardado de
+			// cualquier otro ajuste escribía `''` encima y el IBAN se perdía para siempre
+			// (auditoría 2026-12, core#101).
+			$crudo = is_array( $old_value ) ? (string) ( $old_value['iban'] ?? '' ) : '';
+
+			if ( '' !== $crudo && Cifrado::es_cifrado( $crudo ) && ! Cifrado::disponible() ) {
+				$valor['iban'] = $crudo;
+			}
+
 			return $valor;
 		}
 

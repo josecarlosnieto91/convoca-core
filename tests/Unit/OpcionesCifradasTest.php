@@ -69,6 +69,34 @@ final class OpcionesCifradasTest extends TestCase {
 	}
 
 	/**
+	 * Guardar sin IBAN no borra el que hay si no hay clave para descifrarlo.
+	 *
+	 * Antes, cualquier guardado de ajustes escribía `''` encima del texto cifrado y el IBAN se
+	 * perdía para siempre (core#101).
+	 */
+	public function test_sin_llave_un_guardado_vacio_no_borra_el_iban(): void {
+		$cifrado = Cifrado::cifrar( 'ES91 2100 0418 4502 0005 1332' );
+
+		remove_filter( 'convoca_cifrado_clave', $this->filtro );
+		add_filter( 'convoca_cifrado_clave', static fn(): string => '' );
+
+		$salida = Opciones_Cifradas::escribir( array( 'iban' => '' ), array( 'iban' => $cifrado ) );
+
+		$this->assertSame( $cifrado, $salida['iban'], 'se conserva lo guardado, no se borra' );
+	}
+
+	/**
+	 * Con clave, borrar el IBAN a mano sigue funcionando.
+	 */
+	public function test_con_llave_se_puede_borrar_el_iban(): void {
+		$cifrado = Cifrado::cifrar( 'ES91 2100 0418 4502 0005 1332' );
+
+		$salida = Opciones_Cifradas::escribir( array( 'iban' => '' ), array( 'iban' => $cifrado ) );
+
+		$this->assertSame( '', $salida['iban'], 'vaciar a propósito se respeta' );
+	}
+
+	/**
 	 * Al leer, el IBAN vuelve en claro.
 	 */
 	public function test_leer_descifra_el_iban(): void {
