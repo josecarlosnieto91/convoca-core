@@ -56,22 +56,9 @@ class Push_Notifier {
 		$server = rtrim( (string) ( $config['server'] ?? 'https://ntfy.sh' ), '/' );
 		$topic  = ! empty( $topic ) ? $topic : (string) ( $config['topic'] ?? '' );
 
-		// Sin destino privado explícito no se publica: `convoca_alerts` era un canal público de fábrica.
-		if ( '' === $topic || 'convoca_alerts' === $topic ) {
-			return false;
-		}
+		$token = (string) ( $config['token'] ?? '' );
 
-		// ntfy.sh es un servicio público: cualquiera que adivine el topic recibe los avisos. Por
-		// defecto no se publica ahí; hace falta un token de acceso o un servidor propio (core#112).
-		$token   = (string) ( $config['token'] ?? '' );
-		$publico = (bool) preg_match( '#^https?://(?:www\.)?ntfy\.sh(?:/|$)#i', $server );
-
-		if ( $publico && '' === $token ) {
-			Logger::warning(
-				'Aviso push descartado: ntfy.sh es público y no hay token de acceso configurado.',
-				'Common/Push'
-			);
-
+		if ( ! convoca_push_destino_privado( $topic, $server, $token ) ) {
 			return false;
 		}
 
@@ -94,46 +81,17 @@ class Push_Notifier {
 			$payload['tags'] = $tags;
 		}
 
-		$headers = array( 'Content-Type' => 'application/json' );
-
-		if ( '' !== $token ) {
-			$headers['Authorization'] = 'Bearer ' . $token;
-		}
-
 		$args = array(
-			'headers' => $headers,
+			'headers' => convoca_push_cabeceras( $token ),
 			'body'    => (string) wp_json_encode( $payload ),
 			'timeout' => 10,
 		);
 
 		$response = wp_remote_post( $url, $args );
 
-		if ( is_wp_error( $response ) ) {
-			Logger::warning(
-				/* translators: %s: error message from the push notification service */
-				sprintf( __( 'Push notification error: %s', 'convoca-core' ), $response->get_error_message() ),
-				'Common/Push'
-			);
-			return false;
-		}
-
-		$code = wp_remote_retrieve_response_code( $response );
-		if ( $code >= 200 && $code < 300 ) {
-			Logger::debug(
-				/* translators: %s: notification title */
-				sprintf( __( 'Push notification sent: %s', 'convoca-core' ), $title ),
-				'Common/Push'
-			);
-			return true;
-		}
-
-		Logger::warning(
-			/* translators: %1$d: HTTP status code, %2$s: response body */
-			sprintf( __( 'Push notification HTTP %1$d: %2$s', 'convoca-core' ), $code, wp_remote_retrieve_body( $response ) ),
-			'Common/Push'
-		);
-		return false;
+		return convoca_push_procesar_respuesta( $response, $title );
 	}
+
 
 	/**
 	 * Convenience: send to the default configured topic.
@@ -178,6 +136,8 @@ class Push_Notifier {
 		return array_merge( self::get_defaults(), $config );
 	}
 
+
+
 	/**
 	 * Save config.
 	 *
@@ -190,4 +150,89 @@ class Push_Notifier {
 		$config['server']  = esc_url_raw( $config['server'] );
 		update_option( self::CONFIG_OPTION, $config );
 	}
+}
+
+/**
+ * Traduce la respuesta HTTP del servicio en un booleano, dejando rastro.
+ *
+ * @param array<string, mixed>|\WP_Error $response Respuesta.
+ * @param string                           $title    Título, para el registro.
+ * @return bool
+ */
+function convoca_push_procesar_respuesta( $response, string $title ): bool {
+	if ( is_wp_error( $response ) ) {
+		Logger::warning(
+			/* translators: %s: error message from the push notification service */
+			sprintf( __( 'Push notification error: %s', 'convoca-core' ), $response->get_error_message() ),
+			'Common/Push'
+		);
+
+		return false;
+	}
+
+	$code = (int) wp_remote_retrieve_response_code( $response );
+
+	if ( $code >= 200 && $code < 300 ) {
+		Logger::debug(
+			/* translators: %s: notification title */
+			sprintf( __( 'Push notification sent: %s', 'convoca-core' ), $title ),
+			'Common/Push'
+		);
+
+		return true;
+	}
+
+	Logger::warning(
+		/* translators: %1$d: HTTP status code, %2$s: response body */
+		sprintf( __( 'Push notification HTTP %1$d: %2$s', 'convoca-core' ), $code, wp_remote_retrieve_body( $response ) ),
+		'Common/Push'
+	);
+
+	return false;
+}
+
+/**
+ * Cabeceras de la petición: JSON y, si hay token, autorización.
+ *
+ * @param string $token Token de acceso ('' si no hay).
+ * @return array<string, string>
+ */
+function convoca_push_cabeceras( string $token ): array {
+	$headers = array( 'Content-Type' => 'application/json' );
+
+	if ( '' !== $token ) {
+		$headers['Authorization'] = 'Bearer ' . $token;
+	}
+
+	return $headers;
+}
+
+/**
+ * ¿El destino es privado?
+ *
+ * Sin topic no hay destino; `convoca_alerts` era el canal público de fábrica; y ntfy.sh es un
+ * servicio público, así que sin token de acceso no se publica ahí (core#112).
+ *
+ * @param string $topic  Tema.
+ * @param string $server Servidor.
+ * @param string $token  Token de acceso ('' si no hay).
+ * @return bool
+ */
+function convoca_push_destino_privado( string $topic, string $server, string $token ): bool {
+	if ( '' === $topic || 'convoca_alerts' === $topic ) {
+		return false;
+	}
+
+	$publico = (bool) preg_match( '#^https?://(?:www\.)?ntfy\.sh(?:/|$)#i', $server );
+
+	if ( $publico && '' === $token ) {
+		Logger::warning(
+			'Aviso push descartado: ntfy.sh es público y no hay token de acceso configurado.',
+			'Common/Push'
+		);
+
+		return false;
+	}
+
+	return true;
 }
