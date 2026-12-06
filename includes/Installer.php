@@ -37,12 +37,28 @@ class Installer {
 	 * @return void
 	 */
 	public static function asegurar_columna_propietario( string $locks_table ): void {
+		// Una vez por proceso y por tabla. Antes se hacía `SHOW COLUMNS` en **cada** cerrojo, y un
+		// cerrojo se toma muchas veces por petición (créditos de horas, webhooks, importaciones):
+		// siete consultas por cerrojo, dos de ellas de metadatos del esquema (core#125).
+		if ( self::$columna_owner_asegurada[ $locks_table ] ?? false ) {
+			return;
+		}
+
 		global $wpdb;
 		$tiene_owner = $wpdb->get_var( "SHOW COLUMNS FROM $locks_table LIKE 'owner'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( empty( $tiene_owner ) ) {
 			$wpdb->query( "ALTER TABLE $locks_table ADD COLUMN owner varchar(64) NOT NULL DEFAULT ''" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		}
+
+		self::$columna_owner_asegurada[ $locks_table ] = true;
 	}
+
+	/**
+	 * Tablas cuya columna `owner` ya se ha comprobado en este proceso.
+	 *
+	 * @var array<string, bool>
+	 */
+	private static array $columna_owner_asegurada = array();
 
 	/**
 	 * Create/Update custom DB tables.

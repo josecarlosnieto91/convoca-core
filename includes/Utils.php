@@ -772,6 +772,37 @@ class Utils {
 		return $wpdb->prefix . 'convoca_locks';
 	}
 
+
+	/**
+	 * Si existe la tabla de cerrojos, comprobado **una vez por proceso**.
+	 *
+	 * `SHOW TABLES` en cada cerrojo es una consulta de metadatos en una ruta caliente: los créditos
+	 * de horas, el CRUD de webhooks y las importaciones toman cerrojos muchas veces por petición. La
+	 * tabla no aparece ni desaparece a mitad de una petición, así que se pregunta una vez (core#125).
+	 *
+	 * @return bool
+	 */
+	private static function tabla_cerrojos_existe(): bool {
+		if ( null !== self::$tabla_cerrojos_ok ) {
+			return self::$tabla_cerrojos_ok;
+		}
+
+		global $wpdb;
+		$locks_table = self::locks_table();
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $locks_table es un nombre interno fijo.
+		self::$tabla_cerrojos_ok = $wpdb->get_var( "SHOW TABLES LIKE '$locks_table'" ) === $locks_table;
+
+		return self::$tabla_cerrojos_ok;
+	}
+
+	/**
+	 * Caché de la existencia de la tabla de cerrojos: `null` = sin comprobar todavía.
+	 *
+	 * @var bool|null
+	 */
+	private static ?bool $tabla_cerrojos_ok = null;
+
 	/**
 	 * Acquire an atomic lock using dedicated locks table or wp_options fallback.
 	 *
@@ -786,9 +817,8 @@ class Utils {
 		$owner    = wp_generate_uuid4();
 
 		// Try dedicated locks table first.
-		$locks_table = self::locks_table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $locks_table is a hardcoded internal name, not user input
-		$table_exists = $wpdb->get_var( "SHOW TABLES LIKE '$locks_table'" ) === $locks_table;
+		$locks_table  = self::locks_table();
+		$table_exists = self::tabla_cerrojos_existe();
 
 		if ( $table_exists ) {
 			\Convoca\Core\Installer::asegurar_columna_propietario( $locks_table );
@@ -921,9 +951,8 @@ class Utils {
 		global $wpdb;
 		$lock_key = 'convoca_lock_' . $key;
 
-		$locks_table = self::locks_table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $locks_table is a hardcoded internal name
-		$table_exists = $wpdb->get_var( "SHOW TABLES LIKE '$locks_table'" ) === $locks_table;
+		$locks_table  = self::locks_table();
+		$table_exists = self::tabla_cerrojos_existe();
 
 		$owner = $owner ?? ( self::$lock_owners[ $key ] ?? '' );
 
@@ -968,9 +997,8 @@ class Utils {
 		$now   = time();
 		$total = 0;
 
-		$locks_table = self::locks_table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $locks_table is a hardcoded internal name
-		$table_exists = $wpdb->get_var( "SHOW TABLES LIKE '$locks_table'" ) === $locks_table;
+		$locks_table  = self::locks_table();
+		$table_exists = self::tabla_cerrojos_existe();
 
 		if ( $table_exists ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $locks_table is a hardcoded internal name

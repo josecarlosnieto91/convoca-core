@@ -1,3 +1,23 @@
+## [2.5.46] — 2026-12-06
+
+### Corregido
+
+- **El cerrojo deja de preguntar por el esquema cada vez (#125).** `acquire_lock()` hacía `SHOW TABLES`
+  y `SHOW COLUMNS` en **cada** cerrojo, y un cerrojo se toma muchas veces por petición (créditos de
+  horas, CRUD de webhooks, importaciones): siete consultas por cerrojo, dos de ellas de metadatos. La
+  tabla no aparece ni desaparece a mitad de una petición, así que se pregunta una vez por proceso y se
+  cachea; lo mismo para la columna `owner`.
+- **El bucle de reintentos ya no construye la clase (#122).** `new self()` dentro del bucle volvía a
+  registrar los 13 ganchos del constructor **en cada vuelta**: hasta 650 `add_action` en una sola
+  ejecución de cron. `deliver()` es estático y no necesita el objeto; los ganchos se registran una vez,
+  donde se instancia el gestor.
+
+### Pruebas
+
+6 casos nuevos: que la existencia de la tabla y la columna quedan en caché y la segunda llamada no
+repite nada, que la consulta de esquema vive en un solo sitio del fichero, y que `deliver()` es
+estático y ya no queda ninguna construcción de la clase. 815 pruebas, 2714 aserciones.
+
 ## [2.5.45] — 2026-12-06
 
 ### Corregido

@@ -372,7 +372,7 @@ class Webhook_Manager {
 				continue;
 			}
 
-			$delivered = $this->deliver( $webhook, $full_payload );
+			$delivered = self::deliver( $webhook, $full_payload );
 
 			// On failure, queue the first retry using the configured backoff.
 			if ( ! $delivered ) {
@@ -394,7 +394,7 @@ class Webhook_Manager {
 	 * @param array<string, mixed> $payload Full payload (event, timestamp, site_url, data).
 	 * @return bool True if delivery succeeded, false otherwise.
 	 */
-	private function deliver( array $webhook, array $payload ): bool {
+	private static function deliver( array $webhook, array $payload ): bool {
 		$url = $webhook['url'] ?? '';
 		if ( empty( $url ) || ! filter_var( $url, FILTER_VALIDATE_URL ) ) {
 			return false;
@@ -578,8 +578,10 @@ class Webhook_Manager {
 					continue;
 				}
 
-				// Attempt delivery.
-				$manager = new self();
+				// Attempt delivery. `deliver()` es estático a propósito: instanciar la clase aquí dentro
+				// registraba los 13 ganchos del constructor **en cada vuelta** —hasta 50 juegos de 13 en
+				// una sola ejecución de cron—, y con ellos un `add_action` por evento y por reintento
+				// (core#122).
 				$webhook = array(
 					'id'     => $retry->webhook_id,
 					'url'    => $retry->webhook_url,
@@ -589,7 +591,7 @@ class Webhook_Manager {
 				$payload = json_decode( $retry->payload, true );
 				$success = false;
 				if ( $payload ) {
-					$success = $manager->deliver( $webhook, $payload );
+					$success = self::deliver( $webhook, $payload );
 				}
 
 				// Delete on success, update retry count on failure.
@@ -781,9 +783,7 @@ class Webhook_Manager {
 			return false;
 		}
 
-		$manager = new self();
-
-		return $manager->deliver(
+		return self::deliver(
 			$webhook,
 			array(
 				'event'     => 'test.ping',
