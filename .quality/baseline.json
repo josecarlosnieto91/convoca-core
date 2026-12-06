@@ -2,17 +2,17 @@
  "repo": "convoca-core",
  "fecha": "2026-10-26",
  "phpstan_errors": 0,
- "phpmd_total": 122,
+ "phpmd_total": 125,
  "semgrep_errors": 0,
  "composer_advisories": 0,
  "secretos": 0,
  "nota": "Ratchet: estos números solo pueden bajar. Subirlos exige justificarlo en el PR.",
  "justificacion": {
   "phpmd_total": {
-   "de": 121,
-   "a": 122,
-   "motivo": "core#125 y #124 anaden un metodo cada uno en Utils y Webhook_Manager (mas una rama en dispatch). Local mide 120 (PHP 8.5) y CI 122 (PHP 8.3): el local no vale para comparar.",
-   "medido": "120 local / 122 CI con el mismo codigo. La base se fija en el valor del CI, que es quien decide el verde.",
+   "de": 122,
+   "a": 125,
+   "motivo": "Tres correcciones anaden una rama cada una: el reparto de avisos por capacidad (core#136), el reintento de la desactivacion de licencia (core#134) y la constante de ajustes del respaldo (core#137). No hay refactor pendiente que las quite.",
+   "medido": "121 local (PHP 8.5) / 125 CI (PHP 8.3). La brecha crece con cada metodo nuevo: es pdepend, no el codigo.",
    "fecha": "2026-12-06"
   }
  }
