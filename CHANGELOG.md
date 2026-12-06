@@ -1,3 +1,27 @@
+## [2.5.45] — 2026-12-06
+
+### Corregido
+
+- **La firma del webhook lleva marca de tiempo (#123).** Se firmaba solo el cuerpo, así que un
+  `payment.completed` capturado se podía **reenviar tal cual con una firma válida**: el receptor no
+  tenía forma de distinguir un evento de hace un segundo de uno de hace tres días. Ahora se envían
+  `X-Convoca-Timestamp` y `X-Convoca-Signature-V1`, calculada sobre `marca.cuerpo` — el esquema de
+  siempre. `X-Convoca-Signature` se mantiene para quien ya integra, así que nada se rompe.
+- **La entrega usa `wp_safe_remote_post` (#123).** Con `wp_remote_post` una URL o una redirección a
+  `127.0.0.1` o `169.254.169.254` se seguía: SSRF, limitado a quien puede registrar webhooks, pero
+  abierto. Ahora se rechazan los destinos internos.
+- **El orden del listado de registros se valida contra las columnas reales (#128).**
+  `sanitize_sql_orderby()` evita la inyección pero deja pasar cualquier nombre con forma de columna:
+  `?orderby=inexistente` daba `ORDER BY inexistente DESC`, y el listado salía **vacío sin error**. Ahora
+  se valida contra `get_sortable_columns()` y la dirección contra `ASC|DESC`.
+  - El ejemplo del informe (`?orderby=level`) **sí funcionaba**: `level` es una columna real y
+    ordenable. El defecto es todo lo demás.
+
+### Pruebas
+
+6 casos nuevos. Uno comprobado al revés: con `wp_remote_post` en vez de la variante segura, la prueba
+falla. 809 pruebas, 2703 aserciones.
+
 ## [2.5.44] — 2026-12-06
 
 ### Corregido

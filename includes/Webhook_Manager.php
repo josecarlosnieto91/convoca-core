@@ -409,12 +409,28 @@ class Webhook_Manager {
 			'X-Convoca-Delivery' => $delivery_id,
 		);
 
+		/*
+		 * Firma con marca de tiempo (core#123). Antes se firmaba solo el cuerpo, así que un
+		 * `payment.completed` capturado se podía reenviar tal cual con una firma **válida**: el
+		 * receptor no tenía forma de saber que era viejo.
+		 *
+		 * Se mantiene `X-Convoca-Signature` para quien ya integra, y se añade la versión con marca:
+		 * `X-Convoca-Timestamp` y `X-Convoca-Signature-V1` sobre `timestamp.cuerpo`. Es el esquema
+		 * habitual (Stripe y compañía) y el receptor puede rechazar lo que llegue fuera de ventana.
+		 */
 		if ( ! empty( $webhook['secret'] ) ) {
-			$headers['X-Convoca-Signature'] = hash_hmac( 'sha256', $body, $webhook['secret'] );
+			$marca = (string) time();
+
+			$headers['X-Convoca-Timestamp']    = $marca;
+			$headers['X-Convoca-Signature']    = hash_hmac( 'sha256', $body, $webhook['secret'] );
+			$headers['X-Convoca-Signature-V1'] = hash_hmac( 'sha256', $marca . '.' . $body, $webhook['secret'] );
 		}
 
 		// Use blocking mode with short timeout to detect actual delivery status.
-		$response = wp_remote_post(
+		// `wp_safe_remote_post` y no `wp_remote_post`: rechaza destinos internos (loopback, rangos
+		// privados y el servicio de metadatos de la nube), que es lo que hacía falta para que registrar
+		// un webhook hacia `169.254.169.254` no sirviera de nada (core#123).
+		$response = wp_safe_remote_post(
 			$url,
 			array(
 				'body'        => $body,

@@ -798,6 +798,18 @@ if (!function_exists('wp_remote_post')) {
     }
 }
 if (!function_exists('is_wp_error')) { function is_wp_error($t) { return $t instanceof WP_Error; } }
+if (!function_exists('wp_safe_remote_post')) {
+    /**
+     * Igual que el doble de `wp_remote_post`, y anota que se usó la variante segura: así una prueba
+     * puede exigir que la entrega **no** permita destinos internos (core#123).
+     */
+    function wp_safe_remote_post($u, $a = []) {
+        $GLOBALS['_wp_http_posts'][] = ['url' => $u, 'args' => $a, 'safe' => true];
+        $respuesta = $GLOBALS['_wp_stores']['http_response'] ?? null;
+        if (null !== $respuesta) { return $respuesta; }
+        return ['response' => ['code' => 200], 'body' => '{}'];
+    }
+}
 if (!function_exists('wp_json_encode')) { function wp_json_encode($d, $o = 0, $d2 = 512) { return json_encode($d, $o, $d2); } }
 
 // --- Time ---

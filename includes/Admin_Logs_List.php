@@ -207,13 +207,22 @@ class Admin_Logs_List extends \WP_List_Table {
 			$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(id) FROM $table WHERE $where_clause", $args ) );
 		}
 
-		// sanitize_sql_orderby() devuelve false si el valor no es válido: sin el
-		// respaldo, un `?orderby=lo que sea` dejaba «ORDER BY  DESC» y la consulta
-		// reventaba (orden no inyectable, pero sí roto).
-		$orderby = ! empty( $_GET['orderby'] ) ? sanitize_sql_orderby( (string) $_GET['orderby'] ) : 'created_at';
-		$orderby = $orderby ? $orderby : 'created_at';
-		$order   = ! empty( $_GET['order'] ) ? sanitize_sql_orderby( (string) $_GET['order'] ) : 'DESC';
-		$order   = $order ? $order : 'DESC';
+		/*
+		 * El orden se valida contra **las columnas que la tabla ofrece**, no contra la forma del texto
+		 * (core#128). `sanitize_sql_orderby()` evita la inyección, pero deja pasar cualquier nombre:
+		 * `?orderby=level` producía `ORDER BY level DESC`, que en esta tabla no existe, y el listado
+		 * salía vacío sin ningún error. Y `?order=created_at` metía una columna donde va la dirección.
+		 *
+		 * `get_sortable_columns()` es la lista de lo que se puede ordenar; lo demás cae al valor por
+		 * defecto. De paso, nadie puede ordenar por una columna sin índice.
+		 */
+		$ordenables = array_keys( $this->get_sortable_columns() );
+		$pedido     = sanitize_key( (string) ( $_GET['orderby'] ?? '' ) );
+
+		$orderby = in_array( $pedido, $ordenables, true ) ? $pedido : 'created_at';
+
+		$direccion = strtoupper( sanitize_text_field( wp_unslash( (string) ( $_GET['order'] ?? '' ) ) ) );
+		$order     = in_array( $direccion, array( 'ASC', 'DESC' ), true ) ? $direccion : 'DESC';
 
 		$sql       = "SELECT * FROM $table WHERE $where_clause ORDER BY $orderby $order LIMIT %d OFFSET %d";
 		$full_args = array_merge( $args, array( $per_page, $offset ) );
