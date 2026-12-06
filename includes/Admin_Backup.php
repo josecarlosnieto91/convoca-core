@@ -806,8 +806,11 @@ class Admin_Backup {
 
 				// Copia antes de sobrescribir, con retención (issue #9): antes se guardaba una opción
 				// nueva con la fecha en el nombre y no se borraba ninguna.
-				$current = get_option( $key );
-				if ( $current ) {
+				// La copia guarda el valor TAL CUAL está en la base: con `get_option()` el IBAN
+				// salía descifrado y las copias lo dejaban en claro fuera del cifrado (core#102).
+				$current = Opciones_Cifradas::crudo( $key );
+
+				if ( false !== $current && '' !== $current ) {
 					\Convoca\Core\Backups::anadir( $key, $current );
 				}
 

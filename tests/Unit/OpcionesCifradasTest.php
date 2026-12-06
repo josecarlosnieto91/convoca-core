@@ -69,6 +69,26 @@ final class OpcionesCifradasTest extends TestCase {
 	}
 
 	/**
+	 * `crudo()` devuelve el valor de la base sin descifrar.
+	 *
+	 * Es lo que usan las copias de seguridad: con `get_option()` el IBAN salía en claro y las
+	 * copias lo dejaban fuera del cifrado (core#102).
+	 */
+	public function test_crudo_no_pasa_por_los_filtros(): void {
+		$cifrado = Cifrado::cifrar( 'ES91 2100 0418 4502 0005 1332' );
+
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT option_value FROM' => serialize( array( 'iban' => $cifrado ) ),
+		);
+
+		$crudo = Opciones_Cifradas::crudo( 'convoca_members_settings' );
+
+		$this->assertStringStartsWith( 'enc:v1:', (string) $crudo['iban'], 'tal cual está en la base' );
+
+		unset( $GLOBALS['_wp_stores']['get_var_mapa'] );
+	}
+
+	/**
 	 * Guardar sin IBAN no borra el que hay si no hay clave para descifrarlo.
 	 *
 	 * Antes, cualquier guardado de ajustes escribía `''` encima del texto cifrado y el IBAN se

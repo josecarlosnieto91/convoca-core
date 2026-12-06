@@ -441,6 +441,25 @@ if (!function_exists('apply_filters')) {
 if (!function_exists('remove_all_filters')) {
     function remove_all_filters($t) { unset($GLOBALS['_wp_filters'][$t]); return true; }
 }
+
+if (!function_exists('maybe_unserialize')) {
+    /**
+     * Como WordPress: si viene serializado, se deserializa; si no, se deja tal cual.
+     *
+     * @param mixed $datos Valor.
+     * @return mixed
+     */
+    function maybe_unserialize($datos) {
+        if (is_string($datos) && preg_match('/^(a|s|i|d|b|O):/', $datos)) {
+            $valor = @unserialize(trim($datos));
+            if (false !== $valor || 'b:0;' === trim($datos)) {
+                return $valor;
+            }
+        }
+
+        return $datos;
+    }
+}
 // `do_action()` apunta lo disparado: los webhooks (caducidad, alta, baja) son el efecto observable de medio
 // plugin y con un no-op no se puede afirmar que se disparen.
 if (!function_exists('do_action')) {
@@ -1514,6 +1533,16 @@ if (!isset($GLOBALS['wpdb'])) {
             foreach (($GLOBALS['_wp_stores']['get_var_mapa'] ?? []) as $aguja_mapa => $valor_mapa) {
                 if ('' !== $q_sin_barras && false !== strpos($q_sin_barras, (string) $aguja_mapa)) { $trae_mapa = true; break; }
             }
+            // Lectura en bruto de una opción (sin filtros): se sirve del mismo almacén, serializada
+            // como en la base. Sin esto, `Opciones_Cifradas::crudo()` devolvía vacío en las pruebas.
+            if (!$trae_mapa
+                && is_string($q) && preg_match("/SELECT option_value FROM \S*options WHERE option_name = '([^']+)'/i", $q, $gm)
+                && array_key_exists($gm[1], (array) ($GLOBALS['_wp_stores']['options'] ?? array()))) {
+                $bruto = $GLOBALS['_wp_stores']['options'][ $gm[1] ];
+
+                return is_array($bruto) || is_object($bruto) ? serialize($bruto) : (string) $bruto;
+            }
+
             if (!$trae_mapa
                 && is_string($q) && preg_match("/SELECT option_value FROM \S*options WHERE option_name = '([^']+)'/i", $q, $gm)
                 && isset($GLOBALS['_wp_stores']['rate_limits'][ $gm[1] ])) {

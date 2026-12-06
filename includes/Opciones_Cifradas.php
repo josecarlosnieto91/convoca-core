@@ -67,6 +67,34 @@ final class Opciones_Cifradas {
 	}
 
 	/**
+	 * Valor de la opción tal y como está en la base, sin pasar por los filtros.
+	 *
+	 * Para copias de seguridad y volcados: leer con `get_option()` devuelve el IBAN en claro y
+	 * guardarlo en otro sitio lo saca del cifrado (auditoría 2026-12, core#102).
+	 *
+	 * @param string $opcion Nombre de la opción.
+	 * @return mixed Valor en bruto o false si no existe.
+	 */
+	public static function crudo( string $opcion ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- el valor crudo es el objetivo.
+		$valor = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
+				$opcion
+			)
+		);
+
+		if ( null === $valor ) {
+			return false;
+		}
+
+		// WordPress guarda serializado; `maybe_unserialize` puede no existir fuera de él.
+		return function_exists( 'maybe_unserialize' ) ? maybe_unserialize( $valor ) : $valor;
+	}
+
+	/**
 	 * ¿Lo guardado está cifrado y no hay clave para leerlo?
 	 *
 	 * @param string $crudo Valor en bruto de la opción.
