@@ -106,8 +106,12 @@ final class Cifrado {
 		$texto = openssl_encrypt( $claro, 'aes-256-gcm', $clave, OPENSSL_RAW_DATA, $nonce, $tag, '', 16 );
 
 		if ( false === $texto ) {
-			self::avisar( 'OpenSSL no pudo cifrar el valor; se guarda sin cifrar.' );
-			return $claro;
+			// Misma política que sin llave: no se guarda un dato sensible en claro y en silencio. Antes
+			// esto devolvía el valor tal cual, así que el DNI o el IBAN acababan en la base de datos sin
+			// cifrar y el llamador no tenía forma de saberlo (core#135).
+			self::avisar( 'OpenSSL no pudo cifrar el valor: no se guarda en claro.' );
+
+			throw new \RuntimeException( 'No se ha podido cifrar el dato: no se guarda en claro.' );
 		}
 
 		return self::PREFIX . base64_encode( self::METODO_OPENSSL . $nonce . $tag . $texto ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- formato binario propio, no ofuscación.

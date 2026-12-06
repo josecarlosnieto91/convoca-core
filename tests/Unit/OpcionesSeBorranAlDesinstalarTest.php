@@ -116,9 +116,55 @@ class OpcionesSeBorranAlDesinstalarTest extends TestCase {
 	public function test_las_tablas_del_nucleo_se_borran(): void {
 		$desinstalador = (string) file_get_contents( $this->raiz() . '/uninstall.php' );
 
-		foreach ( array( 'convoca_logs', 'convoca_webhook_retries', 'convoca_locks', 'convoca_intentos', 'convoca_member_sequence' ) as $tabla ) {
+		foreach ( array(
+			'convoca_logs',
+			'convoca_webhook_retries',
+			'convoca_locks',
+			'convoca_intentos',
+			'convoca_member_sequence',
+			// Se quedaba atrás: guarda copias de plantillas PDF del sitio (core#132).
+			'convoca_pdf_templates_corruptas_backups',
+		) as $tabla ) {
 			$this->assertStringContainsString( "'" . $tabla . "'", $desinstalador, "falta la tabla {$tabla}" );
 		}
+	}
+
+	/**
+	 * Y no se deja los ficheros con datos personales (core#132).
+	 */
+	public function test_los_directorios_con_datos_personales_se_borran(): void {
+		$desinstalador = (string) file_get_contents( $this->raiz() . '/uninstall.php' );
+
+		foreach ( array( 'convoca-imports', 'convoca-memorias' ) as $directorio ) {
+			$this->assertStringContainsString( "'" . $directorio . "'", $desinstalador, "falta el directorio {$directorio}" );
+		}
+
+		$this->assertStringContainsString( 'wp_upload_dir', $desinstalador, 'se borra dentro de uploads, no donde sea' );
+		$this->assertStringContainsString( 'wp_delete_file', $desinstalador, 'y fichero a fichero, no con un borrado recursivo a ciegas' );
+	}
+
+	/**
+	 * Las opciones que nadie borraba.
+	 */
+	public function test_las_opciones_sueltas_nuevas_se_borran(): void {
+		$desinstalador = (string) file_get_contents( $this->raiz() . '/uninstall.php' );
+
+		$this->assertStringContainsString( 'convoca_security_digest_sent', $desinstalador );
+		$this->assertStringContainsString( "LIKE 'convoca_lock_%'", $desinstalador );
+	}
+
+	/**
+	 * Y el modo «conservar datos» sigue mandando: sin él, el arreglo sería peor que el defecto.
+	 */
+	public function test_el_modo_conservar_datos_se_respeta(): void {
+		$desinstalador = (string) file_get_contents( $this->raiz() . '/uninstall.php' );
+
+		$pos_guarda = (int) strpos( $desinstalador, 'CONVOCA_KEEP_DATA_ON_UNINSTALL' );
+		$pos_dir    = (int) strpos( $desinstalador, 'convoca-imports' );
+
+		$this->assertGreaterThan( 0, $pos_guarda );
+		$this->assertGreaterThan( 0, $pos_dir );
+		$this->assertLessThan( $pos_dir, $pos_guarda, 'la guarda de «conservar datos» va antes de cualquier borrado' );
 	}
 
 	public function test_todas_las_opciones_del_plugin_se_borran(): void {

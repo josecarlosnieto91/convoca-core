@@ -100,12 +100,27 @@ $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_t
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_convoca_%'" );
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_timeout_convoca_%'" );
 
+// Opciones con identificador detrás que se quedaban: el resumen de seguridad ya enviado y los
+// cerrojos por nombre (core#132).
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'convoca_lock_%'" );
+delete_option( 'convoca_security_digest_sent' );
+
 // Claves que llevan un identificador detrás: límites por persona/IP y registros de cada webhook.
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'convoca_rl_%'" );
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'convoca_webhook_log_%'" );
 
 // Clean up custom tables.
-$tables_convoca = array( 'convoca_logs', 'convoca_webhook_retries', 'convoca_locks', 'convoca_intentos', 'convoca_member_sequence' );
+$tables_convoca = array(
+	'convoca_logs',
+	'convoca_webhook_retries',
+	'convoca_locks',
+	'convoca_intentos',
+	'convoca_member_sequence',
+	// Se quedaba atrás: guarda copias de plantillas PDF corruptas, es decir plantillas del sitio
+	// (core#132). `convoca_member_sequence` sí es de este plugin: la crea `Installer` y solo la usa
+	// él, así que se borra con las demás.
+	'convoca_pdf_templates_corruptas_backups',
+);
 foreach ( $tables_convoca as $table ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$table}" );
 }
@@ -118,4 +133,31 @@ foreach ( $tables_convoca as $table ) {
 $tables_legacy = array( 'logs', 'webhook_retries', 'locks' );
 foreach ( $tables_legacy as $sufijo ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}conv_{$sufijo}" );
+}
+
+/*
+ * Directorios propios dentro de uploads: las importaciones de copia de seguridad y las memorias
+ * anuales. Contienen datos personales de los socios (nombres, correos, importes), así que dejarlos
+ * tras desinstalar es dejar los datos del cliente en el servidor (core#132).
+ *
+ * Solo se borra lo que crea este plugin, y solo si está donde se espera: no se recorre uploads.
+ */
+$convoca_uploads = wp_upload_dir( null, false );
+
+if ( empty( $convoca_uploads['error'] ) && ! empty( $convoca_uploads['basedir'] ) ) {
+	foreach ( array( 'convoca-imports', 'convoca-memorias' ) as $convoca_directorio ) {
+		$convoca_ruta = trailingslashit( (string) $convoca_uploads['basedir'] ) . $convoca_directorio;
+
+		if ( is_dir( $convoca_ruta ) ) {
+			// Se borra fichero a fichero y luego el directorio: `rm -rf` por shell no es opción aquí.
+			foreach ( (array) glob( $convoca_ruta . '/*' ) as $convoca_fichero ) {
+				// `glob` puede devolver `false` por entrada según el tipado de PHPStan; se filtra.
+				if ( is_string( $convoca_fichero ) && is_file( $convoca_fichero ) ) {
+					wp_delete_file( $convoca_fichero );
+				}
+			}
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- borrado de la carpeta propia al desinstalar; si queda algo dentro, no hay que romper la desinstalación.
+			@rmdir( $convoca_ruta );
+		}
+	}
 }

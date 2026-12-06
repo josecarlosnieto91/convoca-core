@@ -1,3 +1,26 @@
+## [2.5.43] — 2026-12-06
+
+### Corregido
+
+- **Si OpenSSL falla, no se guarda el dato en claro (#135).** Sin llave, `cifrar()` lanzaba; pero si
+  OpenSSL devolvía `false`, **entregaba el valor tal cual**. Un DNI o un IBAN acababan en la base de
+  datos sin cifrar y el llamador no tenía forma de saberlo. Ahora lanza igual que en el otro caso: la
+  política es una, no dos.
+- **La desinstalación no deja datos personales (#132).** Quedaban la tabla
+  `convoca_pdf_templates_corruptas_backups`, la opción `convoca_security_digest_sent`, las filas
+  `convoca_lock_%` y **dos directorios con datos de socios** dentro de `uploads`: `convoca-imports`
+  (copias de seguridad importadas) y `convoca-memorias` (memorias anuales). Ahora se borran, dentro de
+  `wp_upload_dir()` y fichero a fichero, y siempre después de la guarda de «conservar datos».
+  - La sospecha del informe sobre `convoca_member_sequence` («podría usar Members») es **falsa**: la
+    crea `Installer` de este plugin y solo la usa él. Se sigue borrando, ahora con el motivo escrito.
+- **El pie del panel escapa lo que pinta (#130).** El nombre del sitio entraba en crudo en el HTML del
+  pie y la URL del filtro también. Ahora `esc_html` para el nombre y `esc_url` para el destino, más
+  `rel="noopener noreferrer"` en el enlace externo.
+
+### Pruebas
+
+10 casos nuevos. 804 pruebas, 2688 aserciones.
+
 ## [2.5.42] — 2026-12-06
 
 ### Corregido

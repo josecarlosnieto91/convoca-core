@@ -40,11 +40,15 @@ function convoca_hide_screen_options( bool $show_screen, \WP_Screen $screen ): b
  * Custom admin footer text.
  */
 function convoca_admin_footer( string $text ): string {
+	// El nombre del sitio y la URL del pie salen escapados: el nombre lo escribe quien administra el
+	// sitio y la URL puede venir de un filtro, así que los dos son datos ajenos a esta función
+	// (core#130). `esc_html` para el texto y `esc_url` para el destino.
 	return sprintf(
-		'© %d <a href="%s" target="_blank">' . get_bloginfo( 'name' ) . '</a> — %s',
-		wp_date( 'Y' ),
-		apply_filters( 'convoca_admin_appearance_url', 'https://getconvoca.app' ),
-		__( 'Plataforma de gestión de la asociación.', 'convoca-core' )
+		'© %d <a href="%s" target="_blank" rel="noopener noreferrer">%s</a> — %s',
+		(int) wp_date( 'Y' ),
+		esc_url( (string) apply_filters( 'convoca_admin_appearance_url', 'https://getconvoca.app' ) ),
+		esc_html( (string) get_bloginfo( 'name' ) ),
+		esc_html__( 'Plataforma de gestión de la asociación.', 'convoca-core' )
 	);
 }
 
