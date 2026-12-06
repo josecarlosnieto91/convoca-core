@@ -60,6 +60,16 @@ abstract class Upgrade_Manager {
 	 * upgrade callbacks in order.
 	 */
 	public function maybe_upgrade(): void {
+		/*
+		 * `admin_init` se dispara también en `admin-ajax.php`, y ahí hay peticiones **sin sesión**:
+		 * un visitante anónimo podía hacer que el sitio ejecutara DDL y tomara el cerrojo de una hora
+		 * (core#133). Se cierra el vector aquí y no en el enganche, para que cualquier camino nuevo
+		 * quede cubierto. En consola no aplica: `wp convoca-core migrar` es una persona.
+		 */
+		if ( wp_doing_ajax() && ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
 		$saved   = $this->get_saved_version();
 		$current = $this->get_db_version();
 

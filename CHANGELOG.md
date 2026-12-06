@@ -1,3 +1,23 @@
+## [2.5.42] — 2026-12-06
+
+### Corregido
+
+- **Un anónimo ya no puede disparar las migraciones (#133).** `maybe_upgrade()` está enganchado a
+  `admin_init`, que se dispara también en `admin-ajax.php` — y ahí hay peticiones **sin sesión**: un
+  visitante podía hacer que el sitio ejecutara DDL y tomara el cerrojo de una hora. Ahora, en AJAX, hace
+  falta `manage_options`; la guarda va dentro de `maybe_upgrade()` y no en el enganche, para que
+  cualquier camino nuevo quede cubierto.
+- **Y hay forma de migrar sin entrar al panel.** `wp convoca-core migrar` ejecuta las pendientes (y
+  `--estado` solo informa). Era el cabo suelto del arreglo de #121: en un sitio donde nadie abriera el
+  escritorio, la migración no corría nunca. En consola se fuerza el chequeo, porque la caché de 24 h
+  escondería el trabajo.
+
+### Pruebas
+
+4 casos nuevos: AJAX sin permisos no ejecuta, con permisos sí, fuera de AJAX se comporta como siempre,
+y el comando existe y está registrado. Comprobado al revés: sin la guarda, el primer caso falla.
+797 pruebas, 2667 aserciones.
+
 ## [2.5.41] — 2026-12-06
 
 ### Corregido

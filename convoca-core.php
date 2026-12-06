@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Core
  * Plugin URI:        https://getconvoca.app
  * Description:       Common functions, validation, logging, and shared infrastructure.
- * Version: 2.5.41
+ * Version: 2.5.42
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -305,6 +305,12 @@ if ( class_exists( 'Convoca\\Core\\Site_Settings' ) ) {
 convoca_core_require( 'CLI_Site.php' );
 if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'Convoca\\Core\\CLI_Site' ) ) {
 	\WP_CLI::add_command( 'convoca-core sitio', \Convoca\Core\CLI_Site::class );
+}
+
+/* ── Migraciones de esquema por consola ── */
+convoca_core_require( 'CLI_Migraciones.php' );
+if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'Convoca\\Core\\CLI_Migraciones' ) ) {
+	\WP_CLI::add_command( 'convoca-core migrar', \Convoca\Core\CLI_Migraciones::class );
 }
 
 
