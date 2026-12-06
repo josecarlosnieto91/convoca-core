@@ -1,3 +1,23 @@
+## [2.5.47] — 2026-12-06
+
+### Corregido
+
+- **Los webhooks asíncronos ya no llevan datos en la opción `cron` (#124).** Se programaba
+  `wp_schedule_single_event( time(), 'convoca_webhook_dispatch', array( $event, $payload ) )`: la carga
+  útil —con datos de socios y de pagos— quedaba serializada en la opción `cron`, que WordPress **carga
+  en cada petición**.
+- **Y no se descartan eventos legítimos.** WordPress descarta un evento idéntico programado en los 10
+  minutos anteriores. Dos cambios del mismo tipo con los mismos datos —una asistencia que va A→B→A—
+  producían el mismo evento y **el segundo se perdía sin avisar**.
+  Ahora cada evento es una fila en `convoca_webhook_retries` y el cron se despierta **sin argumentos**:
+  la programación es una, no lleva datos dentro y nada se deduplica por parecerse. El reclamo atómico
+  de cada fila sigue impidiendo entregar dos veces la misma.
+
+### Pruebas
+
+2 casos: que el evento de cron queda sin argumentos, y que dos eventos iguales seguidos se encolan los
+dos. 816 pruebas, 2718 aserciones.
+
 ## [2.5.46] — 2026-12-06
 
 ### Corregido

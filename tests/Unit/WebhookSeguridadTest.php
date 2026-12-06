@@ -96,11 +96,71 @@ final class WebhookSeguridadTest extends TestCase {
 		$this->gestor->dispatch( 'member_created', array( 'member_id' => 1 ) );
 
 		$this->assertSame( array(), $this->salidas(), 'no se llama a la red dentro de la petición' );
-		$eventos = array_filter(
-			(array) $GLOBALS['_wp_cron']['agendados'],
-			static fn( array $e ): bool => 'convoca_webhook_dispatch' === $e['hook']
+
+		$eventos = array_values(
+			array_filter(
+				(array) $GLOBALS['_wp_cron']['agendados'],
+				static fn( array $e ): bool => 'convoca_webhook_retry' === $e['hook']
+			)
 		);
+
 		$this->assertNotEmpty( $eventos, 'queda programada la entrega' );
+
+		// Y **sin argumentos**: la carga útil viaja en la fila de la cola, no en la opción `cron`, que
+		// WordPress carga en cada petición y que deduplica eventos idénticos en 10 minutos (core#124).
+		foreach ( $eventos as $evento ) {
+			// El doble de `wp_schedule_single_event` guarda `null` cuando no hay argumentos.
+			$this->assertEmpty( $evento['args'] ?? array(), 'el cron se despierta sin datos dentro' );
+		}
+	}
+
+	/**
+	 * Dos eventos iguales seguidos se entregan los dos (core#124).
+	 *
+	 * Antes, la carga útil iba como argumento del evento de cron y WordPress descarta un evento
+	 * **idéntico** programado en los 10 minutos anteriores: una asistencia que va A→B→A producía dos
+	 * eventos iguales y el segundo se perdía. Ahora cada uno es una fila distinta de la cola.
+	 */
+	public function test_dos_eventos_iguales_se_encolan_los_dos(): void {
+		remove_all_filters( 'convoca_webhook_async' );
+		$this->webhooks(
+			array(
+				array(
+					'id'     => 'wh-1',
+					'url'    => 'https://destino.example.test/hook',
+					'active' => true,
+					'events' => array( 'member_created' ),
+				),
+			)
+		);
+
+		$payload = array( 'member_id' => 1 );
+
+		$this->gestor->dispatch( 'member_created', $payload );
+		$this->gestor->dispatch( 'member_created', $payload );
+
+		// Dos filas en la cola: no se ha descartado ninguna por parecerse a la anterior.
+		$this->assertSame( 2, $this->filas_en_cola(), 'los dos eventos quedan encolados' );
+	}
+
+	/**
+	 * Cuenta las filas encoladas para webhooks.
+	 *
+	 * En el arnés no hay base de datos: lo que se puede afirmar es lo que se **insertó**, que es
+	 * justo lo que distingue «encolado dos veces» de «encolado una y descartado».
+	 *
+	 * @return int
+	 */
+	private function filas_en_cola(): int {
+		global $wpdb;
+		$tabla = $wpdb->prefix . 'convoca_webhook_retries';
+
+		return count(
+			array_filter(
+				(array) ( $GLOBALS['_wp_stores']['db_inserts'] ?? array() ),
+				static fn( array $i ): bool => ( $i['table'] ?? '' ) === $tabla
+			)
+		);
 	}
 
 	/**

@@ -130,6 +130,8 @@ class Webhook_Manager {
 
 		// Register cron hook for webhook retries.
 		add_action( 'convoca_webhook_retry', array( __CLASS__, 'process_retries' ) );
+		// Se mantiene para los eventos que ya estuvieran programados con argumentos en la opción `cron`
+		// de antes de core#124: se entregarán una última vez y no se volverán a crear.
 		add_action( 'convoca_webhook_dispatch', array( $this, 'dispatch_now' ), 10, 2 );
 	}
 
@@ -325,11 +327,66 @@ class Webhook_Manager {
 	public function dispatch( string $event, array $payload = array() ): void {
 		// Fuera de la petición: un destino caído no frena un alta ni el retorno del pago (core#49).
 		if ( apply_filters( 'convoca_webhook_async', true ) ) {
-			wp_schedule_single_event( time(), 'convoca_webhook_dispatch', array( $event, $payload ) );
+			$this->encolar( $event, $payload );
 			return;
 		}
 
 		$this->dispatch_now( $event, $payload );
+	}
+
+	/**
+	 * Deja el evento en la cola y despierta el cron sin argumentos.
+	 *
+	 * Antes se programaba un evento con `$event` y `$payload` **como argumentos** (core#124), y eso
+	 * tenía dos consecuencias malas:
+	 *
+	 * 1. La carga útil —con datos de socios y de pagos— quedaba serializada en la opción `cron`, que
+	 *    WordPress carga en **cada** petición.
+	 * 2. WordPress descarta un evento idéntico programado en los 10 minutos anteriores. Dos cambios
+	 *    del mismo tipo con los mismos datos —una asistencia que va A→B→A, por ejemplo— producían el
+	 *    mismo evento y el segundo se perdía sin avisar.
+	 *
+	 * Ahora cada evento es una **fila** en `convoca_webhook_retries`, y el cron se despierta sin
+	 * argumentos: da igual cuántos eventos haya, la programación es una y no lleva datos dentro.
+	 *
+	 * @param string               $event   Evento.
+	 * @param array<string, mixed> $payload Datos.
+	 * @return void
+	 */
+	private function encolar( string $event, array $payload ): void {
+		$webhooks = self::get_webhooks();
+
+		if ( empty( $webhooks ) ) {
+			return;
+		}
+
+		$full_payload = array(
+			'event'     => $event,
+			'timestamp' => current_time( 'c' ),
+			'site_url'  => home_url(),
+			'data'      => $payload,
+		);
+
+		$encolados = 0;
+
+		foreach ( $webhooks as $webhook ) {
+			if ( ! empty( $webhook['events'] ) && ! in_array( $event, $webhook['events'], true ) ) {
+				continue;
+			}
+
+			if ( isset( $webhook['active'] ) && ! $webhook['active'] ) {
+				continue;
+			}
+
+			// `attempt` 1 y sin espera: es el primer intento, no un reintento.
+			$this->schedule_retry( $webhook, $full_payload, 1, 0 );
+			++$encolados;
+		}
+
+		if ( $encolados > 0 ) {
+			// Sin argumentos a propósito, para que WordPress no tenga nada que deduplicar.
+			wp_schedule_single_event( time(), 'convoca_webhook_retry' );
+		}
 	}
 
 	/**
