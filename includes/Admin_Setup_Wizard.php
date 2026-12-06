@@ -688,7 +688,12 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 				</tr>
 				<tr>
 					<th scope="row"><label for="secret_key"><?php esc_html_e( 'Secret Key', 'convoca-core' ); ?></label></th>
-					<td><input type="password" id="secret_key" name="secret_key" class="regular-text" value="<?php echo esc_attr( $settings['secret_key'] ?? '' ); ?>"></td>
+					<td>
+						<input type="password" id="secret_key" name="secret_key" class="regular-text" value="" autocomplete="new-password" placeholder="<?php echo esc_attr( ! empty( $settings['secret_key'] ) ? __( 'Configurada — déjalo vacío para conservarla', 'convoca-core' ) : __( 'Sin configurar', 'convoca-core' ) ); ?>">
+						<?php if ( ! empty( $settings['secret_key'] ) ) : ?>
+							<p class="description"><?php esc_html_e( 'La clave está guardada. No se muestra en la página.', 'convoca-core' ); ?></p>
+						<?php endif; ?>
+					</td>
 				</tr>
 			</table>
 			<?php submit_button( __( 'Guardar', 'convoca-core' ) ); ?>
@@ -1045,7 +1050,14 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 		if ( $step === 4 ) {
 			$settings                  = get_option( 'convoca_gateway_settings', array() );
 			$settings['merchant_code'] = sanitize_text_field( wp_unslash( $_POST['merchant_code'] ) );
-			$settings['secret_key']    = sanitize_text_field( wp_unslash( $_POST['secret_key'] ) );
+
+			// El campo va vacío a propósito: solo se pisa la clave si se escribe una nueva. Así no
+			// viaja en el HTML en cada carga, ni queda en el autocompletado (core#106).
+			$nueva_clave = sanitize_text_field( wp_unslash( $_POST['secret_key'] ?? '' ) );
+			if ( '' !== $nueva_clave ) {
+				$settings['secret_key'] = $nueva_clave;
+			}
+
 			update_option( 'convoca_gateway_settings', $settings );
 		}
 		if ( $step === 5 ) {

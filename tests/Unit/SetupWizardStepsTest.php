@@ -162,8 +162,10 @@ final class SetupWizardStepsTest extends TestCase {
 		$this->assertStringContainsString( 'Redsys', $html );
 		$this->assertStringContainsString( 'merchant_code', $html );
 		$this->assertStringContainsString( '123456789', $html );
-		$this->assertStringNotContainsString( 'clave<secreta>', $html, 'la clave no se pinta cruda' );
-		$this->assertStringContainsString( '&lt;secreta&gt;', $html, 'sale escapada' );
+		// Ni cruda ni escapada: la clave no viaja en el HTML en absoluto (core#106).
+		$this->assertStringNotContainsString( 'secreta', $html, 'la clave no se pinta' );
+		$this->assertStringContainsString( 'Configurada', $html, 'se dice que ya está configurada' );
+		$this->assertStringContainsString( 'value=""', $html, 'el campo va vacío' );
 	}
 
 	/**

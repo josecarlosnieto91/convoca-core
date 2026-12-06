@@ -132,6 +132,25 @@ class EmailCopyTest extends TestCase {
 		$this->assertStringContainsString( 'objetivo_voluntariado_completado', $enviados[0]['message'] );
 	}
 
+	public function test_un_cuerpo_con_token_no_se_copia(): void {
+		update_option( 'convoca_members_settings', array( 'admin_email' => 'secretaria@ejemplo.org' ) );
+
+		$this->assertTrue(
+			Email_Copy::maybe_copy(
+				array(
+					'to'      => array( 'socio@ejemplo.org' ),
+					'subject' => 'Tu acceso',
+					'body'    => '<p><a href="https://ejemplo.test/panel/?token=abc123def456ghi">Entrar</a></p>',
+					'plugin'  => 'convoca-members',
+				)
+			)
+		);
+
+		$enviado = (string) ( $GLOBALS['_wp_stores']['emails'][0]['message'] ?? '' );
+		$this->assertStringNotContainsString( 'abc123def456ghi', $enviado, 'el token no viaja' );
+		$this->assertStringContainsString( 'no se copia', $enviado );
+	}
+
 	public function test_apagada_no_genera_ninguna_copia(): void {
 		update_option( 'convoca_members_settings', array( 'copy_all_emails' => 0, 'admin_email' => 'secretaria@ejemplo.org' ) );
 

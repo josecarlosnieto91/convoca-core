@@ -1,3 +1,16 @@
+## [2.5.35] — 2026-12-06
+
+### Corregido
+
+- **La clave secreta de Redsys ya no viaja en el HTML (#106).** El paso 4 del asistente deja el
+  campo vacío, avisa de que está configurada y solo la pisa si se escribe una nueva. Antes se
+  servía en `value` en cada carga y quedaba en el código fuente, el autocompletado y las capturas.
+- **Los avisos push no se publican en ntfy.sh sin token (#112).** Es un servicio público: sin
+  `token` en la configuración no se envía nada, y con él va el `Authorization: Bearer`.
+- **La copia informativa no reenvía credenciales ajenas (#113).** Si el cuerpo lleva un enlace con
+  token o clave, la copia va con un resumen en vez del cuerpo; también se puede marcar con
+  `sensitive` en el contexto.
+
 ## [2.5.34] — 2026-11-29
 
 ### Corregido

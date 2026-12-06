@@ -46,6 +46,32 @@ final class PushNotifierTest extends TestCase {
 	}
 
 	/**
+	 * ntfy.sh es público: sin token no se publica nada ahí (core#112).
+	 */
+	public function test_ntfy_publico_sin_token_no_envia(): void {
+		update_option(
+			Push_Notifier::CONFIG_OPTION,
+			array( 'enabled' => true, 'topic' => 'asociacion-privada-7f3a', 'server' => 'https://ntfy.sh' )
+		);
+
+		$this->assertFalse( Push_Notifier::send( '', 'Aviso', 'Nueva alta pendiente' ) );
+		$this->assertSame( array(), $GLOBALS['_wp_http_posts'], 'no sale nada hacia un servicio público' );
+	}
+
+	/**
+	 * Y con token sí, llevando el Bearer.
+	 */
+	public function test_ntfy_con_token_envia_con_autorizacion(): void {
+		update_option(
+			Push_Notifier::CONFIG_OPTION,
+			array( 'enabled' => true, 'topic' => 'asociacion-privada-7f3a', 'server' => 'https://ntfy.sh', 'token' => 'tk_123' )
+		);
+
+		$this->assertTrue( Push_Notifier::send( '', 'Aviso', 'Nueva alta pendiente' ) );
+		$this->assertSame( 'Bearer tk_123', $GLOBALS['_wp_http_posts'][0]['args']['headers']['Authorization'] ?? '' );
+	}
+
+	/**
 	 * Con un tema privado, la petición va solo a ese destino.
 	 */
 	public function test_con_tema_privado_envia_a_su_destino(): void {

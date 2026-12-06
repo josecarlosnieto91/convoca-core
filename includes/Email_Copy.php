@@ -195,7 +195,12 @@ class Email_Copy {
 			. ( ! empty( $context['has_attachments'] ) ? '<br>' . esc_html__( 'El correo original incluye archivos adjuntos.', 'convoca-core' ) : '' )
 			. '</div>';
 
-		$copy_body = $notice . $body;
+		// Un cuerpo con enlaces de token (baja, acceso al panel, verificación, check-in) es una
+		// credencial de otra persona: la copia va con resumen, no con el cuerpo (core#113).
+		$sensible  = ! empty( $context['sensitive'] ) || self::lleva_credenciales( $body );
+		$copy_body = $sensible
+			? $notice . '<p>' . esc_html__( 'El cuerpo no se copia porque contiene enlaces o datos personales.', 'convoca-core' ) . '</p>'
+			: $notice . $body;
 		$headers   = array( 'Content-Type: text/html; charset=UTF-8' );
 
 		// El remitente del original se respeta en la copia. Sin esto, una copia de un correo que
@@ -243,6 +248,16 @@ class Email_Copy {
 		$sent ? Logger::info( $message, 'Core/EmailCopy' ) : Logger::warning( $message, 'Core/EmailCopy' );
 
 		return $sent;
+	}
+
+	/**
+	 * ¿El cuerpo lleva un enlace con token o una clave?
+	 *
+	 * @param string $body Cuerpo HTML del correo.
+	 * @return bool
+	 */
+	private static function lleva_credenciales( string $body ): bool {
+		return (bool) preg_match( '/[?&](?:token|clave|key|nonce|hash|code|codigo|sig)=[A-Za-z0-9._~%\-]{8,}/i', $body );
 	}
 
 	/**

@@ -61,6 +61,20 @@ class Push_Notifier {
 			return false;
 		}
 
+		// ntfy.sh es un servicio público: cualquiera que adivine el topic recibe los avisos. Por
+		// defecto no se publica ahí; hace falta un token de acceso o un servidor propio (core#112).
+		$token   = (string) ( $config['token'] ?? '' );
+		$publico = (bool) preg_match( '#^https?://(?:www\.)?ntfy\.sh(?:/|$)#i', $server );
+
+		if ( $publico && '' === $token ) {
+			Logger::warning(
+				'Aviso push descartado: ntfy.sh es público y no hay token de acceso configurado.',
+				'Common/Push'
+			);
+
+			return false;
+		}
+
 		$url = $server . '/' . $topic;
 
 		// Validate priority.
@@ -80,10 +94,14 @@ class Push_Notifier {
 			$payload['tags'] = $tags;
 		}
 
+		$headers = array( 'Content-Type' => 'application/json' );
+
+		if ( '' !== $token ) {
+			$headers['Authorization'] = 'Bearer ' . $token;
+		}
+
 		$args = array(
-			'headers' => array(
-				'Content-Type' => 'application/json',
-			),
+			'headers' => $headers,
 			'body'    => (string) wp_json_encode( $payload ),
 			'timeout' => 10,
 		);
