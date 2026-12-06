@@ -308,7 +308,11 @@ class Signature {
 		$index_file    = trailingslashit( $dir ) . 'index.php';
 
 		if ( ! file_exists( $htaccess_file ) ) {
-			$rules = "Options -ExecCGI\nphp_flag engine off\n<FilesMatch \"\\.(pdf|sig)$\">\n    Order allow,deny\n    Allow from all\n    Satisfy any\n</FilesMatch>\nOrder deny,allow\nDeny from all\n";
+			// Nada de excepciones: los acuerdos firmados llevan nombre, DNI, IP y sello, y se
+			// sirven por el manejador de descarga con permiso, no por la URL del fichero. La regla
+			// anterior dejaba `pdf` y `sig` descargables a cualquiera que supiera la ruta
+			// (auditoría 2026-12, core#105).
+			$rules = "Options -ExecCGI\nphp_flag engine off\nOrder deny,allow\nDeny from all\n";
 			if ( file_put_contents( $htaccess_file, $rules ) === false ) {
 				/* translators: %s: directory path */
 				$this->last_error = sprintf( __( 'No se pudo crear el archivo de protección .htaccess en %s.', 'convoca-core' ), $dir );

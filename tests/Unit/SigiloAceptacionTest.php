@@ -188,6 +188,10 @@ final class SigiloAceptacionTest extends TestCase {
 		$htaccess = (string) file_get_contents( $uploads . '/.htaccess' );
 		$this->assertStringContainsString( 'php_flag engine off', $htaccess, 'el PHP no se ejecuta ahí' );
 		$this->assertStringContainsString( 'Deny from all', $htaccess, 'y nadie entra directo' );
+		// Sin excepciones para pdf/sig: la regla anterior los dejaba descargables por URL
+		// (publisher… core#105).
+		$this->assertStringNotContainsString( 'Allow from all', $htaccess );
+		$this->assertStringNotContainsString( 'pdf', $htaccess );
 
 		$index = (string) file_get_contents( $uploads . '/index.php' );
 		$this->assertStringContainsString( 'Silence is golden', $index, 'sin listado de directorio' );
