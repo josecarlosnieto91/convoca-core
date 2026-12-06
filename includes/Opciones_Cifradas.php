@@ -67,6 +67,16 @@ final class Opciones_Cifradas {
 	}
 
 	/**
+	 * ¿Lo guardado está cifrado y no hay clave para leerlo?
+	 *
+	 * @param string $crudo Valor en bruto de la opción.
+	 * @return bool
+	 */
+	private static function no_se_puede_leer( string $crudo ): bool {
+		return '' !== $crudo && Cifrado::es_cifrado( $crudo ) && ! Cifrado::disponible();
+	}
+
+	/**
 	 * Cifra el IBAN al guardar la opción.
 	 *
 	 * @param mixed $valor     Valor nuevo.
@@ -86,7 +96,7 @@ final class Opciones_Cifradas {
 			// (auditoría 2026-12, core#101).
 			$crudo = is_array( $old_value ) ? (string) ( $old_value['iban'] ?? '' ) : '';
 
-			if ( '' !== $crudo && Cifrado::es_cifrado( $crudo ) && ! Cifrado::disponible() ) {
+			if ( self::no_se_puede_leer( $crudo ) ) {
 				$valor['iban'] = $crudo;
 			}
 
