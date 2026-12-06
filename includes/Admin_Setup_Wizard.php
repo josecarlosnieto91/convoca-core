@@ -1018,7 +1018,9 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Acceso denegado.', 'convoca-core' ) );
 		}
-		$step = (int) $_POST['wizard_step'];
+		// Sin `isset` era un aviso de PHP en cada guardado con el campo ausente, y `(int) null` deja
+		// el paso en 0 sin decir nada (core#138).
+		$step = isset( $_POST['wizard_step'] ) ? absint( wp_unslash( $_POST['wizard_step'] ) ) : 0;
 		if ( $step === 3 ) {
 			$procesado = $this->procesar_planes( isset( $_POST['convoca_plans'] ) ? (array) wp_unslash( $_POST['convoca_plans'] ) : array() );
 
@@ -1051,8 +1053,10 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 			\Convoca\Core\convoca_wizard_guardar_redsys( (array) wp_unslash( $_POST ) );
 		}
 		if ( $step === 5 ) {
-			update_option( 'convoca_shifts_hora_apertura', sanitize_text_field( wp_unslash( $_POST['convoca_apertura'] ) ) );
-			update_option( 'convoca_shifts_hora_cierre', sanitize_text_field( wp_unslash( $_POST['convoca_cierre'] ) ) );
+			if ( isset( $_POST['convoca_apertura'], $_POST['convoca_cierre'] ) ) {
+				update_option( 'convoca_shifts_hora_apertura', sanitize_text_field( wp_unslash( $_POST['convoca_apertura'] ) ) );
+				update_option( 'convoca_shifts_hora_cierre', sanitize_text_field( wp_unslash( $_POST['convoca_cierre'] ) ) );
+			}
 		}
 		if ( $step === 6 && isset( $_POST['document_theme'] ) ) {
 			// Tema de documentos (claro/oscuro) guardado desde el paso 6 (Ecosistema).

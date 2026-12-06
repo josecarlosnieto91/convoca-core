@@ -1,3 +1,34 @@
+## [2.5.41] — 2026-12-06
+
+### Corregido
+
+- **La migración de esquema 1.2.0 se ejecuta (#121).** Estaba declarada como `2.3.28` mientras
+  `CONVOCA_COMMON_DB_VERSION` es `1.1.0`, y `run_upgrades()` exige `$version <= $to`: `2.3.28 <= 1.1.0`
+  es falso, así que la limpieza de las tablas del prefijo viejo **no se ejecutaba nunca** y se daba por
+  hecha. Renumerada a esquema (`1.2.0`) y subida la constante.
+- **El borrado masivo de registros funciona (#127).** El formulario de la tabla era `method="get"` y el
+  manejador espera `$_POST['log_ids']` con `check_admin_referer( 'bulk-logs' )`: la condición nunca se
+  cumplía. Ahora es POST con nonce, y los filtros viajan como campos ocultos para no perder la vista.
+- **La alerta de límite de intentos vuelve a contar (#120).** El contador buscaba
+  `%Rate limit exceeded%` y el aviso que se escribe dice «Límite de intentos superado»: la alerta de
+  fuerza bruta estaba muerta. Ahora la marca es una constante de `Utils` que usan las dos mitades.
+- **`$_POST` sin `isset` en el asistente (#138).** `wizard_step` y las horas de apertura y cierre se
+  leían a ciegas: aviso de PHP en cada guardado con el campo ausente, y un paso 0 sin explicación.
+- **`hash_equals()` con un array ya no es un fatal (#129).** Si el transient del preview no era un
+  array, o el token llegaba manipulado como array, la importación moría con `TypeError` en vez de decir
+  «token inválido».
+- **Se retira la sección de «hooks lentos» de la sonda (#126).** Medía con `add_action( 'all', … )` en
+  prioridad 0 y 999, y eso no mide un gancho: `all` se dispara **dentro** de cada `do_action`, así que
+  entrada y salida van seguidas y la sección salía siempre vacía — dando a entender que no había hooks
+  lentos. WordPress no ofrece forma pública de cronometrar un gancho entero; antes que una métrica que
+  miente, no hay métrica.
+
+### Pruebas
+
+13 casos nuevos. Dos comprueban el arreglo **al revés**: la numeración antigua (`2.3.28` con destino
+`1.1.0`) no ejecuta nada, y el test de la importación falla con `TypeError` si se quita la guarda.
+793 pruebas, 2659 aserciones.
+
 ## [2.5.40] — 2026-12-06
 
 ### Corregido

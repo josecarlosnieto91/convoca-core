@@ -39,25 +39,11 @@ class Performance_Probe {
 	private static $start = 0;
 
 	/**
-	 * Slow hooks collected.
-	 *
-	 * @var array<string, float>
-	 */
-	private static $slow_hooks = array();
-
-	/**
 	 * Query timings collected.
 	 *
 	 * @var array<int, array<string, mixed>>
 	 */
 	private static $slow_queries = array();
-
-	/**
-	 * Threshold (seconds) for a hook to be considered slow.
-	 *
-	 * @var float
-	 */
-	private static $hook_threshold = 0.05;
 
 	/**
 	 * Init: auto-start on ?convoca_probe=1 for admins.
@@ -84,44 +70,13 @@ class Performance_Probe {
 		// Hook de captura de queries lentas en shutdown.
 		add_action( 'shutdown', array( __CLASS__, 'capture_slow_queries' ), 998 );
 
-		// Envolver do_action y apply_filters para medir hooks lentos.
-		// Se registra con prioridad 0 y 999 para medir el tiempo total.
-		add_action( 'all', array( __CLASS__, 'hook_enter' ), 0 );
-		add_action( 'all', array( __CLASS__, 'hook_exit' ), 999 );
-	}
-
-	/**
-	 * Enter a hook — record start time.
-	 *
-	 * @param string $hook Hook name.
-	 */
-	public static function hook_enter( $hook ): void {
-		if ( ! self::$active || in_array( $hook, array( 'all' ), true ) ) {
-			return;
-		}
-		// Usamos array de timers apilados por hook.
-		if ( ! isset( self::$hook_stack[ $hook ] ) ) {
-			self::$hook_stack[ $hook ] = array();
-		}
-		self::$hook_stack[ $hook ][] = microtime( true );
-	}
-
-	/**
-	 * Exit a hook — accumulate duration.
-	 *
-	 * @param string $hook Hook name.
-	 */
-	public static function hook_exit( $hook ): void {
-		if ( ! self::$active || in_array( $hook, array( 'all' ), true ) ) {
-			return;
-		}
-		if ( ! empty( self::$hook_stack[ $hook ] ) ) {
-			$start = array_pop( self::$hook_stack[ $hook ] );
-			$dur   = microtime( true ) - $start;
-			if ( $dur >= self::$hook_threshold ) {
-				self::$slow_hooks[ $hook ] = ( self::$slow_hooks[ $hook ] ?? 0 ) + $dur;
-			}
-		}
+		/*
+		 * Aquí se medían «hooks lentos» enganchándose a `all` con prioridad 0 y 999. No medía nada:
+		 * `all` se dispara **dentro** de cada `do_action`, así que la entrada y la salida ocurren
+		 * seguidas y la sección salía siempre vacía — dando a entender que no había hooks lentos.
+		 * WordPress no ofrece forma pública de cronometrar un gancho entero, así que se retira en
+		 * vez de dejar una métrica que miente (core#126).
+		 */
 	}
 
 	/**
@@ -158,21 +113,10 @@ class Performance_Probe {
 		$elapsed = microtime( true ) - self::$start;
 		$mem     = memory_get_peak_usage( true ) / 1048576;
 
-		// Ordenar hooks por duración.
-		arsort( self::$slow_hooks );
-		$top_hooks = array_slice( self::$slow_hooks, 0, 8 );
-
 		echo "\n<!-- Convoca Performance Probe -->\n";
 		echo '<pre style="background:#1e1e1e;color:#00ff88;padding:12px;font-size:11px;overflow:auto;max-height:400px;direction:ltr;text-align:left">';
 		echo esc_html( "CONVOCA PERFORMANCE PROBE\n" );
 		printf( esc_html( "Tiempo total: %.2fs | Memoria pico: %.1f MB | Queries: %d\n" ), (float) $elapsed, (float) $mem, (int) ( $wpdb->num_queries ?? 0 ) );
-		echo "\n-- HOOKS LENTOS (> " . esc_html( (string) ( self::$hook_threshold * 1000 ) ) . "ms) --\n";
-		if ( empty( $top_hooks ) ) {
-			echo "  (ninguno)\n";
-		}
-		foreach ( $top_hooks as $hook => $dur ) {
-			printf( esc_html( "  %.3fs  %s\n" ), (float) $dur, esc_html( (string) $hook ) );
-		}
 		echo "\n-- QUERIES LENTAS (>20ms) --\n";
 		if ( empty( self::$slow_queries ) ) {
 			echo "  (ninguna)\n";
@@ -183,11 +127,4 @@ class Performance_Probe {
 		echo "</pre>\n";
 		echo "<!-- /Convoca Performance Probe -->\n";
 	}
-
-	/**
-	 * Hook stack (per-hook timers).
-	 *
-	 * @var array<string, array<int, float>>
-	 */
-	private static $hook_stack = array();
 }

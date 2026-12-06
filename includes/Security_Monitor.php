@@ -284,12 +284,15 @@ class Security_Monitor {
 					'%Acceso REST no autorizado%'
 				)
 			),
+			// Se cuenta por la marca que escribe `Utils`, no por un texto suelto: buscaba «Rate limit
+			// exceeded» mientras el aviso dice «Límite de intentos superado», así que el contador
+			// **nunca** sumaba y la alerta de fuerza bruta no existía (core#120).
 			'rate_limit_exceeded'       => (int) $wpdb->get_var(
 				$wpdb->prepare(
 					"SELECT COUNT(*) FROM {$table} WHERE created_at > %s AND context = 'Common/Security'
 					AND message LIKE %s",
 					$since,
-					'%Rate limit exceeded%'
+					$wpdb->esc_like( Utils::MARCA_LIMITE ) . '%'
 				)
 			),
 		);

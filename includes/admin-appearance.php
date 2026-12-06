@@ -464,10 +464,30 @@ function convoca_logs_page(): void {
 				<a class="button button-secondary" href="<?php echo esc_url( $export_url ); ?>"><?php esc_html_e( 'Exportar CSV', 'convoca-core' ); ?></a>
 			</div>
 		</div>
-		<form method="get">
+		<?php
+		/*
+		 * `method="post"` y con nonce: el borrado masivo espera `$_POST['log_ids']` y
+		 * `check_admin_referer( 'bulk-logs' )`, así que con el formulario en GET no se ejecutaba
+		 * **nunca** (core#127). Los filtros activos se conservan como campos ocultos para que la
+		 * tabla siga mostrando lo mismo después de borrar.
+		 */
+		?>
+		<form method="post">
+			<?php wp_nonce_field( 'bulk-logs' ); ?>
 			<input type="hidden" name="page" value="conv-logs-central">
-			<?php $table->search_box( __( 'Buscar en logs', 'convoca-core' ), 'log_search' ); ?>
-			<?php $table->display(); ?>
+			<?php
+			foreach ( array( 'filter_context', 'filter_level', 'filter_date_from', 'filter_date_to', 's' ) as $campo_filtro ) {
+				if ( isset( $_GET[ $campo_filtro ] ) && '' !== $_GET[ $campo_filtro ] ) {
+					printf(
+						'<input type="hidden" name="%1$s" value="%2$s">',
+						esc_attr( $campo_filtro ),
+						esc_attr( sanitize_text_field( wp_unslash( $_GET[ $campo_filtro ] ) ) )
+					);
+				}
+			}
+			$table->search_box( __( 'Buscar en logs', 'convoca-core' ), 'log_search' );
+			$table->display();
+			?>
 		</form>
 	</div>
 	<div id="conv-log-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100000;align-items:center;justify-content:center;" onclick="this.style.display='none'">

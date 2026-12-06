@@ -43,7 +43,7 @@ final class PerformanceProbeTest extends TestCase {
 		unset( $_GET['convoca_probe'] );
 
 		$licencia = new \ReflectionClass( Performance_Probe::class );
-		foreach ( array( 'active', 'slow_hooks', 'slow_queries', 'hook_stack', 'start' ) as $prop ) {
+		foreach ( array( 'active', 'slow_queries', 'start' ) as $prop ) {
 			$p = $licencia->getProperty( $prop );
 			$p->setValue( null, 'start' === $prop ? 0.0 : ( 'active' === $prop ? false : array() ) );
 		}
@@ -97,42 +97,22 @@ final class PerformanceProbeTest extends TestCase {
 	}
 
 	/**
-	 * Sólo se apunta lo que pasa del umbral: si se apuntara todo, el informe no diría nada.
+	 * La sección de hooks lentos ya no existe, y no vuelve por accidente.
+	 *
+	 * Medía con `add_action( 'all', … )` en prioridad 0 y 999, y eso no mide el gancho: `all` se
+	 * dispara **dentro** de cada `do_action`, así que entrada y salida van seguidas. Salía siempre
+	 * vacía, dando a entender que no había hooks lentos (core#126).
 	 */
-	public function test_solo_lo_lento(): void {
-		Performance_Probe::start();
-		$umbral = new \ReflectionProperty( Performance_Probe::class, 'hook_threshold' );
-		$umbral->setValue( null, 0.005 );
+	public function test_la_seccion_de_hooks_lentos_esta_retirada(): void {
+		$clase = new \ReflectionClass( Performance_Probe::class );
 
-		Performance_Probe::hook_enter( 'convoca_rapido' );
-		Performance_Probe::hook_exit( 'convoca_rapido' );
-		$this->assertSame( array(), $this->estatica( 'slow_hooks' ), 'un hook instantáneo no se apunta' );
+		$this->assertFalse( $clase->hasMethod( 'hook_enter' ), 'no queda el medidor que no medía' );
+		$this->assertFalse( $clase->hasMethod( 'hook_exit' ) );
+		$this->assertFalse( $clase->hasProperty( 'slow_hooks' ), 'ni el almacén que siempre estaba vacío' );
 
-		Performance_Probe::hook_enter( 'convoca_lento' );
-		usleep( 10000 );
-		Performance_Probe::hook_exit( 'convoca_lento' );
-		$this->assertArrayHasKey( 'convoca_lento', $this->estatica( 'slow_hooks' ) );
-
-		// El pseudo-hook `all` se ignora: es el que dispara el propio medidor. Con el umbral a **cero** cualquier
-		// duración cuenta, así que si no se ignorara aparecería; con el umbral alto el caso no mediría nada.
-		$umbral->setValue( null, 0.0 );
-		Performance_Probe::hook_enter( 'all' );
-		Performance_Probe::hook_exit( 'all' );
-		$this->assertArrayNotHasKey( 'all', $this->estatica( 'slow_hooks' ) );
-
-		// Y un hook normal, con el mismo umbral a cero, sí se apunta: el caso negativo de arriba no pasa por el umbral.
-		Performance_Probe::hook_enter( 'convoca_cualquiera' );
-		Performance_Probe::hook_exit( 'convoca_cualquiera' );
-		$this->assertArrayHasKey( 'convoca_cualquiera', $this->estatica( 'slow_hooks' ) );
-	}
-
-	/**
-	 * Con la sonda apagada, los ganchos no hacen nada.
-	 */
-	public function test_apagada_no_mide(): void {
-		Performance_Probe::hook_enter( 'convoca_x' );
-		Performance_Probe::hook_exit( 'convoca_x' );
-		$this->assertSame( array(), $this->estatica( 'slow_hooks' ) );
+		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/Performance_Probe.php' );
+		$this->assertStringNotContainsString( 'HOOKS LENTOS', $fuente, 'ni la sección en el informe' );
+		$this->assertStringNotContainsString( "add_action( 'all'", $fuente, 'ni el enganche en `all`' );
 	}
 
 	/**
@@ -170,16 +150,16 @@ final class PerformanceProbeTest extends TestCase {
 		$vacio = $this->pinta();
 		$this->assertStringContainsString( 'CONVOCA PERFORMANCE PROBE', $vacio );
 		$this->assertStringContainsString( 'Queries: 42', $vacio );
-		$this->assertStringContainsString( '(ninguno)', $vacio );
-		$this->assertStringContainsString( '(ninguna)', $vacio );
+		$this->assertStringContainsString( '(ninguna)', $vacio, 'sin consultas lentas lo dice' );
+		$this->assertStringNotContainsString( 'HOOKS LENTOS', $vacio, 'la sección retirada no puede volver' );
 
-		$umbral = new \ReflectionProperty( Performance_Probe::class, 'hook_threshold' );
-		$umbral->setValue( null, 0.0 );
-		Performance_Probe::hook_enter( 'convoca_pesado' );
-		Performance_Probe::hook_exit( 'convoca_pesado' );
+		// Con una consulta lenta, el informe la enseña.
+		global $wpdb;
+		$wpdb->queries = array( array( 'SELECT * FROM wp_posts WHERE ID = 1', 0.030, 'x.php:1' ) );
+		Performance_Probe::capture_slow_queries();
 
 		$con = $this->pinta();
-		$this->assertStringContainsString( 'convoca_pesado', $con );
+		$this->assertStringContainsString( 'wp_posts', $con );
 	}
 
 	/**

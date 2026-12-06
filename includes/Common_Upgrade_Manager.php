@@ -59,8 +59,11 @@ class Common_Upgrade_Manager extends Upgrade_Manager {
 	 */
 	protected function get_upgrade_callbacks(): array {
 		return array(
-			'1.0.1'  => array( $this, 'upgrade_to_1_0_1' ),
-			'2.3.28' => array( $this, 'upgrade_to_2_3_28' ),
+			'1.0.1' => array( $this, 'upgrade_to_1_0_1' ),
+			// Numeración de **esquema**, no de plugin. Estaba como `2.3.28` mientras
+			// `CONVOCA_COMMON_DB_VERSION` es 1.1.0: `run_upgrades` exige `$version <= $to`, así que
+			// `2.3.28 <= 1.1.0` nunca se cumplía y la limpieza no se ejecutaba jamás (core#121).
+			'1.2.0' => array( $this, 'upgrade_to_1_2_0' ),
 		);
 	}
 
@@ -136,9 +139,10 @@ class Common_Upgrade_Manager extends Upgrade_Manager {
 	}
 
 	/**
-	 * Upgrade 2.3.28: retirar los restos de la migración de prefijo (issue #12).
+	 * Upgrade 1.2.0 (antes numerada 2.3.28): retirar los restos de la migración de prefijo
+	 * (issue #12). Es idempotente y conservadora: sin la marca humana de verificación no borra nada.
 	 */
-	protected function upgrade_to_2_3_28(): void {
+	protected function upgrade_to_1_2_0(): void {
 		self::limpiar_tablas_del_prefijo_viejo();
 	}
 

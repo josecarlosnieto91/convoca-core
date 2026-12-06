@@ -28,6 +28,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Utils {
+
+	/**
+	 * Prefijo del aviso de límite de intentos.
+	 *
+	 * `Security_Monitor` cuenta los límites superados buscando este texto. Se declara aquí y lo usan
+	 * los dos, porque antes el contador buscaba «Rate limit exceeded» mientras el aviso decía «Límite
+	 * de intentos superado»: la alerta de fuerza bruta estaba muerta (core#120).
+	 */
+	public const MARCA_LIMITE = 'Límite de intentos superado';
 	/**
 	 * Token del cerrojo que tiene este proceso, por clave. Sirve para no liberar el de otro.
 	 *
@@ -600,7 +609,7 @@ class Utils {
 			if ( $stored_expires > $now && $attempts > $max ) {
 				wp_cache_set( $option_name, 0, 'convoca_rate_limits', $stored_expires - $now );
 				self::guardar_etiqueta_bloqueo( $option_name, $quien, $tipo, $stored_expires );
-				Logger::warning( 'Límite de intentos superado (' . $tipo . ' ' . self::etiqueta_privada( $quien ) . ') hasta ' . gmdate( 'Y-m-d H:i:s', $stored_expires ), 'Common/Security' );
+				Logger::warning( self::MARCA_LIMITE . ' (' . $tipo . ' ' . self::etiqueta_privada( $quien ) . ') hasta ' . gmdate( 'Y-m-d H:i:s', $stored_expires ), 'Common/Security' );
 
 				return false;
 			}

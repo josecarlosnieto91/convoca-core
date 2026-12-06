@@ -162,12 +162,18 @@ class Admin_Logs_List extends \WP_List_Table {
 		$where = array( '1=1' );
 		$args  = array();
 
-		// Filters.
-		$filter_context   = sanitize_text_field( $_GET['filter_context'] ?? '' );
-		$filter_level     = sanitize_text_field( $_GET['filter_level'] ?? '' );
-		$filter_date_from = sanitize_text_field( $_GET['filter_date_from'] ?? '' );
-		$filter_date_to   = sanitize_text_field( $_GET['filter_date_to'] ?? '' );
-		$search           = sanitize_text_field( $_GET['s'] ?? '' );
+		// Filters. Se miran GET y POST: el formulario de la tabla es POST —para que el borrado
+		// masivo lleve nonce y no se haga por URL— y los filtros viajan como campos ocultos
+		// (core#127). Leer solo GET los perdía al borrar.
+		$fuente = static fn( string $clave ): string => sanitize_text_field(
+			wp_unslash( (string) ( $_POST[ $clave ] ?? $_GET[ $clave ] ?? '' ) )
+		);
+
+		$filter_context   = $fuente( 'filter_context' );
+		$filter_level     = $fuente( 'filter_level' );
+		$filter_date_from = $fuente( 'filter_date_from' );
+		$filter_date_to   = $fuente( 'filter_date_to' );
+		$search           = $fuente( 's' );
 
 		if ( $filter_context ) {
 			$where[] = 'context = %s';
@@ -275,7 +281,7 @@ class Admin_Logs_List extends \WP_List_Table {
 		$filter_context   = $_GET['filter_context'] ?? '';
 		$filter_level     = $_GET['filter_level'] ?? '';
 		$filter_date_from = $_GET['filter_date_from'] ?? '';
-		$filter_date_to   = $_GET['filter_date_to'] ?? '';
+		$filter_date_to   = sanitize_text_field( wp_unslash( (string) ( $_POST['filter_date_to'] ?? $_GET['filter_date_to'] ?? '' ) ) );
 
 		global $wpdb;
 		$table    = $wpdb->prefix . 'convoca_logs';

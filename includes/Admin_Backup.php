@@ -543,7 +543,18 @@ class Admin_Backup {
 		}
 
 		$preview = get_transient( 'convoca_import_preview_' . get_current_user_id() );
-		if ( ! $preview || ! isset( $_POST['session_token'] ) || ! hash_equals( $preview['token'], wp_unslash( $_POST['session_token'] ) ) ) {
+
+		// `hash_equals()` solo acepta texto. Si el transient no es un array, o el token que llega
+		// viene como array (un campo manipulado), antes era un fatal en mitad de la importación
+		// (core#129). Se comprueba el tipo y se trata como token inválido, que es lo que es.
+		$token_guardado = is_array( $preview ) && isset( $preview['token'] ) && is_scalar( $preview['token'] )
+			? (string) $preview['token']
+			: '';
+		$token_recibido = isset( $_POST['session_token'] ) && is_scalar( $_POST['session_token'] )
+			? (string) wp_unslash( $_POST['session_token'] )
+			: '';
+
+		if ( '' === $token_guardado || ! hash_equals( $token_guardado, $token_recibido ) ) {
 			wp_die( esc_html__( 'Token de sesión inválido o expirado.', 'convoca-core' ) );
 		}
 
