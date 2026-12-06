@@ -1048,17 +1048,7 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 			}
 		}
 		if ( $step === 4 ) {
-			$settings                  = get_option( 'convoca_gateway_settings', array() );
-			$settings['merchant_code'] = sanitize_text_field( wp_unslash( $_POST['merchant_code'] ) );
-
-			// El campo va vacío a propósito: solo se pisa la clave si se escribe una nueva. Así no
-			// viaja en el HTML en cada carga, ni queda en el autocompletado (core#106).
-			$nueva_clave = sanitize_text_field( wp_unslash( $_POST['secret_key'] ?? '' ) );
-			if ( '' !== $nueva_clave ) {
-				$settings['secret_key'] = $nueva_clave;
-			}
-
-			update_option( 'convoca_gateway_settings', $settings );
+			\Convoca\Core\convoca_wizard_guardar_redsys( (array) wp_unslash( $_POST ) );
 		}
 		if ( $step === 5 ) {
 			update_option( 'convoca_shifts_hora_apertura', sanitize_text_field( wp_unslash( $_POST['convoca_apertura'] ) ) );
@@ -1175,4 +1165,26 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 		}
 		echo '</div>';
 	}
+}
+
+/**
+ * Guarda el paso 4 (Redsys) sin pisar la clave si el campo llega vacío.
+ *
+ * El campo va vacío a propósito: así la clave no viaja en el HTML en cada carga ni queda en el
+ * autocompletado (core#106). Vive fuera de la clase para no engordar su lista de métodos.
+ *
+ * @param array<string, mixed> $datos Datos del formulario.
+ * @return void
+ */
+function convoca_wizard_guardar_redsys( array $datos ): void {
+	$settings                  = get_option( 'convoca_gateway_settings', array() );
+	$settings['merchant_code'] = sanitize_text_field( (string) ( $datos['merchant_code'] ?? '' ) );
+
+	$nueva_clave = sanitize_text_field( (string) ( $datos['secret_key'] ?? '' ) );
+
+	if ( '' !== $nueva_clave ) {
+		$settings['secret_key'] = $nueva_clave;
+	}
+
+	update_option( 'convoca_gateway_settings', $settings );
 }
