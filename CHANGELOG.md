@@ -1,3 +1,16 @@
+## [2.5.44] — 2026-12-06
+
+### Corregido
+
+- **El pie del PDF repetía el nombre del sitio y no lo escapaba (#130, segunda mitad).** Salía
+  «Asociación — Asociación — 2026», y el nombre entraba en el HTML de Dompdf en crudo. Cerrado el issue
+  en 2.5.43 lo di por hecho con el pie del panel; esta mitad estaba unas líneas más abajo, en el
+  generador del PDF, y el informe la citaba explícitamente.
+
+### Pruebas
+
+1 caso nuevo que comprueba las dos cosas: que escapa y que ya no se repite. 805 pruebas, 2691 aserciones.
+
 ## [2.5.43] — 2026-12-06
 
 ### Corregido

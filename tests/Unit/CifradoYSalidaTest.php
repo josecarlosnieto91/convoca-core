@@ -100,4 +100,24 @@ final class CifradoYSalidaTest extends TestCase {
 		$this->assertStringContainsString( 'esc_url(', $trozo, 'y la URL del filtro también' );
 		$this->assertStringNotContainsString( "get_bloginfo( 'name' ) . '</a>'", $trozo, 'ya no se concatena en crudo' );
 	}
+
+	/**
+	 * El pie del PDF también (la mitad que faltaba de core#130).
+	 */
+	public function test_el_pie_del_pdf_escapa_el_nombre_y_no_lo_repite(): void {
+		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/admin-appearance.php' );
+
+		$desde = (int) strpos( $fuente, "class=\"footer\"" );
+		$this->assertGreaterThan( 0, $desde, 'el pie del PDF tiene que estar' );
+
+		$trozo = substr( $fuente, $desde - 200, 500 );
+
+		$this->assertStringContainsString( 'esc_html( (string) get_bloginfo( \'name\' ) )', $trozo );
+		$this->assertStringNotContainsString(
+			"get_bloginfo( 'name' ) . ' — ' . get_bloginfo( 'name' )",
+			$fuente,
+			'el nombre estaba repetido en el pie'
+		);
+	}
+
 }

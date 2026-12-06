@@ -171,7 +171,9 @@ function convoca_export_pdf( string $title, array $headers, array $rows, string 
 		$html .= '</tr>';
 	}
 	$html .= '</tbody></table>';
-	$html .= '<div class="footer">' . get_bloginfo( 'name' ) . ' — ' . get_bloginfo( 'name' ) . ' — ' . wp_date( 'Y' ) . '</div>';
+	// El pie del PDF: nombre del sitio escapado y **una vez**. Estaba repetido («Asociación —
+	// Asociación — 2026») y sin escapar, que es la mitad de core#130 que faltaba.
+	$html .= '<div class="footer">' . esc_html( (string) get_bloginfo( 'name' ) ) . ' — ' . esc_html( (string) wp_date( 'Y' ) ) . '</div>';
 	$html .= '</body></html>';
 
 	$dompdf_options = new \Dompdf\Options();
