@@ -62,6 +62,19 @@ class EmailLinksTest extends TestCase {
 		remove_all_filters( 'convoca_email_panel_url' );
 	}
 
+	/**
+	 * La página del panel se busca por SQL acotado y se cachea, no cargando todo el sitio en cada
+	 * correo (core#118).
+	 */
+	public function test_la_pagina_del_panel_no_carga_todo_el_sitio(): void {
+		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/Email_Links.php' );
+
+		$this->assertStringNotContainsString( "'posts_per_page' => -1", $fuente, 'sin volcar todas las páginas' );
+		$this->assertStringContainsString( 'post_content LIKE', $fuente, 'consulta acotada por shortcode' );
+		$this->assertStringContainsString( 'set_transient', $fuente, 'resultado memorizado' );
+		$this->assertStringContainsString( 'save_post_page', $fuente, 'y se invalida al guardar una página' );
+	}
+
 	// ── El pie ───────────────────────────────────────────────────────
 
 	public function test_el_pie_no_imprime_enlaces_a_paginas_que_no_existen(): void {

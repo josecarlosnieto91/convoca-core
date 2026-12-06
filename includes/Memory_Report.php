@@ -79,8 +79,18 @@ class Memory_Report {
 			if ( ! is_dir( $dir ) ) {
 				wp_mkdir_p( $dir );
 			}
-			$path = $dir . '/memoria-' . sanitize_file_name( (string) $label ) . '.pdf';
-			file_put_contents( $path, $pdf );
+
+			// La carpeta no se sirve nunca y el nombre lleva un token: era una URL predecible con
+			// ingresos y socios del mes (core#115).
+			if ( ! file_exists( $dir . '/.htaccess' ) ) {
+				file_put_contents( $dir . '/.htaccess', "Deny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			}
+			if ( ! file_exists( $dir . '/index.php' ) ) {
+				file_put_contents( $dir . '/index.php', "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			}
+
+			$path = $dir . '/memoria-' . sanitize_file_name( (string) $label ) . '-' . wp_generate_password( 12, false ) . '.pdf';
+			file_put_contents( $path, $pdf ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 
 			// Notify admin.
 			$admin_email = get_option( 'admin_email' );

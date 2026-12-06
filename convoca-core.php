@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Core
  * Plugin URI:        https://getconvoca.app
  * Description:       Common functions, validation, logging, and shared infrastructure.
- * Version: 2.5.38
+ * Version: 2.5.39
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -169,6 +169,7 @@ register_deactivation_hook(
 		wp_clear_scheduled_hook( 'convoca_log_purge' );
 		wp_clear_scheduled_hook( 'convoca_rate_limit_purge' );
 		wp_clear_scheduled_hook( 'convoca_import_purge' );
+		wp_clear_scheduled_hook( 'convoca_weekly_event' );
 		wp_clear_scheduled_hook( 'convoca_continue_access_codes' );
 		wp_clear_scheduled_hook( 'convoca_security_digest' );
 	}

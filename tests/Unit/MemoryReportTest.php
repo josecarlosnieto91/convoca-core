@@ -145,7 +145,8 @@ final class MemoryReportTest extends TestCase {
 
 		$ficheros = (array) glob( $this->subidas . '/convoca-memorias/*.pdf' );
 		$this->assertCount( 1, $ficheros, 'un PDF en el directorio de memorias' );
-		$this->assertStringContainsString( 'memoria-September-2026.pdf', $ficheros[0], 'con el mes en el nombre' );
+		$this->assertStringContainsString( 'memoria-September-2026-', $ficheros[0], 'con el mes y un token en el nombre (core#115)' );
+		$this->assertStringEndsWith( '.pdf', $ficheros[0] );
 		$this->assertStringStartsWith( '%PDF', (string) file_get_contents( $ficheros[0] ), 'y es un PDF de verdad' );
 
 		$this->assertCount( 1, $GLOBALS['_wp_stores']['emails'], 'un solo correo' );

@@ -1,3 +1,15 @@
+## [2.5.39] — 2026-12-06
+
+### Corregido
+
+- **El correo ya no recorre todas las páginas del sitio (#118).** La página del panel se busca con
+  una consulta acotada por shortcode, se guarda 12 h y se invalida al guardar una página: antes
+  cada correo cargaba todo el contenido, dos veces.
+- **La memoria mensual se genera sola y el PDF no queda expuesto (#115).** El gancho semanal se
+  programa al activar (y se limpia al desactivar y al desinstalar); el PDF va a una carpeta con
+  `Deny from all` y su nombre lleva un token aleatorio, así que ya no hay URL predecible con
+  ingresos y socios del mes.
+
 ## [2.5.38] — 2026-12-06
 
 ### Corregido

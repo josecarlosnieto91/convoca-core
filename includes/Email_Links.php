@@ -48,20 +48,10 @@ class Email_Links {
 	 */
 	private static function primera_pagina( array $shortcodes, array $slugs = array() ): ?object {
 		foreach ( $shortcodes as $tag ) {
-			$pages = get_posts(
-				array(
-					'post_type'      => 'page',
-					'post_status'    => 'publish',
-					'posts_per_page' => -1,
-					'orderby'        => 'ID',
-					'order'          => 'ASC',
-				)
-			);
+			$page = self::pagina_con_shortcode( $tag );
 
-			foreach ( $pages as $page ) {
-				if ( has_shortcode( $page->post_content, $tag ) ) {
-					return $page;
-				}
+			if ( null !== $page ) {
+				return $page;
 			}
 		}
 
@@ -73,6 +63,69 @@ class Email_Links {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Página publicada que lleva un shortcode, sin cargar todo el sitio.
+	 *
+	 * Antes se traían TODAS las páginas con su contenido (`posts_per_page => -1`) y se filtraban en
+	 * PHP, en cada llamada y dos veces por correo: un envío de 500 correos eran mil consultas con
+	 * todo el contenido del sitio (core#118). Ahora es una consulta por shortcode, cacheada, y se
+	 * invalida al guardar una página.
+	 *
+	 * @param string $tag Shortcode.
+	 * @return \WP_Post|null Página, o `null`.
+	 */
+	private static function pagina_con_shortcode( string $tag ): ?\WP_Post {
+		$clave = 'convoca_email_pagina_' . md5( $tag );
+		$id    = get_transient( $clave );
+
+		if ( false === $id ) {
+			global $wpdb;
+
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$id = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT ID FROM {$wpdb->posts}
+					 WHERE post_type = 'page' AND post_status = 'publish' AND post_content LIKE %s
+					 ORDER BY ID ASC LIMIT 1",
+					'%[' . $wpdb->esc_like( $tag ) . '%'
+				)
+			);
+			// phpcs:enable
+
+			set_transient( $clave, $id, 12 * HOUR_IN_SECONDS );
+		}
+
+		$id = (int) $id;
+
+		if ( $id <= 0 ) {
+			return null;
+		}
+
+		$page = get_post( $id );
+
+		if ( ! $page || 'publish' !== $page->post_status || ! has_shortcode( (string) $page->post_content, $tag ) ) {
+			return null;
+		}
+
+		return $page;
+	}
+
+	/**
+	 * Borra las páginas memorizadas cuando se guarda una.
+	 *
+	 * @param int $post_id Página guardada.
+	 * @return void
+	 */
+	public static function invalidar_cache( int $post_id ): void {
+		if ( 'page' !== get_post_type( $post_id ) ) {
+			return;
+		}
+
+		foreach ( array( 'convoca_mi_area', 'convoca_mi_perfil' ) as $tag ) {
+			delete_transient( 'convoca_email_pagina_' . md5( $tag ) );
+		}
 	}
 
 	/**
@@ -150,3 +203,5 @@ class Email_Links {
 		return '' !== $titulo ? $titulo : $por_defecto;
 	}
 }
+
+add_action( 'save_post_page', array( 'Convoca\\Core\\Email_Links', 'invalidar_cache' ), 10, 1 );

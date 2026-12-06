@@ -155,6 +155,10 @@ class Installer {
 		if ( ! wp_next_scheduled( 'convoca_rate_limit_purge' ) ) {
 			wp_schedule_event( time(), 'daily', 'convoca_rate_limit_purge' );
 		}
+		// Memoria mensual automática: el gancho existía pero nadie lo programaba (core#115).
+		if ( ! wp_next_scheduled( 'convoca_weekly_event' ) ) {
+			wp_schedule_event( time(), 'weekly', 'convoca_weekly_event' );
+		}
 		// Purga horaria de los ZIP de importación abandonados (core#107).
 		if ( ! wp_next_scheduled( 'convoca_import_purge' ) ) {
 			wp_schedule_event( time(), 'hourly', 'convoca_import_purge' );
