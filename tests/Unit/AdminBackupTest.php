@@ -775,4 +775,69 @@ final class AdminBackupTest extends TestCase {
 		@rmdir( $import_dir );
 		@rmdir( $temp );
 	}
+
+	/**
+	 * El DNI viaja cifrado en el ZIP: la copia sale del sitio y no puede llevar los DNI en claro
+	 * (core#108).
+	 */
+	public function test_el_dni_de_la_copia_va_cifrado(): void {
+		$id = 4242;
+		$GLOBALS['_wp_stores']['posts'][ $id ] = (object) array(
+			'ID'          => $id,
+			'post_type'   => 'miembro',
+			'post_status' => 'publish',
+			'post_title'  => 'Ada',
+		);
+		$GLOBALS['_wp_stores']['post_meta'][ $id ] = array( '_convoca_dni' => '12345678Z' );
+
+		$metodo = new \ReflectionMethod( Admin_Backup::class, 'fila_miembro' );
+		$fila   = $metodo->invoke( new Admin_Backup(), $id, 'Ada' );
+
+		$this->assertSame( '12345678Z', $fila[3], 'se exporta el valor guardado, sin descifrar' );
+	}
+
+	/**
+	 * El `settings.json` no lleva secretos de la pasarela (core#108).
+	 */
+	public function test_los_ajustes_no_llevan_la_clave_de_la_pasarela(): void {
+		$GLOBALS['_wp_stores']['options']['convoca_gateway_settings'] = array(
+			'merchant_code' => '123456789',
+			'secret_key'    => 'clave-secreta',
+		);
+
+		$zip = new \ZipArchive();
+		$zip->open( tempnam( sys_get_temp_dir(), 'cz' ), \ZipArchive::CREATE | \ZipArchive::OVERWRITE );
+
+		$metodo = new \ReflectionMethod( Admin_Backup::class, 'anadir_ajustes' );
+		$metodo->invoke( new Admin_Backup(), $zip );
+
+		$json = (string) $zip->getFromName( 'settings.json' );
+		$zip->close();
+
+		$this->assertStringNotContainsString( 'clave-secreta', $json, 'la clave de firma no sale del sitio' );
+		$this->assertStringContainsString( '123456789', $json, 'el código de comercio sí' );
+	}
+
+	/**
+	 * La purga borra los ZIP de importación viejos y respeta los recientes (core#107).
+	 */
+	public function test_la_purga_borra_los_zip_abandonados(): void {
+		$subidas = wp_upload_dir();
+		$dir     = $subidas['basedir'] . '/convoca-imports';
+		wp_mkdir_p( $dir );
+
+		$viejo = $dir . '/import-viejo.zip';
+		$nuevo = $dir . '/import-nuevo.zip';
+		file_put_contents( $viejo, 'x' );
+		file_put_contents( $nuevo, 'x' );
+		touch( $viejo, time() - 7200 );
+
+		$borrados = ( new Admin_Backup() )->purgar_importaciones();
+
+		$this->assertGreaterThanOrEqual( 1, $borrados );
+		$this->assertFileDoesNotExist( $viejo, 'el abandonado se va' );
+		$this->assertFileExists( $nuevo, 'el de ahora se queda' );
+
+		@unlink( $nuevo );
+	}
 }

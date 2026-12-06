@@ -41,6 +41,8 @@ class Admin_Backup {
 		add_action( 'admin_post_convoca_export_backup', array( $this, 'handle_export' ) );
 		add_action( 'admin_post_convoca_import_backup', array( $this, 'handle_import_preview' ) );
 		add_action( 'admin_post_convoca_import_backup_run', array( $this, 'handle_import_run' ) );
+		add_action( 'admin_post_convoca_import_cancel', array( $this, 'handle_import_cancel' ) );
+		add_action( 'convoca_import_purge', array( $this, 'purgar_importaciones' ) );
 	}
 
 	public function register_page(): void {
@@ -122,7 +124,7 @@ class Admin_Backup {
 
 					<div style="margin-top:30px;display:flex;gap:15px;align-items:center;">
 						<button type="submit" class="convoca-btn convoca-btn--danger" style="padding:12px 30px;" onclick="return confirm('<?php echo esc_js( __( '¿Confirmas la importación de los datos seleccionados?', 'convoca-core' ) ); ?>');">✅ <?php esc_html_e( 'Ejecutar Importación', 'convoca-core' ); ?></button>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=conv-backup' ) ); ?>" style="color:#64748b;text-decoration:none;font-weight:500;"><?php esc_html_e( 'Cancelar y borrar temporal', 'convoca-core' ); ?></a>
+						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_import_cancel' ), 'convoca_import_cancel' ) ); ?>" style="color:#64748b;text-decoration:none;font-weight:500;"><?php esc_html_e( 'Cancelar y borrar temporal', 'convoca-core' ); ?></a>
 					</div>
 				</form>
 			</div>
@@ -234,6 +236,17 @@ class Admin_Backup {
 		foreach ( $allowed_options as $k ) {
 			$settings[ $k ] = get_option( $k );
 		}
+
+		// Los secretos de la pasarela no salen de aquí: el ZIP es una copia de datos, no un volcado
+		// de credenciales, y la clave de firma permite falsificar notificaciones de pago (core#108).
+		if ( isset( $settings['convoca_gateway_settings'] ) && is_array( $settings['convoca_gateway_settings'] ) ) {
+			unset(
+				$settings['convoca_gateway_settings']['secret_key'],
+				$settings['convoca_gateway_settings']['api_key'],
+				$settings['convoca_gateway_settings']['api_secret']
+			);
+		}
+
 		$zip->addFromString( 'settings.json', (string) wp_json_encode( $settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) );
 	}
 
@@ -516,6 +529,68 @@ class Admin_Backup {
 		}
 
 		return $entities;
+	}
+
+	/**
+	 * Cancela la importación pendiente: borra el ZIP temporal y la vista previa.
+	 *
+	 * El enlace decía «Cancelar y borrar temporal» pero solo navegaba: el ZIP con datos personales
+	 * se quedaba en `uploads/` para siempre (core#107).
+	 *
+	 * @return void
+	 */
+	public function handle_import_cancel(): void {
+		check_admin_referer( 'convoca_import_cancel' );
+
+		if ( ! current_user_can( 'common_manage_backup' ) ) {
+			wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
+		}
+
+		$preview = get_transient( 'convoca_import_preview_' . get_current_user_id() );
+
+		if ( is_array( $preview ) && ! empty( $preview['token'] ) ) {
+			$upload_dir = wp_upload_dir();
+			$ruta       = $upload_dir['basedir'] . '/' . self::IMPORT_DIR . '/import-' . $preview['token'] . '.zip';
+
+			if ( file_exists( $ruta ) ) {
+				wp_delete_file( $ruta );
+			}
+		}
+
+		delete_transient( 'convoca_import_preview_' . get_current_user_id() );
+
+		wp_safe_redirect( admin_url( 'admin.php?page=conv-backup&import_cancelado=1' ) );
+		exit;
+	}
+
+	/**
+	 * Borra los ZIP de importación abandonados (más de una hora).
+	 *
+	 * Un ZIP de vista previa caducada se quedaba en `uploads/` con DNI y correos dentro (core#107).
+	 *
+	 * @return int Ficheros borrados.
+	 */
+	public function purgar_importaciones(): int {
+		$upload_dir = wp_upload_dir();
+		$dir        = $upload_dir['basedir'] . '/' . self::IMPORT_DIR;
+
+		if ( ! is_dir( $dir ) ) {
+			return 0;
+		}
+
+		$borrados = 0;
+		$limite   = time() - HOUR_IN_SECONDS;
+
+		$ficheros = glob( $dir . '/import-*.zip' );
+
+		foreach ( is_array( $ficheros ) ? $ficheros : array() as $ruta ) {
+			if ( is_file( $ruta ) && (int) filemtime( $ruta ) < $limite ) {
+				wp_delete_file( $ruta );
+				++$borrados;
+			}
+		}
+
+		return $borrados;
 	}
 
 	/* ── Import Run ── */
@@ -851,11 +926,10 @@ class Admin_Backup {
 	 * @return array<int,mixed>
 	 */
 	private function fila_miembro( int $id, string $title ): array {
+		// El DNI viaja TAL CUAL está guardado (cifrado), no descifrado: un ZIP que se descarga a un
+		// portátil o se manda por correo no puede llevar los DNI en claro (core#108). La ficha
+		// guarda además su índice para buscar, así que la copia sigue siendo útil sin descifrar.
 		$dni = (string) get_post_meta( $id, '_convoca_dni', true );
-
-		if ( class_exists( __NAMESPACE__ . '\\Cifrado' ) ) {
-			$dni = Cifrado::descifrar( $dni );
-		}
 
 		return array(
 			$id,

@@ -155,6 +155,10 @@ class Installer {
 		if ( ! wp_next_scheduled( 'convoca_rate_limit_purge' ) ) {
 			wp_schedule_event( time(), 'daily', 'convoca_rate_limit_purge' );
 		}
+		// Purga horaria de los ZIP de importación abandonados (core#107).
+		if ( ! wp_next_scheduled( 'convoca_import_purge' ) ) {
+			wp_schedule_event( time(), 'hourly', 'convoca_import_purge' );
+		}
 
 		// Run migrations.
 		self::ensure_member_access_codes();

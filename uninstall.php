@@ -83,6 +83,7 @@ wp_clear_scheduled_hook( 'convoca_intentos_purgar' );
 wp_clear_scheduled_hook( 'convoca_log_cleanup' );
 wp_clear_scheduled_hook( 'convoca_log_purge' );
 wp_clear_scheduled_hook( 'convoca_rate_limit_purge' );
+wp_clear_scheduled_hook( 'convoca_import_purge' );
 wp_clear_scheduled_hook( 'convoca_webhook_retry' );
 wp_clear_scheduled_hook( 'convoca_webhook_dispatch' );
 // Faltaba: se programa en convoca-core.php y seguía disparándose tras desinstalar.

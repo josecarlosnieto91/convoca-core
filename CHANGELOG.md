@@ -1,3 +1,13 @@
+## [2.5.37] — 2026-12-06
+
+### Corregido
+
+- **Los ZIP de importación abandonados se borran solos (#107).** «Cancelar y borrar temporal» ya
+  hace lo que dice (`admin_post_convoca_import_cancel`: fichero y vista previa) y un cron horario
+  purga los `import-*.zip` con más de una hora.
+- **El ZIP de copia no lleva DNI descifrados ni la clave de la pasarela (#108).** El DNI viaja tal
+  cual está guardado (cifrado) y `settings.json` sale sin `secret_key`, `api_key` ni `api_secret`.
+
 ## [2.5.36] — 2026-12-06
 
 ### Corregido

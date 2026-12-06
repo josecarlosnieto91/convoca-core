@@ -2183,6 +2183,11 @@ if (!function_exists('wp_enqueue_script')) {
     }
 }
 
+if (!function_exists('wp_delete_file')) {
+    /** Borra un fichero del sitio (stub). */
+    function wp_delete_file($file) { return @unlink($file); }
+}
+
 if (!function_exists('wp_upload_dir')) {
     /** Directorio de subidas: por defecto uno temporal, sin tocar `wp-content`. */
     function wp_upload_dir($time = null, $create_dir = true, $refresh_cache = false) {
