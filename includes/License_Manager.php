@@ -120,14 +120,8 @@ class License_Manager {
 			return false;
 		}
 
-		// Una licencia revocada o reembolsada no da acceso aunque no haya caducado. La pantalla
-		// ya miraba `status`; el control, no, así que la interfaz y `has_pro()` no coincidían
-		// (auditoría 2026-12, core#103). Se exige solo cuando hay estado guardado: los registros
-		// anteriores a este campo siguen valiendo.
-		$crudo  = get_option( self::OPTION_KEY, array() );
-		$status = is_array( $crudo ) ? (string) ( $crudo['status'] ?? '' ) : '';
-
-		if ( '' !== $status && ! in_array( $status, array( 'active', 'valid' ), true ) ) {
+		// Una licencia revocada o reembolsada no da acceso aunque no haya caducado (core#103).
+		if ( ! self::estado_valido() ) {
 			return false;
 		}
 
@@ -239,16 +233,7 @@ class License_Manager {
 			// Si el servidor habló y dijo que no (4xx con cuerpo), la licencia ha dejado de valer:
 			// se marca para que `has_pro()` deje de dar acceso. Un fallo de red no degrada nada,
 			// para no revocar una licencia buena por un timeout.
-			$codigo = (int) wp_remote_retrieve_response_code( $response );
-
-			if ( is_array( $body ) && array() !== $body && $codigo >= 400 && $codigo < 500 ) {
-				$actual = self::get_license();
-
-				if ( ! empty( $actual['key'] ) ) {
-					$actual['status'] = 'invalid';
-					update_option( self::OPTION_KEY, $actual );
-				}
-			}
+			self::degradar_si_el_servidor_lo_dijo( $response, $body );
 
 			return array(
 				'success' => false,
@@ -273,6 +258,47 @@ class License_Manager {
 		);
 
 		return $body;
+	}
+
+	/**
+	 * ¿El estado guardado permite dar PRO?
+	 *
+	 * Se exige `active` o `valid` cuando hay estado; los registros anteriores a este campo (sin
+	 * estado) siguen valiendo.
+	 *
+	 * @return bool
+	 */
+	private static function estado_valido(): bool {
+		$crudo  = get_option( self::OPTION_KEY, array() );
+		$status = is_array( $crudo ) ? (string) ( $crudo['status'] ?? '' ) : '';
+
+		return '' === $status || in_array( $status, array( 'active', 'valid' ), true );
+	}
+
+	/**
+	 * Marca la licencia como inválida cuando el servidor lo dice.
+	 *
+	 * Solo con un 4xx y un cuerpo: un fallo de red no puede tumbar una licencia buena.
+	 *
+	 * @param array<string, mixed> $response Respuesta de `wp_remote_post`.
+	 * @param mixed                $body     Cuerpo decodificado.
+	 * @return void
+	 */
+	private static function degradar_si_el_servidor_lo_dijo( array $response, $body ): void {
+		$codigo = (int) wp_remote_retrieve_response_code( $response );
+
+		if ( ! is_array( $body ) || array() === $body || $codigo < 400 || $codigo >= 500 ) {
+			return;
+		}
+
+		$actual = self::get_license();
+
+		if ( empty( $actual['key'] ) ) {
+			return;
+		}
+
+		$actual['status'] = 'invalid';
+		update_option( self::OPTION_KEY, $actual );
 	}
 
 	/**
