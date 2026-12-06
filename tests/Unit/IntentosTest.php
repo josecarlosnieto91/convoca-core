@@ -14,6 +14,19 @@ use PHPUnit\Framework\TestCase;
 class IntentosTest extends TestCase {
 
 	/**
+	 * La marca de tiempo y las ventanas hablan el mismo idioma: UTC (core#119).
+	 *
+	 * Antes se escribía con `current_time('mysql')` (hora local) y se comparaba con `gmdate()`, así
+	 * que en Madrid la purga de 24 h se comía dos horas de intentos.
+	 */
+	public function test_la_marca_y_las_ventanas_van_en_utc(): void {
+		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/Intentos.php' );
+
+		$this->assertStringNotContainsString( "current_time( 'mysql' )", $fuente, 'ni una fecha local' );
+		$this->assertStringContainsString( "gmdate( 'Y-m-d H:i:s' )", $fuente, 'todo en UTC' );
+	}
+
+	/**
 	 * El correo no se guarda: solo una huella estable.
 	 */
 	public function test_la_huella_del_correo_no_es_el_correo(): void {

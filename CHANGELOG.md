@@ -1,3 +1,15 @@
+## [2.5.40] — 2026-12-06
+
+### Corregido
+
+- **La exportación de registros va por tandas (#116).** Se vuelca con `LIMIT/OFFSET` de 1.000 en
+  1.000 en vez de traer la tabla entera a memoria; la fila usa la misma neutralización de fórmulas
+  que el CSV completo.
+- **El PDF de pagos pagina y lee los metas en bloque (#117).** `posts_per_page => -1` pasa a tandas
+  de 500 con `fields => 'ids'` y una sola consulta de metas por tanda, no una por pago.
+- **Intentos y purgas comparten reloj (#119).** `Intentos` escribe en UTC con `gmdate()`, igual que
+  las ventanas que comparan y purgan: en Madrid la purga de 24 h se comía dos horas de registros.
+
 ## [2.5.39] — 2026-12-06
 
 ### Corregido

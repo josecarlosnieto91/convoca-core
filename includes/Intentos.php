@@ -102,7 +102,7 @@ final class Intentos {
 			$insertado = $wpdb->insert(
 				self::tabla(),
 				array(
-					'creado'     => current_time( 'mysql' ),
+					'creado'     => gmdate( 'Y-m-d H:i:s' ), // UTC, igual que las ventanas que lo comparan (core#119).
 					'tipo'       => substr( sanitize_key( $tipo ), 0, 30 ),
 					'resultado'  => substr( sanitize_key( $resultado ), 0, 30 ),
 					'identidad'  => self::identidad( (string) ( $args['email'] ?? '' ) ),

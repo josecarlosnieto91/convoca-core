@@ -211,6 +211,35 @@ final class AdminPagesTest extends TestCase {
 	}
 
 
+	/**
+	 * La exportación de registros va por tandas: no carga la tabla entera en memoria (core#116).
+	 */
+	public function test_la_exportacion_de_registros_va_por_tandas(): void {
+		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/admin-appearance.php' );
+
+		$this->assertStringContainsString( 'LIMIT %d OFFSET %d', $fuente, 'consulta por tandas' );
+		$this->assertMatchesRegularExpression( '/while \( count\( \$filas \) === \$tanda \)/', $fuente, 'hasta agotar' );
+		$this->assertStringNotContainsString( 'echo convoca_logs_csv( ', $fuente, 'sin volcar el CSV entero de golpe' );
+	}
+
+	/** La fila del CSV usa la misma neutralización, en streaming. */
+	public function test_la_fila_del_csv_neutraliza_igual(): void {
+		$fila = \Convoca\Core\convoca_logs_csv_fila(
+			array(
+				'created_at' => '2026-01-01 10:00:00',
+				'level'      => 'info',
+				'context'    => 'Prueba, con coma',
+				'message'    => '=SUM(1+1)',
+				'user_id'    => 1,
+				'object_id'  => 2,
+			)
+		);
+
+		$this->assertStringEndsWith( "\r\n", $fila );
+		$this->assertStringContainsString( "'=SUM(1+1)", $fila, 'fórmula neutralizada' );
+		$this->assertStringContainsString( '"Prueba, con coma"', $fila, 'y comas entrecomilladas' );
+	}
+
 	/** El CSV de registros neutraliza fórmulas y conserva el BOM. */
 	public function test_el_csv_de_registros_neutraliza_formulas(): void {
 		$csv = \Convoca\Core\convoca_logs_csv(

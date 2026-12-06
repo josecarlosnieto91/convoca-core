@@ -206,13 +206,6 @@ add_action(
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
 		}
 
-		$posts   = get_posts(
-			array(
-				'post_type'      => 'pago',
-				'posts_per_page' => -1,
-				'post_status'    => 'publish',
-			)
-		);
 		$headers = array( __( 'Order ID', 'convoca-core' ), __( 'Importe', 'convoca-core' ), __( 'Estado', 'convoca-core' ), __( 'Método', 'convoca-core' ), __( 'Fecha', 'convoca-core' ) );
 		$rows    = array();
 
@@ -220,16 +213,40 @@ add_action(
 		// que define el contrato y no debe nombrar a otro plugin. Si no hay pasarela, el listado sale sin
 		// filas —igual que antes, que dejaba las cabeceras y nada más—.
 		if ( \Convoca\Core\Payments::is_available() ) {
-			foreach ( $posts as $p ) {
-				$m      = \Convoca\Core\Payments::get( (int) $p->ID );
-				$rows[] = array(
-					$m['order_id'] ?? '',
-					\Convoca\Core\Payments::format_amount( (int) ( $m['amount_cents'] ?? 0 ) ),
-					$m['status'] ?? '',
-					$m['method'] ?? '',
-					$m['created_at'] ?? '',
+			$pagina = 1;
+			$lote   = 500; // Pagos por tanda: ni la tabla entera en memoria ni una consulta de metas por pago.
+
+			do {
+				$ids = get_posts(
+					array(
+						'post_type'      => 'pago',
+						'post_status'    => 'publish',
+						'posts_per_page' => $lote,
+						'paged'          => $pagina,
+						'fields'         => 'ids',
+						'orderby'        => 'ID',
+						'order'          => 'ASC',
+					)
 				);
-			}
+
+				// Una consulta de metas por tanda, no una por pago (core#117).
+				if ( $ids ) {
+					update_meta_cache( 'post', $ids );
+				}
+
+				foreach ( $ids as $pago_id ) {
+					$m      = \Convoca\Core\Payments::get( (int) $pago_id );
+					$rows[] = array(
+						$m['order_id'] ?? '',
+						\Convoca\Core\Payments::format_amount( (int) ( $m['amount_cents'] ?? 0 ) ),
+						$m['status'] ?? '',
+						$m['method'] ?? '',
+						$m['created_at'] ?? '',
+					);
+				}
+
+				++$pagina;
+			} while ( count( $ids ) === $lote );
 		}
 
 		convoca_export_pdf( __( 'Listado de Pagos', 'convoca-core' ), $headers, $rows, 'pagos-convoca' );
@@ -239,6 +256,46 @@ add_action(
 /**
  * Admin POST handler: Export current logs as CSV.
  */
+
+/**
+ * Escapa una celda para el CSV: comillas dobles y neutralización de fórmulas.
+ *
+ * @param mixed $valor Celda.
+ * @return string
+ */
+function convoca_logs_csv_celda( $valor ): string {
+	$texto = (string) $valor;
+
+	// Una celda que empieza por =, +, - o @ la ejecuta Excel: se antepone un apóstrofo.
+	$texto = \Convoca\Core\Utils::neutralizar_formula( $texto );
+
+	// Solo se entrecomilla si hace falta: el CSV sigue siendo el mismo de antes.
+	if ( '' !== $texto && false !== strpbrk( $texto, ",\"\r\n" ) ) {
+		return '"' . str_replace( '"', '""', $texto ) . '"';
+	}
+
+	return $texto;
+}
+
+/**
+ * Una fila del CSV de registros.
+ *
+ * @param array<string,mixed> $fila Registro.
+ * @return string
+ */
+function convoca_logs_csv_fila( array $fila ): string {
+	return implode(
+		',',
+		array(
+			convoca_logs_csv_celda( $fila['created_at'] ?? '' ),
+			convoca_logs_csv_celda( $fila['level'] ?? '' ),
+			convoca_logs_csv_celda( $fila['context'] ?? '' ),
+			convoca_logs_csv_celda( $fila['message'] ?? '' ),
+			convoca_logs_csv_celda( $fila['user_id'] ?? '' ),
+			convoca_logs_csv_celda( $fila['object_id'] ?? '' ),
+		)
+	) . "\r\n";
+}
 
 /**
  * Construye el CSV de registros con BOM y celdas neutralizadas.
@@ -251,26 +308,7 @@ function convoca_logs_csv( array $rows ): string {
 	$csv .= implode( ',', array( 'created_at', 'level', 'context', 'message', 'user_id', 'object_id' ) ) . "\r\n";
 
 	foreach ( $rows as $row ) {
-		$fields = array(
-			$row['created_at'] ?? '',
-			$row['level'] ?? '',
-			$row['context'] ?? '',
-			$row['message'] ?? '',
-			$row['user_id'] ?? '',
-			$row['object_id'] ?? '',
-		);
-		$csv   .= implode(
-			',',
-			array_map(
-				static function ( $value ) {
-					$value = \Convoca\Core\Utils::neutralizar_formula( (string) $value );
-					return ( strpbrk( $value, ",\"\r\n" ) !== false )
-						? '"' . str_replace( '"', '""', $value ) . '"'
-						: $value;
-				},
-				$fields
-			)
-		) . "\r\n";
+		$csv .= convoca_logs_csv_fila( $row );
 	}
 
 	return $csv;
@@ -326,14 +364,6 @@ add_action(
 		$where_clause = implode( ' AND ', $where );
 		$sql          = "SELECT created_at, level, context, message, user_id, object_id FROM $table WHERE $where_clause ORDER BY created_at DESC";
 
-		if ( ! empty( $args ) ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql built with placeholders; $wpdb->prepare handles all $args via spread.
-			$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$args ), ARRAY_A );
-		} else {
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- no placeholders present; no user input interpolated.
-			$rows = $wpdb->get_results( $sql, ARRAY_A );
-		}
-
 		// Discard any buffered output to keep the CSV stream clean.
 		ob_end_clean();
 
@@ -342,10 +372,28 @@ add_action(
 		header( 'Pragma: no-cache' );
 		header( 'Expires: 0' );
 
-		$csv = convoca_logs_csv( (array) $rows );
+		echo "\xEF\xBB\xBF"; // UTF-8 BOM.
+		echo 'created_at,level,context,message,user_id,object_id' . "\r\n";
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV payload built with controlled quoting; browser download, not HTML.
-		echo $csv;
+		// Se vuelca por tandas: la tabla entera en memoria tumbaba la exportación en sitios con
+		// histórico largo (core#116).
+		$tanda  = 1000;
+		$offset = 0;
+
+		do {
+			$args_tanda = array_merge( $args, array( $tanda, $offset ) );
+
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql built with placeholders; $wpdb->prepare handles all $args via spread.
+			$filas = (array) $wpdb->get_results( $wpdb->prepare( $sql . ' LIMIT %d OFFSET %d', ...$args_tanda ), ARRAY_A );
+
+			foreach ( $filas as $fila ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV con comillas controladas.
+				echo convoca_logs_csv_fila( $fila );
+			}
+
+			$offset += $tanda;
+		} while ( count( $filas ) === $tanda );
+
 		die();
 	}
 );
