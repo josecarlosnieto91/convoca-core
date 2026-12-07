@@ -264,6 +264,41 @@ final class SecurityMonitorTest extends TestCase {
 	}
 
 	/**
+	 * Un filtro parcial no pone a cero los umbrales que no menciona (core#139).
+	 *
+	 * Con el array de serie de 5 claves, un filtro que devuelve solo una dejaba las otras a 0
+	 * y `0 >= 0` mandaba un correo de «0 eventos» todos los días.
+	 */
+	public function test_un_filtro_parcial_no_pone_a_cero_los_demas_umbrales(): void {
+		remove_all_filters( 'convoca_security_thresholds' );
+		add_filter(
+			'convoca_security_thresholds',
+			static function () {
+				return array( 'redsys_signature_failures' => 5 );
+			}
+		);
+		$GLOBALS['_wp_stores']['get_var'] = '0';
+
+		Security_Monitor::run_digest();
+
+		$this->assertSame( array(), $GLOBALS['_wp_stores']['emails'], 'sin incidentes no hay correo, aunque el filtro sea parcial' );
+		$this->assertSame( 0, (int) get_option( 'convoca_security_digest_sent', 0 ), 'y no se marca el envío' );
+	}
+
+	/**
+	 * Un filtro que devuelve basura no rompe el digest.
+	 */
+	public function test_un_filtro_que_devuelve_basura_mantiene_los_umbrales(): void {
+		remove_all_filters( 'convoca_security_thresholds' );
+		add_filter( 'convoca_security_thresholds', static fn() => 'no-es-un-array' );
+		$GLOBALS['_wp_stores']['get_var'] = '2'; // por debajo del umbral de firma (3)
+
+		Security_Monitor::run_digest();
+
+		$this->assertSame( array(), $GLOBALS['_wp_stores']['emails'], 'los umbrales de serie siguen valiendo' );
+	}
+
+	/**
 	 * Los umbrales son filtrables: cada instalación decide qué es «demasiado».
 	 */
 	public function test_los_umbrales_son_filtrables(): void {

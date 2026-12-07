@@ -131,8 +131,8 @@ class Security_Monitor {
 		++$cuenta;
 		set_transient( 'convoca_core_lock_contention', $cuenta, HOUR_IN_SECONDS );
 
-		$umbrales = (array) apply_filters( 'convoca_security_thresholds', self::THRESHOLDS );
-		$umbral   = (int) ( $umbrales['lock_contentions'] ?? 10 );
+		$umbrales = self::thresholds();
+		$umbral   = $umbrales['lock_contentions'];
 
 		if ( $cuenta > $umbral ) {
 			Logger::warning(
@@ -147,10 +147,31 @@ class Security_Monitor {
 	}
 
 	/**
+	 * Umbrales efectivos: los de serie con las claves válidas que ponga el filtro.
+	 *
+	 * Un filtro parcial dejaba las claves ausentes a 0 y `0 >= 0` mandaba un digest de «0 eventos»
+	 * todos los días; si devolvía algo que no era un array, el digest reventaba (core#139).
+	 *
+	 * @return array<string, int>
+	 */
+	private static function thresholds(): array {
+		$filtrados = apply_filters( 'convoca_security_thresholds', self::THRESHOLDS );
+		$filtrados = is_array( $filtrados ) ? $filtrados : array();
+		$umbrales  = array();
+
+		foreach ( self::THRESHOLDS as $clave => $defecto ) {
+			$valor              = is_numeric( $filtrados[ $clave ] ?? null ) ? (int) $filtrados[ $clave ] : $defecto;
+			$umbrales[ $clave ] = $valor > 0 ? $valor : $defecto; // un umbral 0 avisaría con cero eventos
+		}
+
+		return $umbrales;
+	}
+
+	/**
 	 * Daily digest: count critical events in the last 24h and alert by email.
 	 */
 	public static function run_digest(): void {
-		$thresholds = apply_filters( 'convoca_security_thresholds', self::THRESHOLDS );
+		$thresholds = self::thresholds();
 		$counts     = self::count_last_24h();
 		$alerts     = array();
 
