@@ -2,218 +2,220 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Convoca Core 2.5.40\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T06:32:04+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-07T12:26:24+00:00\n"
+"Project-Id-Version: Convoca Core 2.5.49\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
 "X-Domain: convoca-core\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: convoca-core.php
+#: convoca-core.php:3
 #: includes/Admin_Setup_Wizard.php:257
 msgid "Convoca Core"
 msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: convoca-core.php
+#: convoca-core.php:4
+#: convoca-core.php:11
 msgid "https://getconvoca.app"
 msgstr ""
 
 #. Description of the plugin
-#: convoca-core.php
+#: convoca-core.php:5
 msgid "Common functions, validation, logging, and shared infrastructure."
 msgstr ""
 
 #. Author of the plugin
-#: convoca-core.php
+#: convoca-core.php:10
 msgid "Jose Carlos Nieto Ramos"
 msgstr ""
 
-#: includes/admin-appearance.php:47
+#: includes/admin-appearance.php:51
 msgid "Plataforma de gestión de la asociación."
 msgstr ""
 
-#: includes/admin-appearance.php:125
+#: includes/admin-appearance.php:129
 msgid "Asistente Convoca"
 msgstr ""
 
-#: includes/admin-appearance.php:142
+#: includes/admin-appearance.php:146
 msgid "La librería Dompdf no está instalada. Contacta con el administrador."
 msgstr ""
 
-#: includes/admin-appearance.php:156
+#: includes/admin-appearance.php:160
 msgid "Generado el"
 msgstr ""
 
-#: includes/admin-appearance.php:186
+#: includes/admin-appearance.php:192
 msgid "Error al generar el PDF. Contacta con el administrador."
 msgstr ""
 
-#: includes/admin-appearance.php:203
-#: includes/admin-appearance.php:283
-#: includes/Admin_Backup.php:144
-#: includes/License_Manager.php:435
-#: includes/License_Manager.php:460
-#: includes/Memory_Report.php:112
+#: includes/admin-appearance.php:209
+#: includes/admin-appearance.php:327
+#: includes/Admin_Backup.php:162
+#: includes/License_Manager.php:559
+#: includes/License_Manager.php:584
+#: includes/Memory_Report.php:122
 msgid "Nonce inválido."
 msgstr ""
 
-#: includes/admin-appearance.php:206
-#: includes/admin-appearance.php:286
-#: includes/admin-appearance.php:358
-#: includes/admin-appearance.php:457
+#: includes/admin-appearance.php:212
+#: includes/admin-appearance.php:330
+#: includes/admin-appearance.php:412
+#: includes/admin-appearance.php:531
 #: includes/admin-global-menu.php:72
-#: includes/Admin_Backup.php:52
-#: includes/Admin_Backup.php:147
-#: includes/Admin_Backup.php:402
-#: includes/Admin_Backup.php:527
+#: includes/Admin_Backup.php:70
+#: includes/Admin_Backup.php:165
+#: includes/Admin_Backup.php:430
+#: includes/Admin_Backup.php:557
 #: includes/Admin_Setup_Wizard.php:175
-#: includes/License_Manager.php:328
-#: includes/License_Manager.php:438
-#: includes/License_Manager.php:463
-#: includes/Memory_Report.php:115
+#: includes/Import_Temporales.php:40
+#: includes/License_Manager.php:446
+#: includes/License_Manager.php:562
+#: includes/License_Manager.php:587
+#: includes/Memory_Report.php:125
 #: includes/Uninstall_Settings.php:53
 #: includes/Uninstall_Settings.php:66
 msgid "No tienes permisos."
 msgstr ""
 
-#: includes/admin-appearance.php:216
+#: includes/admin-appearance.php:215
 msgid "Order ID"
 msgstr ""
 
-#: includes/admin-appearance.php:216
+#: includes/admin-appearance.php:215
 msgid "Importe"
 msgstr ""
 
-#: includes/admin-appearance.php:216
+#: includes/admin-appearance.php:215
 #: includes/admin-global-menu.php:147
-#: includes/License_Manager.php:344
+#: includes/License_Manager.php:462
 msgid "Estado"
 msgstr ""
 
-#: includes/admin-appearance.php:216
+#: includes/admin-appearance.php:215
 msgid "Método"
 msgstr ""
 
-#: includes/admin-appearance.php:216
+#: includes/admin-appearance.php:215
 #: includes/admin-global-menu.php:147
 #: includes/Admin_Logs_List.php:57
 msgid "Fecha"
 msgstr ""
 
-#: includes/admin-appearance.php:235
+#: includes/admin-appearance.php:258
 msgid "Listado de Pagos"
 msgstr ""
 
-#: includes/admin-appearance.php:388
+#: includes/admin-appearance.php:442
 #: includes/admin-global-menu.php:58
 msgid "Registros del Sistema"
 msgstr ""
 
-#: includes/admin-appearance.php:390
+#: includes/admin-appearance.php:444
 msgid "⚠️ El contador de registros es aproximado para tablas grandes (>10.000 filas). Usa filtros para obtener un recuento exacto."
 msgstr ""
 
-#: includes/admin-appearance.php:395
+#: includes/admin-appearance.php:449
 msgid "Retención de logs por nivel"
 msgstr ""
 
-#: includes/admin-appearance.php:396
+#: includes/admin-appearance.php:450
 msgid "Días que se conservan los registros de cada nivel antes de su borrado automático."
 msgstr ""
 
-#: includes/admin-appearance.php:400
+#: includes/admin-appearance.php:454
 msgid "Info (días)"
 msgstr ""
 
-#: includes/admin-appearance.php:404
+#: includes/admin-appearance.php:458
 msgid "Warning (días)"
 msgstr ""
 
-#: includes/admin-appearance.php:408
+#: includes/admin-appearance.php:462
 msgid "Error (días)"
 msgstr ""
 
-#: includes/admin-appearance.php:412
+#: includes/admin-appearance.php:466
 msgid "Guardar retención"
 msgstr ""
 
-#: includes/admin-appearance.php:416
+#: includes/admin-appearance.php:470
 msgid "Exportar CSV"
 msgstr ""
 
-#: includes/admin-appearance.php:421
+#: includes/admin-appearance.php:494
 msgid "Buscar en logs"
 msgstr ""
 
-#: includes/admin-appearance.php:427
+#: includes/admin-appearance.php:501
 msgid "Detalle del Log"
 msgstr ""
 
-#: includes/admin-appearance.php:429
+#: includes/admin-appearance.php:503
 msgid "Cerrar"
 msgstr ""
 
-#: includes/admin-appearance.php:473
+#: includes/admin-appearance.php:547
 msgid "Socios activos"
 msgstr ""
 
-#: includes/admin-appearance.php:480
+#: includes/admin-appearance.php:554
 msgid "Altas este mes"
 msgstr ""
 
-#: includes/admin-appearance.php:487
+#: includes/admin-appearance.php:561
 msgid "Inscripciones confirmadas"
 msgstr ""
 
-#: includes/admin-appearance.php:494
+#: includes/admin-appearance.php:568
 msgid "En lista de espera"
 msgstr ""
 
-#: includes/admin-appearance.php:501
+#: includes/admin-appearance.php:575
 msgid "Ingresos este mes"
 msgstr ""
 
-#: includes/admin-appearance.php:508
+#: includes/admin-appearance.php:582
 msgid "Turnos sin cubrir"
 msgstr ""
 
-#: includes/admin-appearance.php:516
+#: includes/admin-appearance.php:590
 msgid "Panel de Control Convoca"
 msgstr ""
 
-#: includes/admin-appearance.php:518
+#: includes/admin-appearance.php:592
 msgid "Actualizar datos"
 msgstr ""
 
-#: includes/admin-appearance.php:519
+#: includes/admin-appearance.php:593
 msgid "Generar memoria PDF"
 msgstr ""
 
-#: includes/admin-appearance.php:538
+#: includes/admin-appearance.php:612
 msgid "Tendencia (6 meses)"
 msgstr ""
 
-#: includes/admin-appearance.php:564
+#: includes/admin-appearance.php:638
 msgid "Ingresos mensuales"
 msgstr ""
 
-#: includes/admin-appearance.php:584
+#: includes/admin-appearance.php:658
 msgid "Inscripciones por estado"
 msgstr ""
 
-#: includes/admin-appearance.php:603
+#: includes/admin-appearance.php:677
 msgid "Métodos de pago (mes)"
 msgstr ""
 
-#: includes/admin-appearance.php:622
+#: includes/admin-appearance.php:696
 msgid "Últimos 7 días — Pagos"
 msgstr ""
 
@@ -228,7 +230,7 @@ msgid "Panel de Control"
 msgstr ""
 
 #: includes/admin-global-menu.php:59
-#: includes/Admin_Backup.php:111
+#: includes/Admin_Backup.php:129
 msgid "Registros"
 msgstr ""
 
@@ -294,7 +296,7 @@ msgid "Total: %d notificaciones"
 msgstr ""
 
 #: includes/admin-global-menu.php:147
-#: includes/License_Manager.php:366
+#: includes/License_Manager.php:484
 msgid "Tipo"
 msgstr ""
 
@@ -304,7 +306,7 @@ msgid "Mensaje"
 msgstr ""
 
 #: includes/admin-global-menu.php:150
-#: includes/Notifications.php:228
+#: includes/Notifications.php:277
 msgid "No hay notificaciones."
 msgstr ""
 
@@ -362,167 +364,167 @@ msgstr ""
 msgid "Sin datos todavía"
 msgstr ""
 
-#: includes/Admin_Backup.php:47
+#: includes/Admin_Backup.php:65
 msgid "Copia de Seguridad"
 msgstr ""
 
-#: includes/Admin_Backup.php:60
+#: includes/Admin_Backup.php:78
 msgid "Copia de Seguridad y Mantenimiento"
 msgstr ""
 
-#: includes/Admin_Backup.php:61
+#: includes/Admin_Backup.php:79
 msgid "Gestión de datos masivos e infraestructura."
 msgstr ""
 
-#: includes/Admin_Backup.php:74
+#: includes/Admin_Backup.php:92
 msgid "Exportar Datos"
 msgstr ""
 
-#: includes/Admin_Backup.php:75
+#: includes/Admin_Backup.php:93
 msgid "Genera un archivo ZIP con CSVs de todas las entidades y un JSON con la configuración."
 msgstr ""
 
-#: includes/Admin_Backup.php:77
+#: includes/Admin_Backup.php:95
 msgid "Descargar ZIP de Seguridad"
 msgstr ""
 
-#: includes/Admin_Backup.php:82
+#: includes/Admin_Backup.php:100
 msgid "Importar Datos"
 msgstr ""
 
-#: includes/Admin_Backup.php:83
+#: includes/Admin_Backup.php:101
 msgid "Restaura entidades o configuraciones desde un archivo ZIP oficial."
 msgstr ""
 
-#: includes/Admin_Backup.php:92
+#: includes/Admin_Backup.php:110
 msgid "Validar archivo y previsualizar"
 msgstr ""
 
-#: includes/Admin_Backup.php:101
+#: includes/Admin_Backup.php:119
 msgid "Modo de Importación Atómica:"
 msgstr ""
 
-#: includes/Admin_Backup.php:101
+#: includes/Admin_Backup.php:119
 msgid "Se crearán nuevos registros. Los IDs originales se perderán y se generarán nuevos. El sistema intentará remapear las relaciones internas."
 msgstr ""
 
-#: includes/Admin_Backup.php:109
+#: includes/Admin_Backup.php:127
 msgid "Contenido Detectado"
 msgstr ""
 
-#: includes/Admin_Backup.php:111
+#: includes/Admin_Backup.php:129
 msgid "Entidad"
 msgstr ""
 
-#: includes/Admin_Backup.php:124
+#: includes/Admin_Backup.php:142
 msgid "¿Confirmas la importación de los datos seleccionados?"
 msgstr ""
 
-#: includes/Admin_Backup.php:124
+#: includes/Admin_Backup.php:142
 msgid "Ejecutar Importación"
 msgstr ""
 
-#: includes/Admin_Backup.php:125
+#: includes/Admin_Backup.php:143
 msgid "Cancelar y borrar temporal"
 msgstr ""
 
-#: includes/Admin_Backup.php:150
+#: includes/Admin_Backup.php:168
 msgid "ZipArchive no disponible."
 msgstr ""
 
-#: includes/Admin_Backup.php:253
+#: includes/Admin_Backup.php:281
 msgid "No se pudo crear el archivo temporal ZIP."
 msgstr ""
 
-#: includes/Admin_Backup.php:394
+#: includes/Admin_Backup.php:422
 msgid "Error fatal: ZIP no generado."
 msgstr ""
 
-#: includes/Admin_Backup.php:406
+#: includes/Admin_Backup.php:434
 msgid "No se ha subido ningún archivo."
 msgstr ""
 
-#: includes/Admin_Backup.php:435
+#: includes/Admin_Backup.php:463
 msgid "Error en la subida: "
 msgstr ""
 
-#: includes/Admin_Backup.php:438
+#: includes/Admin_Backup.php:466
 msgid "Formato inválido. Solo ZIP."
 msgstr ""
 
-#: includes/Admin_Backup.php:441
+#: includes/Admin_Backup.php:469
 msgid "Archivo demasiado grande."
 msgstr ""
 
-#: includes/Admin_Backup.php:446
+#: includes/Admin_Backup.php:474
 msgid "No se pudo abrir el ZIP."
 msgstr ""
 
-#: includes/Admin_Backup.php:453
+#: includes/Admin_Backup.php:481
 msgid "El archivo ZIP no contiene datos compatibles de Convoca."
 msgstr ""
 
-#: includes/Admin_Backup.php:471
+#: includes/Admin_Backup.php:499
 msgid "Error al guardar el temporal."
 msgstr ""
 
-#: includes/Admin_Backup.php:513
+#: includes/Admin_Backup.php:541
 msgid "Configuración del Sistema"
 msgstr ""
 
-#: includes/Admin_Backup.php:532
+#: includes/Admin_Backup.php:573
 msgid "Token de sesión inválido o expirado."
 msgstr ""
 
 #. translators: %s: entity type name.
-#: includes/Admin_Backup.php:548
+#: includes/Admin_Backup.php:589
 #, php-format
 msgid "No tienes permisos para importar %s."
 msgstr ""
 
-#: includes/Admin_Backup.php:556
+#: includes/Admin_Backup.php:597
 msgid "Archivo temporal no encontrado."
 msgstr ""
 
-#: includes/Admin_Backup.php:561
+#: includes/Admin_Backup.php:602
 msgid "No se pudo procesar el ZIP."
 msgstr ""
 
-#: includes/Admin_Backup.php:569
+#: includes/Admin_Backup.php:610
 msgid "Otra importación está en curso. Espera a que termine."
 msgstr ""
 
 #. translators: %d: number of records processed
-#: includes/Admin_Backup.php:601
+#: includes/Admin_Backup.php:642
 #, php-format
 msgid "Importación finalizada. %d registros procesados."
 msgstr ""
 
-#: includes/Admin_Backup.php:668
+#: includes/Admin_Backup.php:709
 msgid "Importado"
 msgstr ""
 
-#: includes/Admin_Backup.php:675
+#: includes/Admin_Backup.php:716
 msgid "Error al crear el post importado."
 msgstr ""
 
-#: includes/Admin_Backup.php:892
+#: includes/Admin_Backup.php:990
 msgid "Miembros / Socios"
 msgstr ""
 
-#: includes/Admin_Backup.php:893
+#: includes/Admin_Backup.php:991
 msgid "Inscripciones a Actividades"
 msgstr ""
 
-#: includes/Admin_Backup.php:894
+#: includes/Admin_Backup.php:992
 msgid "Actividades"
 msgstr ""
 
-#: includes/Admin_Backup.php:895
+#: includes/Admin_Backup.php:993
 msgid "Proyectos"
 msgstr ""
 
-#: includes/Admin_Backup.php:896
+#: includes/Admin_Backup.php:994
 #: includes/Admin_Setup_Wizard.php:221
 #: includes/Blocks_Common.php:63
 msgid "Turnos"
@@ -615,19 +617,19 @@ msgstr ""
 msgid "Purgar > 30 días"
 msgstr ""
 
-#: includes/Admin_Logs_List.php:264
+#: includes/Admin_Logs_List.php:279
 msgid "La vista de logs requiere el panel de administración."
 msgstr ""
 
-#: includes/Admin_Logs_List.php:288
+#: includes/Admin_Logs_List.php:303
 msgid "Todos los plugins"
 msgstr ""
 
-#: includes/Admin_Logs_List.php:294
+#: includes/Admin_Logs_List.php:309
 msgid "Todos los niveles"
 msgstr ""
 
-#: includes/Admin_Logs_List.php:301
+#: includes/Admin_Logs_List.php:316
 msgid "Filtrar"
 msgstr ""
 
@@ -641,8 +643,8 @@ msgstr ""
 
 #: includes/Admin_Setup_Wizard.php:166
 #: includes/Admin_Setup_Wizard.php:580
-#: includes/Admin_Setup_Wizard.php:1014
-#: includes/Admin_Setup_Wizard.php:1146
+#: includes/Admin_Setup_Wizard.php:1019
+#: includes/Admin_Setup_Wizard.php:1152
 msgid "Acceso denegado."
 msgstr ""
 
@@ -695,12 +697,10 @@ msgstr ""
 msgid "Activa Convoca Core."
 msgstr ""
 
-#. translators: %s: database table name
 #: includes/Admin_Setup_Wizard.php:263
 msgid "Correcto."
 msgstr ""
 
-#. translators: %s: database table name
 #: includes/Admin_Setup_Wizard.php:263
 msgid "No encontrada."
 msgstr ""
@@ -710,7 +710,7 @@ msgid "1. Infraestructura y Base de Datos"
 msgstr ""
 
 #: includes/Admin_Setup_Wizard.php:422
-#: includes/Admin_Setup_Wizard.php:913
+#: includes/Admin_Setup_Wizard.php:918
 msgid "2. Páginas del Sistema"
 msgstr ""
 
@@ -739,7 +739,7 @@ msgid "Otra operación de creación de páginas está en curso."
 msgstr ""
 
 #: includes/Admin_Setup_Wizard.php:612
-#: includes/Admin_Setup_Wizard.php:935
+#: includes/Admin_Setup_Wizard.php:940
 msgid "3. Planes de Membresía"
 msgstr ""
 
@@ -752,7 +752,7 @@ msgid "Marca los planes disponibles, edita su nombre, modalidad y precio anual:"
 msgstr ""
 
 #: includes/Admin_Setup_Wizard.php:624
-#: includes/Admin_Setup_Wizard.php:784
+#: includes/Admin_Setup_Wizard.php:789
 msgid "Activo"
 msgstr ""
 
@@ -796,245 +796,256 @@ msgstr ""
 msgid "Secret Key"
 msgstr ""
 
+#: includes/Admin_Setup_Wizard.php:692
+msgid "Configurada — déjalo vacío para conservarla"
+msgstr ""
+
+#: includes/Admin_Setup_Wizard.php:692
+msgid "Sin configurar"
+msgstr ""
+
 #: includes/Admin_Setup_Wizard.php:694
-#: includes/Admin_Setup_Wizard.php:719
+msgid "La clave está guardada. No se muestra en la página."
+msgstr ""
+
+#: includes/Admin_Setup_Wizard.php:699
+#: includes/Admin_Setup_Wizard.php:724
 msgid "Guardar"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:704
+#: includes/Admin_Setup_Wizard.php:709
 msgid "5. Convoca Shifts"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:711
+#: includes/Admin_Setup_Wizard.php:716
 msgid "Hora de apertura"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:715
+#: includes/Admin_Setup_Wizard.php:720
 msgid "Hora de cierre"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:735
-#: includes/Admin_Setup_Wizard.php:972
+#: includes/Admin_Setup_Wizard.php:740
+#: includes/Admin_Setup_Wizard.php:977
 msgid "Convoca Members"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:736
+#: includes/Admin_Setup_Wizard.php:741
 msgid "Fichas de socios, cuotas, carnets digitales y área personal."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:740
-#: includes/Admin_Setup_Wizard.php:973
+#: includes/Admin_Setup_Wizard.php:745
+#: includes/Admin_Setup_Wizard.php:978
 msgid "Convoca Enroll"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:741
+#: includes/Admin_Setup_Wizard.php:746
 msgid "Inscripciones a actividades, listas de espera y asistencia."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:745
-#: includes/Admin_Setup_Wizard.php:974
+#: includes/Admin_Setup_Wizard.php:750
+#: includes/Admin_Setup_Wizard.php:979
 msgid "Convoca Gateway"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:746
+#: includes/Admin_Setup_Wizard.php:751
 msgid "Cobro de cuotas con tarjeta o Bizum vía Redsys."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:750
-#: includes/Admin_Setup_Wizard.php:975
+#: includes/Admin_Setup_Wizard.php:755
+#: includes/Admin_Setup_Wizard.php:980
 msgid "Convoca Shifts"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:751
+#: includes/Admin_Setup_Wizard.php:756
 msgid "Turnos de voluntariado con calendario y check-in."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:755
-#: includes/Admin_Setup_Wizard.php:976
+#: includes/Admin_Setup_Wizard.php:760
+#: includes/Admin_Setup_Wizard.php:981
 msgid "Convoca Publisher"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:756
+#: includes/Admin_Setup_Wizard.php:761
 msgid "Publica en 7 redes sociales desde una sola entrada."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:760
-#: includes/Admin_Setup_Wizard.php:977
+#: includes/Admin_Setup_Wizard.php:765
+#: includes/Admin_Setup_Wizard.php:982
 msgid "Convoca Assistant"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:761
+#: includes/Admin_Setup_Wizard.php:766
 msgid "Asistente conversacional local, sin IA, sin enviar datos."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:766
+#: includes/Admin_Setup_Wizard.php:771
 msgid "6. El Ecosistema Convoca"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:769
+#: includes/Admin_Setup_Wizard.php:774
 msgid "Tema de los documentos guardado."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:773
+#: includes/Admin_Setup_Wizard.php:778
 msgid "Cada módulo es un plugin independiente: funciona solo o en conjunto con el resto. Todo es open source y los datos viven en tu propia web."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:784
+#: includes/Admin_Setup_Wizard.php:789
 msgid "No instalado"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:790
+#: includes/Admin_Setup_Wizard.php:795
 msgid "💡 Importar tus socios actuales: ve a Miembros → Importar CSV y arrastra tu hoja de Excel. En segundos tendrás todas las fichas digitales."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:793
+#: includes/Admin_Setup_Wizard.php:798
 msgid "¿Necesitas instalar algún módulo? Encuéntralos en WordPress.org o en getconvoca.app — los módulos base son gratuitos para siempre."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:796
-#: includes/Admin_Setup_Wizard.php:805
+#: includes/Admin_Setup_Wizard.php:801
+#: includes/Admin_Setup_Wizard.php:810
 msgid "Tema de los documentos"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:798
+#: includes/Admin_Setup_Wizard.php:803
 msgid "Elige el estilo por defecto de carnets, certificados y emails transaccionales. Podrás cambiarlo después en Ajustes → Documentos."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:809
+#: includes/Admin_Setup_Wizard.php:814
 msgid "Claro (por defecto)"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:814
+#: includes/Admin_Setup_Wizard.php:819
 msgid "Oscuro"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:818
+#: includes/Admin_Setup_Wizard.php:823
 msgid "Guardar tema"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:830
+#: includes/Admin_Setup_Wizard.php:835
 msgid "7. Finalización"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:865
+#: includes/Admin_Setup_Wizard.php:870
 msgid "Finalizar configuración"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:868
+#: includes/Admin_Setup_Wizard.php:873
 msgid "Faltan requisitos obligatorios. Revisa los pasos marcados en ámbar."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:892
+#: includes/Admin_Setup_Wizard.php:897
 msgid "1. Infraestructura"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:895
+#: includes/Admin_Setup_Wizard.php:900
 msgid "Convoca Core activo."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:895
+#: includes/Admin_Setup_Wizard.php:900
 msgid "Convoca Core NO activo."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:896
+#: includes/Admin_Setup_Wizard.php:901
 msgid "Tablas de base de datos creadas."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:896
+#: includes/Admin_Setup_Wizard.php:901
 msgid "Faltan tablas de base de datos."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:898
+#: includes/Admin_Setup_Wizard.php:903
 msgid "Ejecuta el paso 1 para crear la infraestructura."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:916
+#: includes/Admin_Setup_Wizard.php:921
 msgid "Crea las páginas pendientes en el paso 2."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:938
+#: includes/Admin_Setup_Wizard.php:943
 msgid "Sin planes activos."
 msgstr ""
 
 #. translators: %d: número de planes activos
-#: includes/Admin_Setup_Wizard.php:940
+#: includes/Admin_Setup_Wizard.php:945
 #, php-format
 msgid "%d planes activos:"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:943
+#: includes/Admin_Setup_Wizard.php:948
 msgid "Activa al menos un plan en el paso 3."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:951
+#: includes/Admin_Setup_Wizard.php:956
 msgid "4. Pagos (Redsys)"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:953
+#: includes/Admin_Setup_Wizard.php:958
 msgid "Merchant Code configurado."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:953
+#: includes/Admin_Setup_Wizard.php:958
 msgid "Merchant Code vacío."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:954
+#: includes/Admin_Setup_Wizard.php:959
 msgid "Completa la configuración de Redsys en el paso 4."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:961
+#: includes/Admin_Setup_Wizard.php:966
 msgid "5. Turnos de Voluntariado"
 msgstr ""
 
 #. translators: 1: opening time, 2: closing time.
-#: includes/Admin_Setup_Wizard.php:963
+#: includes/Admin_Setup_Wizard.php:968
 #, php-format
 msgid "Horario del centro: %1$s – %2$s"
 msgstr ""
 
 #. translators: 1: opening time, 2: closing time.
-#: includes/Admin_Setup_Wizard.php:964
+#: includes/Admin_Setup_Wizard.php:969
 msgid "Define el horario en el paso 5."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:987
+#: includes/Admin_Setup_Wizard.php:992
 msgid "6. Ecosistema Convoca"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:991
+#: includes/Admin_Setup_Wizard.php:996
 msgid "Los 6 módulos están instalados y activos."
 msgstr ""
 
-#. translators: %d: número de módulos activos de 6
-#: includes/Admin_Setup_Wizard.php:993
+#: includes/Admin_Setup_Wizard.php:998
 #, php-format
 msgid "%d de 6 módulos activos."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:994
+#: includes/Admin_Setup_Wizard.php:999
 msgid "Faltan: "
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:996
+#: includes/Admin_Setup_Wizard.php:1001
 msgid "Activa los módulos restantes en el paso 6."
 msgstr ""
 
 #. translators: %s: slug en conflicto
-#: includes/Admin_Setup_Wizard.php:1021
+#: includes/Admin_Setup_Wizard.php:1028
 #, php-format
 msgid "El ID corto «%s» ya está en uso. Elige otro."
 msgstr ""
 
 #. translators: %s: slug en conflicto
-#: includes/Admin_Setup_Wizard.php:1022
+#: includes/Admin_Setup_Wizard.php:1029
 msgid "No se guardó: el ID corto introducido ya existe."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:1157
+#: includes/Admin_Setup_Wizard.php:1163
 msgid "Anterior"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:1162
+#: includes/Admin_Setup_Wizard.php:1168
 msgid "Siguiente"
 msgstr ""
 
@@ -1262,6 +1273,10 @@ msgstr ""
 msgid "Monitor de Actividad"
 msgstr ""
 
+#: includes/Capabilities.php:288
+msgid "Tu rol no puede crear ni publicar entradas del blog."
+msgstr ""
+
 #. translators: 1: module slug, 2: incompatibility type, 3: required value
 #: includes/class-module-registry.php:175
 #, php-format
@@ -1288,7 +1303,11 @@ msgstr ""
 msgid "El correo original incluye archivos adjuntos."
 msgstr ""
 
-#: includes/Email_Links.php:116
+#: includes/Email_Copy.php:202
+msgid "El cuerpo no se copia porque contiene enlaces o datos personales."
+msgstr ""
+
+#: includes/Email_Links.php:169
 msgid "Mi Área"
 msgstr ""
 
@@ -1336,17 +1355,17 @@ msgstr ""
 msgid "Navegación"
 msgstr ""
 
-#: includes/front-shortcodes.php:261
+#: includes/front-shortcodes.php:264
 msgid "Posts"
 msgstr ""
 
 #. translators: %s: year of the archive.
-#: includes/front-shortcodes.php:277
+#: includes/front-shortcodes.php:280
 #, php-format
 msgid "Posts in %s"
 msgstr ""
 
-#: includes/front-shortcodes.php:294
+#: includes/front-shortcodes.php:297
 msgid "Years of work"
 msgstr ""
 
@@ -1398,199 +1417,219 @@ msgstr ""
 msgid "Convoca Courses PRO"
 msgstr ""
 
-#: includes/License_Manager.php:163
+#: includes/License_Manager.php:172
 msgid "Activa"
 msgstr ""
 
-#: includes/License_Manager.php:164
+#: includes/License_Manager.php:173
 msgid "Expirada"
 msgstr ""
 
-#: includes/License_Manager.php:165
+#: includes/License_Manager.php:174
 msgid "Invalida"
 msgstr ""
 
-#: includes/License_Manager.php:166
+#: includes/License_Manager.php:175
 msgid "Inactiva"
 msgstr ""
 
-#: includes/License_Manager.php:221
+#: includes/License_Manager.php:230
 msgid "Licencia guardada. La validación remota se realizará cuando el servidor esté disponible."
 msgstr ""
 
-#: includes/License_Manager.php:230
+#: includes/License_Manager.php:244
 msgid "Error de validación con el servidor."
 msgstr ""
 
-#: includes/License_Manager.php:278
+#: includes/License_Manager.php:340
 msgid "Sin licencia activa."
 msgstr ""
 
-#: includes/License_Manager.php:303
-#: includes/License_Manager.php:468
+#: includes/License_Manager.php:382
+msgid "El servidor de licencias no ha confirmado la desactivación. Se reintentará solo; si quieres desactivarla aquí igualmente, vuelve a intentarlo con «Desactivar de todas formas»."
+msgstr ""
+
+#: includes/License_Manager.php:395
+#, php-format
+msgid "Licencia desactivada en este sitio. El servidor no respondió (HTTP %d), así que la plaza puede seguir ocupada allí: se reintentará al reactivarla."
+msgstr ""
+
+#: includes/License_Manager.php:396
 msgid "Licencia desactivada."
 msgstr ""
 
-#: includes/License_Manager.php:315
-#: includes/License_Manager.php:336
+#: includes/License_Manager.php:433
+#: includes/License_Manager.php:454
 msgid "Licencia Convoca"
 msgstr ""
 
-#: includes/License_Manager.php:316
+#: includes/License_Manager.php:434
 msgid "Licencia"
 msgstr ""
 
-#: includes/License_Manager.php:341
+#: includes/License_Manager.php:459
 msgid "Estado de la licencia"
 msgstr ""
 
-#: includes/License_Manager.php:354
+#: includes/License_Manager.php:472
 msgid "Clave"
 msgstr ""
 
-#: includes/License_Manager.php:360
+#: includes/License_Manager.php:478
 msgid "Válida hasta"
 msgstr ""
 
-#: includes/License_Manager.php:376
+#: includes/License_Manager.php:494
 msgid "Licencia activa"
 msgstr ""
 
-#: includes/License_Manager.php:377
+#: includes/License_Manager.php:495
 msgid "Tu licencia está activa. Puedes desactivarla para moverla a otro sitio."
 msgstr ""
 
-#: includes/License_Manager.php:381
+#: includes/License_Manager.php:499
 msgid "¿Desactivar la licencia de este sitio?"
 msgstr ""
 
-#: includes/License_Manager.php:382
+#: includes/License_Manager.php:500
 msgid "Desactivar licencia"
 msgstr ""
 
-#: includes/License_Manager.php:386
-#: includes/License_Manager.php:397
+#: includes/License_Manager.php:503
+msgid "Si el servidor de licencias no responde, la desactivación NO se hace: la plaza sigue ocupada allí y se reintenta sola cada hora. Para desactivarla aquí de todas formas, usa este otro botón."
+msgstr ""
+
+#: includes/License_Manager.php:505
+msgid "¿Desactivar la licencia SOLO en este sitio? La plaza puede seguir ocupada en el servidor y no se liberará sola."
+msgstr ""
+
+#: includes/License_Manager.php:506
+msgid "Desactivar de todas formas"
+msgstr ""
+
+#: includes/License_Manager.php:510
+#: includes/License_Manager.php:521
 msgid "Activar licencia"
 msgstr ""
 
-#: includes/License_Manager.php:387
+#: includes/License_Manager.php:511
 msgid "Introduce tu clave de licencia para activar las funcionalidades PRO."
 msgstr ""
 
-#: includes/License_Manager.php:401
+#: includes/License_Manager.php:525
 msgid "¿Sin licencia?"
 msgstr ""
 
-#: includes/License_Manager.php:402
+#: includes/License_Manager.php:526
 msgid "Adquiere una aquí"
 msgstr ""
 
-#: includes/License_Manager.php:410
+#: includes/License_Manager.php:534
 msgid "Funcionalidades"
 msgstr ""
 
-#: includes/Memory_Report.php:125
+#: includes/Memory_Report.php:135
 msgid "Error al generar la memoria."
 msgstr ""
 
-#: includes/Notifications.php:196
+#: includes/Notifications.php:245
 msgid "<span class=\"conv-bell-icon"
 msgstr ""
 
 #. translators: %d: number of notifications
-#: includes/Notifications.php:220
+#: includes/Notifications.php:269
 #, php-format
 msgid "Notificaciones (%d)"
 msgstr ""
 
-#: includes/Notifications.php:222
+#: includes/Notifications.php:271
 msgid "Marcar todas leídas"
 msgstr ""
 
-#: includes/Notifications.php:242
+#: includes/Notifications.php:291
 msgid "atrás"
 msgstr ""
 
-#: includes/Notifications.php:244
+#: includes/Notifications.php:293
 msgid "Descartar"
 msgstr ""
 
-#: includes/Notifications.php:251
+#: includes/Notifications.php:300
 msgid "Ver todas"
 msgstr ""
 
 #. translators: %s: member name
-#: includes/Notifications.php:411
+#: includes/Notifications.php:460
 #, php-format
 msgid "Nuevo socio pendiente: %s"
 msgstr ""
 
-#: includes/Notifications.php:415
+#: includes/Notifications.php:464
 msgid "Nuevo socio"
 msgstr ""
 
 #. translators: %s: order ID
-#: includes/Notifications.php:420
+#: includes/Notifications.php:469
 #, php-format
 msgid "Pago fallido: %s"
 msgstr ""
 
-#: includes/Notifications.php:424
+#: includes/Notifications.php:473
 #: includes/Webhook_Manager.php:53
 msgid "Pago fallido"
 msgstr ""
 
 #. translators: %s: order ID
-#: includes/Notifications.php:432
+#: includes/Notifications.php:481
 #, php-format
 msgid "❌ Tu pago (%s) no pudo procesarse. Revisa tu método de pago."
 msgstr ""
 
 #. translators: %s: member name
-#: includes/Notifications.php:441
+#: includes/Notifications.php:490
 #, php-format
 msgid "Horas pendientes de aprobar: %s"
 msgstr ""
 
-#: includes/Notifications.php:445
+#: includes/Notifications.php:494
 msgid "Horas voluntariado"
 msgstr ""
 
 #. translators: %s: person name
-#: includes/Notifications.php:450
+#: includes/Notifications.php:499
 #, php-format
 msgid "Inscripción pendiente de pago: %s"
 msgstr ""
 
-#: includes/Notifications.php:454
+#: includes/Notifications.php:503
 msgid "Pago pendiente"
 msgstr ""
 
-#: includes/Notifications.php:475
+#: includes/Notifications.php:524
 msgid "⚠️ Tienes una inscripción pendiente de pago. Revisa tu panel para completarla."
 msgstr ""
 
 #. translators: %s: user display name
-#: includes/Notifications.php:490
+#: includes/Notifications.php:539
 #, php-format
 msgid "Nueva solicitud de voluntariado: %s"
 msgstr ""
 
-#: includes/Notifications.php:494
+#: includes/Notifications.php:543
 msgid "Voluntariado"
 msgstr ""
 
 #. translators: %s: post title
-#: includes/Notifications.php:504
+#: includes/Notifications.php:553
 #, php-format
 msgid "Solicitud de baja: %s"
 msgstr ""
 
-#: includes/Notifications.php:508
+#: includes/Notifications.php:557
 msgid "Solicitud de baja"
 msgstr ""
 
-#: includes/Notifications.php:539
+#: includes/Notifications.php:588
 msgid "🎉 ¡Tu solicitud de voluntariado ha sido aprobada! Bienvenido/a al equipo."
 msgstr ""
 
@@ -1603,19 +1642,19 @@ msgid "Falta el origen del pago o su identificador."
 msgstr ""
 
 #. translators: %s: error message from the push notification service
-#: includes/Push_Notifier.php:96
+#: includes/Push_Notifier.php:166
 #, php-format
 msgid "Push notification error: %s"
 msgstr ""
 
 #. translators: %s: notification title
-#: includes/Push_Notifier.php:106
+#: includes/Push_Notifier.php:178
 #, php-format
 msgid "Push notification sent: %s"
 msgstr ""
 
 #. translators: %1$d: HTTP status code, %2$s: response body
-#: includes/Push_Notifier.php:114
+#: includes/Push_Notifier.php:187
 #, php-format
 msgid "Push notification HTTP %1$d: %2$s"
 msgstr ""
@@ -1651,13 +1690,13 @@ msgid "Excepción durante la generación del PDF: "
 msgstr ""
 
 #. translators: %s: directory path
-#: includes/Signature.php:314
+#: includes/Signature.php:318
 #, php-format
 msgid "No se pudo crear el archivo de protección .htaccess en %s."
 msgstr ""
 
 #. translators: %s: directory path
-#: includes/Signature.php:322
+#: includes/Signature.php:326
 #, php-format
 msgid "No se pudo crear el archivo de protección index.php en %s."
 msgstr ""
@@ -1789,12 +1828,12 @@ msgstr ""
 msgid "Marcado: se borran los ficheros del plugin pero se quedan sus opciones, tablas, inscripciones y ficheros subidos. Sin marcar: la desinstalación borra todo y no se puede deshacer."
 msgstr ""
 
-#: includes/Utils.php:160
+#: includes/Utils.php:169
 msgid "La pasarela de pago no está activa."
 msgstr ""
 
 #. translators: %d: number of critical problems.
-#: includes/Utils.php:1089
+#: includes/Utils.php:1160
 #, php-format
 msgid "%d problema crítico que impide el funcionamiento."
 msgid_plural "%d problemas críticos que impiden el funcionamiento."
@@ -1802,58 +1841,58 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of pending configuration warnings.
-#: includes/Utils.php:1096
+#: includes/Utils.php:1167
 #, php-format
 msgid "Y %d aviso de configuración pendiente."
 msgid_plural "Y %d avisos de configuración pendientes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Utils.php:1101
+#: includes/Utils.php:1172
 msgid "Estado: Errores detectados"
 msgstr ""
 
-#: includes/Utils.php:1105
+#: includes/Utils.php:1176
 msgid "Hay advertencias que podrían afectar el funcionamiento."
 msgstr ""
 
-#: includes/Utils.php:1106
+#: includes/Utils.php:1177
 msgid "Estado: Advertencias"
 msgstr ""
 
-#: includes/Utils.php:1110
+#: includes/Utils.php:1181
 msgid "Todos los componentes están configurados correctamente."
 msgstr ""
 
-#: includes/Utils.php:1111
+#: includes/Utils.php:1182
 msgid "Estado: Todo correcto"
 msgstr ""
 
-#: includes/Utils.php:1139
+#: includes/Utils.php:1210
 msgid "Reparar"
 msgstr ""
 
-#: includes/Utils.php:1330
-#: includes/Utils.php:1337
+#: includes/Utils.php:1401
+#: includes/Utils.php:1408
 msgid "Aportación"
 msgstr ""
 
-#: includes/Utils.php:1334
+#: includes/Utils.php:1405
 msgctxt "plural"
 msgid "Aportaciones"
 msgstr ""
 
-#: includes/Utils.php:1340
+#: includes/Utils.php:1411
 msgctxt "trasgu"
 msgid "Aportación Trasgu"
 msgstr ""
 
-#: includes/Utils.php:1343
+#: includes/Utils.php:1414
 msgctxt "socio"
 msgid "Aportación sugerida para socios"
 msgstr ""
 
-#: includes/Utils.php:1346
+#: includes/Utils.php:1417
 msgctxt "no-socio"
 msgid "Aportación sugerida para no socios"
 msgstr ""
@@ -1910,6 +1949,6 @@ msgstr ""
 msgid "Horas de voluntariado rechazadas"
 msgstr ""
 
-#: includes/Webhook_Manager.php:777
+#: includes/Webhook_Manager.php:850
 msgid "Test ping from "
 msgstr ""
