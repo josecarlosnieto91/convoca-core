@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Core
  * Plugin URI:        https://getconvoca.app
  * Description:       Common functions, validation, logging, and shared infrastructure.
- * Version: 2.5.48
+ * Version: 2.5.49
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -266,6 +266,12 @@ add_action(
 
 		// Initialize license manager.
 		convoca_core_init( License_Manager::class );
+
+		// Servir `/.well-known/convoca-license.txt` (license-api#48). Es un fichero de funciones, no
+		// una clase: el autoload PSR-4 no lo trae, hay que requerirlo aquí.
+		if ( convoca_core_require( 'Well_Known.php' ) ) {
+			\Convoca\Core\well_known_registrar();
+		}
 
 		// Initialize module registry (marketplace).
 		convoca_core_init( Module_Registry::class );

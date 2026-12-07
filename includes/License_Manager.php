@@ -248,6 +248,13 @@ class License_Manager {
 		// Cache locally.
 		set_transient( 'convoca_license_check_' . md5( $key ), $body, self::CACHE_TTL );
 
+		// License-api#48: el servidor manda un token y comprueba que el dominio lo publica. Se guarda
+		// aquí para que `/\.well-known/convoca-license.txt` lo sirva; sin esto el servidor no puede
+		// acreditar que el sitio es de quien dice ser.
+		if ( function_exists( __NAMESPACE__ . '\well_known_publicar' ) ) {
+			well_known_publicar( $body['data']['challenge'] ?? '' );
+		}
+
 		// Save to options.
 		update_option(
 			self::OPTION_KEY,

@@ -1,3 +1,27 @@
+## [2.5.49] — 2026-12-07
+
+### Añadido
+
+- **`/.well-known/convoca-license.txt` (license-api#48).** El servidor de licencias comprueba que un
+  dominio es de quien dice ser: manda un token al activar y lee el que el sitio publica. Sin esto,
+  `site_url` era lo que declarara el cliente y el límite de sitios contaba cadenas, no instalaciones.
+
+  WordPress no puede escribir en `.well-known/` —el directorio puede no existir y el usuario del
+  fichero no tiene por qué poder crearlo—, pero sí puede servirlo con una regla de reescritura, que es
+  lo que hace `includes/Well_Known.php`.
+
+  El token se sirve en claro y sin comprobar sesión: no es un secreto, lo que acredita es que quien
+  controla el sitio puede publicar en él. Sin token guardado la ruta devuelve **404**, no un 200 con el
+  cuerpo vacío: un fichero vacío se leería como «el sitio está bien» y el servidor no podría distinguir
+  «no lo publica» de «no lo ha configurado todavía». Solo se guarda lo que parece un token
+  (hexadecimal de 16 a 128); cualquier otra cosa se descarta.
+
+  Si el servidor deja de mandar el token, se borra el guardado: uno viejo ya no acredita nada.
+
+### Pruebas
+
+837 pruebas, 3.746 aserciones. 7 nuevas para el fichero de verificación.
+
 ## [2.5.48] — 2026-12-06
 
 ### Corregido
