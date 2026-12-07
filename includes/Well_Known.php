@@ -33,7 +33,22 @@ const CONVOCA_WELL_KNOWN_OPTION = 'convoca_license_challenge';
  * @return void
  */
 function well_known_registrar(): void {
-	add_rewrite_rule( '^' . preg_quote( CONVOCA_WELL_KNOWN_RUTA, '/' ) . '$', 'index.php?convoca_well_known=1', 'top' );
+	// La regla va en `init`: `add_rewrite_rule()` toca `$GLOBALS['wp_rewrite']`, que no existe cuando
+	// corre `plugins_loaded` —el CI lo cazó con «Call to a member function add_rule() on null»—.
+	// El filtro y el `template_redirect` sí pueden engancharse ya.
+	add_action(
+		'init',
+		static function (): void {
+			global $wp_rewrite;
+
+			if ( ! $wp_rewrite instanceof \WP_Rewrite ) {
+				return;
+			}
+
+			add_rewrite_rule( '^' . preg_quote( CONVOCA_WELL_KNOWN_RUTA, '/' ) . '$', 'index.php?convoca_well_known=1', 'top' );
+		},
+		1
+	);
 
 	add_filter(
 		'query_vars',
