@@ -1545,6 +1545,8 @@ if (!isset($GLOBALS['wpdb'])) {
         public $num_queries = 0;
         public $postmeta = 'wp_postmeta'; public $options = 'wp_options';
         public $insert_id = 42;
+        /** Filas tocadas por la última sentencia, como en $wpdb real: 1 en un INSERT, 2 en un UPDATE de ODKU. */
+        public $rows_affected = 2;
         /**
          * Escapa `%` y `_` para un LIKE, como WordPress (`esc_like`). Sin esto, buscar la página de un shortcode
          * revienta con «Call to undefined method» y —peor— el producto acaba llevando ramas «de test» para
