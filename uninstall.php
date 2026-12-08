@@ -115,10 +115,9 @@ $tables_convoca = array(
 	'convoca_webhook_retries',
 	'convoca_locks',
 	'convoca_intentos',
-	'convoca_member_sequence',
-	// Se quedaba atrás: guarda copias de plantillas PDF corruptas, es decir plantillas del sitio
-	// (core#132). `convoca_member_sequence` sí es de este plugin: la crea `Installer` y solo la usa
-	// él, así que se borra con las demás.
+	// Aquí estaban las copias de plantillas PDF corruptas: son plantillas del sitio (core#132).
+	// La secuencia de socios NO está en esta lista: la escribe `convoca-members` y es donde vive el
+	// número de socio; desinstalar core no puede llevársela (core#212).
 	'convoca_pdf_templates_corruptas_backups',
 );
 foreach ( $tables_convoca as $table ) {

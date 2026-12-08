@@ -149,7 +149,9 @@ class Installer {
         ) $charset_collate;";
 		dbDelta( $sql_locks );
 
-		// 4. Member sequence table (for atomic member number assignment)
+		// 4. Tabla de la secuencia de socios. Se crea aquí para que exista al instalar, pero **los datos no
+		// son de core**: el número de socio lo escribe y lo posee `convoca-members` (insert atómico por
+		// socio). Core no borra esta tabla al desinstalarse (core#212).
 		$table_seq = $wpdb->prefix . 'convoca_member_sequence';
 		$sql_seq   = "CREATE TABLE $table_seq (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,

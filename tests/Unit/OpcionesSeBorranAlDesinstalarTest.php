@@ -121,7 +121,8 @@ class OpcionesSeBorranAlDesinstalarTest extends TestCase {
 			'convoca_webhook_retries',
 			'convoca_locks',
 			'convoca_intentos',
-			'convoca_member_sequence',
+			// `convoca_member_sequence` NO está aquí a propósito: la escribe `convoca-members` y es donde
+			// vive el número de socio (core#212). Ver SecuenciaDeSociosTest.
 			// Se quedaba atrás: guarda copias de plantillas PDF del sitio (core#132).
 			'convoca_pdf_templates_corruptas_backups',
 		) as $tabla ) {
