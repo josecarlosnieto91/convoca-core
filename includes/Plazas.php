@@ -292,6 +292,12 @@ class Plazas {
 			return new \WP_Error( 'estado_no_valido', __( 'Esa plaza ya no se puede confirmar.', 'convoca-core' ) );
 		}
 
+		// Desde la cola se confirma solo si de verdad hay hueco: cambiar el estado a `confirmada` sin mirar
+		// el aforo sería exactamente el sobreaforo que esta clase existe para evitar.
+		if ( 'en_espera' === $fila['estado'] && self::libres( (string) $fila['objeto_tipo'], (int) $fila['objeto_id'] ) <= 0 ) {
+			return new \WP_Error( 'sin_plazas', __( 'No quedan plazas para confirmar esta reserva.', 'convoca-core' ) );
+		}
+
 		return self::cambiar_estado( $plaza, 'confirmada', null );
 	}
 

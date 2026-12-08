@@ -101,6 +101,27 @@ class PlazasTest extends TestCase {
 		$this->assertSame( array(), $GLOBALS['_wp_stores']['queries'], 'no se escribe dos veces' );
 	}
 
+	public function test_no_se_confirma_desde_la_cola_sin_hueco(): void {
+		$GLOBALS['_wp_stores']['get_row_mapa'] = array(
+			'WHERE id' => array(
+				'id'          => 9,
+				'objeto_tipo' => 'actividad',
+				'objeto_id'   => 7,
+				'estado'      => 'en_espera',
+			),
+		);
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => 1,
+			'COUNT(*)'     => 1,
+		);
+
+		$r = Plazas::confirmar( 9 );
+
+		$this->assertInstanceOf( \WP_Error::class, $r );
+		$this->assertSame( 'sin_plazas', $r->get_error_code() );
+		$this->assertSame( array(), $GLOBALS['_wp_stores']['queries'], 'no se escribe nada' );
+	}
+
 	public function test_no_se_confirma_una_plaza_liberada(): void {
 		$GLOBALS['_wp_stores']['get_row_mapa'] = array(
 			'WHERE id' => array( 'id' => 9, 'estado' => 'liberada' ),
