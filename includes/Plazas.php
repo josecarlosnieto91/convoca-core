@@ -155,7 +155,7 @@ class Plazas {
 	 * @param int    $objeto Id.
 	 * @return int
 	 */
-	public static function aforo( string $tipo, int $objeto ): int {
+	private static function aforo( string $tipo, int $objeto ): int {
 		global $wpdb;
 
 		$tabla = self::tabla( self::TABLA_OBJETOS );
@@ -173,7 +173,7 @@ class Plazas {
 	 * @param int    $objeto Id.
 	 * @return int
 	 */
-	public static function ocupadas( string $tipo, int $objeto ): int {
+	private static function ocupadas( string $tipo, int $objeto ): int {
 		global $wpdb;
 
 		$tabla   = self::tabla( self::TABLA );
