@@ -223,14 +223,10 @@ class Plazas {
 	public static function reservar( string $tipo, int $objeto, int $persona, array $args = array() ) {
 		global $wpdb;
 
-		$tabla = self::tabla( self::TABLA );
+		$viva = self::ya_tiene( $tipo, $objeto, $persona );
 
-		// Sin ficha no hay identidad que deduplicar: el único no aplica (persona_ref = 0 se repite).
-		if ( $persona > 0 ) {
-			$existente = self::estado_de( $tipo, $objeto, $persona );
-			if ( null !== $existente && in_array( $existente['estado'], array( 'reservada', 'confirmada', 'asistida', 'en_espera' ), true ) ) {
-				return (int) $existente['id'];
-			}
+		if ( $viva > 0 ) {
+			return $viva;
 		}
 
 		$llave = 'plazas_' . md5( $tipo . '|' . $objeto );
@@ -259,9 +255,7 @@ class Plazas {
 					: gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS );
 			}
 
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-			$ok = $wpdb->insert(
-				$tabla,
+			return self::guardar(
 				array(
 					'objeto_tipo' => $tipo,
 					'objeto_id'   => $objeto,
@@ -270,15 +264,8 @@ class Plazas {
 					'estado'      => $estado,
 					'caduca_en'   => $caduca,
 					'creada_en'   => $ahora,
-				),
-				array( '%s', '%d', '%d', '%d', '%s', '%s', '%s' )
+				)
 			);
-
-			if ( ! $ok ) {
-				return new \WP_Error( 'no_guardada', __( 'No se pudo guardar la plaza.', 'convoca-core' ) );
-			}
-
-			return (int) $wpdb->insert_id;
 		} finally {
 			Utils::release_lock( $llave, (string) $dueno );
 		}
@@ -421,6 +408,29 @@ class Plazas {
 	}
 
 	/**
+	 * Guarda la fila de una plaza.
+	 *
+	 * @param array<string, mixed> $fila Columnas ya normalizadas.
+	 * @return int|\WP_Error
+	 */
+	private static function guardar( array $fila ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$ok = $wpdb->insert(
+			self::tabla( self::TABLA ),
+			$fila,
+			array( '%s', '%d', '%d', '%d', '%s', '%s', '%s' )
+		);
+
+		if ( ! $ok ) {
+			return new \WP_Error( 'no_guardada', __( 'No se pudo guardar la plaza.', 'convoca-core' ) );
+		}
+
+		return (int) $wpdb->insert_id;
+	}
+
+	/**
 	 * Una plaza por id.
 	 *
 	 * @param int $plaza Id.
@@ -435,6 +445,32 @@ class Plazas {
 		$fila = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $tabla WHERE id = %d", $plaza ), ARRAY_A );
 
 		return is_array( $fila ) ? $fila : null;
+	}
+
+	/**
+	 * Id de la plaza viva de una persona, o 0 si no tiene.
+	 *
+	 * Sin ficha no hay identidad que deduplicar: `persona_ref = 0` se repite y el único no aplica.
+	 *
+	 * @param string $tipo    Tipo.
+	 * @param int    $objeto  Id.
+	 * @param int    $persona Ficha (0 si no tiene).
+	 * @return int
+	 */
+	private static function ya_tiene( string $tipo, int $objeto, int $persona ): int {
+		if ( $persona <= 0 ) {
+			return 0;
+		}
+
+		$existente = self::estado_de( $tipo, $objeto, $persona );
+
+		if ( null === $existente ) {
+			return 0;
+		}
+
+		$vivas = array( 'reservada', 'confirmada', 'asistida', 'en_espera' );
+
+		return in_array( $existente['estado'], $vivas, true ) ? (int) $existente['id'] : 0;
 	}
 
 	/**
