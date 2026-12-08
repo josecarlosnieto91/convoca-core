@@ -38,19 +38,6 @@ class Plazas {
 	const OCUPAN = array( 'reservada', 'confirmada', 'asistida' );
 
 	/**
-	 * Programa el barrido de caducadas una sola vez.
-	 *
-	 * @return void
-	 */
-	public static function init(): void {
-		add_action( self::CRON_CADUCADAS, array( __CLASS__, 'caducar_vencidas' ) );
-
-		if ( ! wp_next_scheduled( self::CRON_CADUCADAS ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::CRON_CADUCADAS );
-		}
-	}
-
-	/**
 	 * Nombre completo de una tabla.
 	 *
 	 * @param string $tabla TABLA o TABLA_OBJETOS.
@@ -155,7 +142,7 @@ class Plazas {
 	 * @param int    $objeto Id.
 	 * @return int
 	 */
-	private static function aforo( string $tipo, int $objeto ): int {
+	public static function aforo( string $tipo, int $objeto ): int {
 		global $wpdb;
 
 		$tabla = self::tabla( self::TABLA_OBJETOS );
