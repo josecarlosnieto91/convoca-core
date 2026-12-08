@@ -81,6 +81,7 @@ class Plazas {
 				objeto_tipo VARCHAR(32) NOT NULL,
 				objeto_id BIGINT(20) UNSIGNED NOT NULL,
 				persona_ref BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+				prioridad TINYINT(3) NOT NULL DEFAULT 0,
 				estado VARCHAR(16) NOT NULL DEFAULT 'reservada',
 				caduca_en DATETIME NULL DEFAULT NULL,
 				creada_en DATETIME NOT NULL,
@@ -215,7 +216,8 @@ class Plazas {
 	 * @param string $tipo     Tipo de objeto.
 	 * @param int    $objeto   Id del objeto.
 	 * @param int    $persona  Ficha de la persona (0 si no tiene).
-	 * @param array<string, mixed> $args `espera` (bool), `caduca_en` (timestamp), `origen` (texto libre).
+	 * @param array<string, mixed> $args `espera` (bool), `caduca_en` (timestamp), `prioridad` (int),
+	 *                                   `origen` (texto libre).
 	 * @return int|\WP_Error Id de la plaza.
 	 */
 	public static function reservar( string $tipo, int $objeto, int $persona, array $args = array() ) {
@@ -264,11 +266,12 @@ class Plazas {
 					'objeto_tipo' => $tipo,
 					'objeto_id'   => $objeto,
 					'persona_ref' => $persona,
+					'prioridad'   => (int) ( $args['prioridad'] ?? 0 ),
 					'estado'      => $estado,
 					'caduca_en'   => $caduca,
 					'creada_en'   => $ahora,
 				),
-				array( '%s', '%d', '%d', '%s', '%s', '%s' )
+				array( '%s', '%d', '%d', '%d', '%s', '%s', '%s' )
 			);
 
 			if ( ! $ok ) {
@@ -357,7 +360,7 @@ class Plazas {
 				$wpdb->prepare(
 					"SELECT id FROM $tabla
 					 WHERE objeto_tipo = %s AND objeto_id = %d AND estado = 'en_espera'
-					 ORDER BY creada_en ASC, id ASC LIMIT %d",
+					 ORDER BY prioridad DESC, creada_en ASC, id ASC LIMIT %d",
 					$tipo,
 					$objeto,
 					$libres

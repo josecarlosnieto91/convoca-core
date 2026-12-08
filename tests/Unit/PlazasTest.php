@@ -112,6 +112,18 @@ class PlazasTest extends TestCase {
 		$this->assertSame( 'estado_no_valido', $r->get_error_code() );
 	}
 
+	public function test_la_espera_guarda_la_prioridad(): void {
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => 1,
+			'COUNT(*)'     => 1,
+		);
+
+		Plazas::reservar( 'actividad', 7, 55, array( 'espera' => true, 'prioridad' => 1 ) );
+
+		$fila = end( $GLOBALS['_wp_stores']['db_inserts'] );
+		$this->assertSame( 1, $fila['data']['prioridad'], 'un socio espera por delante (enroll: es_socio DESC)' );
+	}
+
 	public function test_sin_reservas_vencidas_el_barrido_no_hace_nada(): void {
 		$this->assertSame( 0, Plazas::caducar_vencidas(), 'sin vencidas no toca la base' );
 	}
