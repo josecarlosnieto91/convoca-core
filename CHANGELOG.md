@@ -1,3 +1,20 @@
+## [2.5.51] — 2026-12-08
+
+### Añadido
+
+- **Primitiva única de plazas (`Convoca\Core\Plazas`, core#140).** La mecánica de aforo se escribe una vez
+  para todo el ecosistema: `reservar`, `confirmar`, `liberar`, `promover`, `libres` y `estado`, con dos
+  tablas propias (`convoca_plazas` y `convoca_plazas_objetos`) y un barrido horario de reservas vencidas.
+  `enroll` y `courses` conservan su entidad y su pantalla; solo comparten la cuenta. Decisión de JC: opción A.
+- **Migración de esquema 1.3.0** que crea esas tablas en los sitios ya instalados (no solo al activar).
+
+### Corregido
+
+- **Confirmar desde la lista de espera ya no sobrevende.** `confirmar()` aceptaba una plaza `en_espera` y la
+  daba por confirmada sin mirar el aforo; ahora exige hueco y devuelve `sin_plazas` si no lo hay.
+- **La secuencia de socios deja de borrarse con Core.** `uninstall.php` la metía entre sus tablas, pero quien
+  la escribe es `convoca-members` y ahí vive el número de socio (core#212).
+
 ## [2.5.50] — 2026-12-07
 
 ### Traducciones

@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-07T12:31:15+00:00\n"
-"Project-Id-Version: Convoca Core 2.5.50\n"
+"POT-Creation-Date: 2026-12-08T08:17:08+00:00\n"
+"Project-Id-Version: Convoca Core 2.5.51\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
 "X-Domain: convoca-core\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -1639,6 +1639,45 @@ msgstr ""
 
 #: includes/Payments.php:79
 msgid "Falta el origen del pago o su identificador."
+msgstr ""
+
+#. translators: 1: aforo pedido, 2: plazas ocupadas
+#: includes/Plazas.php:114
+#, php-format
+msgid "No se puede dejar el aforo en %1$d: hay %2$d plazas ocupadas."
+msgstr ""
+
+#: includes/Plazas.php:223
+msgid "Se está reservando otra plaza en este momento. Inténtalo en unos segundos."
+msgstr ""
+
+#: includes/Plazas.php:231
+msgid "No quedan plazas."
+msgstr ""
+
+#: includes/Plazas.php:271
+#: includes/Plazas.php:301
+msgid "Esa plaza no existe."
+msgstr ""
+
+#: includes/Plazas.php:279
+msgid "Esa plaza ya no se puede confirmar."
+msgstr ""
+
+#: includes/Plazas.php:285
+msgid "No quedan plazas para confirmar esta reserva."
+msgstr ""
+
+#: includes/Plazas.php:420
+msgid "No se pudo guardar la plaza."
+msgstr ""
+
+#: includes/Plazas.php:508
+msgid "Estado de plaza desconocido."
+msgstr ""
+
+#: includes/Plazas.php:524
+msgid "No se pudo actualizar la plaza."
 msgstr ""
 
 #. translators: %s: error message from the push notification service

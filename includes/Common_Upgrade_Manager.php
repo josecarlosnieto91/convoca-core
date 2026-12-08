@@ -64,6 +64,7 @@ class Common_Upgrade_Manager extends Upgrade_Manager {
 			// `CONVOCA_COMMON_DB_VERSION` es 1.1.0: `run_upgrades` exige `$version <= $to`, así que
 			// `2.3.28 <= 1.1.0` nunca se cumplía y la limpieza no se ejecutaba jamás (core#121).
 			'1.2.0' => array( $this, 'upgrade_to_1_2_0' ),
+			'1.3.0' => array( $this, 'upgrade_to_1_3_0' ),
 		);
 	}
 
@@ -185,5 +186,18 @@ class Common_Upgrade_Manager extends Upgrade_Manager {
 		if ( ! $column_exists ) {
 			$wpdb->query( "ALTER TABLE $table ADD COLUMN $column TINYINT(1) DEFAULT 0" );
 		}
+	}
+
+	/**
+	 * Paso 1.3.0: crear las tablas de la primitiva de plazas (core#140).
+	 *
+	 * Va por migración de esquema y no solo por activación: los sitios ya instalados no vuelven a pasar por
+	 * `Installer::instalar()` al actualizar el plugin, y sin las tablas `Plazas::reservar()` no tiene dónde
+	 * escribir.
+	 *
+	 * @return void
+	 */
+	protected function upgrade_to_1_3_0(): void {
+		Plazas::instalar();
 	}
 }
