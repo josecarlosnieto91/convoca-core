@@ -1,0 +1,497 @@
+<?php
+/**
+ * Plazas: la mecánica de aforo, una sola vez para todo el ecosistema.
+ *
+ * Por qué existe (core#140, auditoría 2026-12): `enroll` contaba plazas con un metadato y un UPDATE atómico,
+ * `courses` guardaba `plazas` en la convocatoria y `shifts` no tenía aforo. Cada plugin resolvía la carrera
+ * del sobreaforo a su manera —o no la resolvía—, así que el mismo defecto había que arreglarlo dos veces.
+ *
+ * Aquí vive la cuenta y el estado de cada plaza. La entidad (actividad, convocatoria, turno) y su pantalla
+ * siguen siendo del plugin: esto no toca CPT, ni metas, ni plantillas.
+ *
+ * Estados: `en_espera` → `reservada` → `confirmada` → (`asistida` | `liberada`), y `caducada` cuando vence
+ * una reserva sin confirmar. Una plaza `confirmada` no caduca nunca.
+ *
+ * @package Convoca\Core
+ */
+
+namespace Convoca\Core;
+
+/**
+ * Mecánica única de plazas.
+ */
+class Plazas {
+
+	/** Tabla de plazas. */
+	const TABLA = 'convoca_plazas';
+
+	/** Tabla del aforo de cada objeto. */
+	const TABLA_OBJETOS = 'convoca_plazas_objetos';
+
+	/** Gancho del barrido de reservas vencidas. */
+	const CRON_CADUCADAS = 'convoca_plazas_caducadas';
+
+	/** Estados válidos. */
+	const ESTADOS = array( 'en_espera', 'reservada', 'confirmada', 'asistida', 'liberada', 'caducada' );
+
+	/** Estados que ocupan plaza. */
+	const OCUPAN = array( 'reservada', 'confirmada', 'asistida' );
+
+	/**
+	 * Programa el barrido de caducadas una sola vez.
+	 *
+	 * @return void
+	 */
+	public static function init(): void {
+		add_action( self::CRON_CADUCADAS, array( __CLASS__, 'caducar_vencidas' ) );
+
+		if ( ! wp_next_scheduled( self::CRON_CADUCADAS ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::CRON_CADUCADAS );
+		}
+	}
+
+	/**
+	 * Nombre completo de una tabla.
+	 *
+	 * @param string $tabla TABLA o TABLA_OBJETOS.
+	 * @return string
+	 */
+	private static function tabla( string $tabla ): string {
+		global $wpdb;
+
+		return $wpdb->prefix . $tabla;
+	}
+
+	/**
+	 * Crea o actualiza las dos tablas. Idempotente.
+	 *
+	 * @return void
+	 */
+	public static function instalar(): void {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		$charset = $wpdb->get_charset_collate();
+		$plazas  = self::tabla( self::TABLA );
+		$objetos = self::tabla( self::TABLA_OBJETOS );
+
+		dbDelta(
+			"CREATE TABLE $plazas (
+				id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+				objeto_tipo VARCHAR(32) NOT NULL,
+				objeto_id BIGINT(20) UNSIGNED NOT NULL,
+				persona_ref BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+				estado VARCHAR(16) NOT NULL DEFAULT 'reservada',
+				caduca_en DATETIME NULL DEFAULT NULL,
+				creada_en DATETIME NOT NULL,
+				PRIMARY KEY  (id),
+				UNIQUE KEY sin_duplicados (objeto_tipo,objeto_id,persona_ref),
+				KEY por_objeto (objeto_tipo,objeto_id,estado),
+				KEY por_vencer (estado,caduca_en)
+			) $charset;"
+		);
+
+		dbDelta(
+			"CREATE TABLE $objetos (
+				objeto_tipo VARCHAR(32) NOT NULL,
+				objeto_id BIGINT(20) UNSIGNED NOT NULL,
+				aforo INT(10) UNSIGNED NOT NULL DEFAULT 0,
+				PRIMARY KEY  (objeto_tipo,objeto_id)
+			) $charset;"
+		);
+	}
+
+	/**
+	 * Fija el aforo de un objeto. Idempotente.
+	 *
+	 * No deja bajarlo por debajo de las plazas ya ocupadas: eso dejaría el objeto sobrevendido y sin forma
+	 * de saber a quién se echa.
+	 *
+	 * @param string $tipo   Tipo de objeto (`actividad`, `convocatoria`…).
+	 * @param int    $objeto Id del objeto.
+	 * @param int    $aforo  Plazas totales.
+	 * @return true|\WP_Error
+	 */
+	public static function fijar_aforo( string $tipo, int $objeto, int $aforo ) {
+		global $wpdb;
+
+		$aforo    = max( 0, $aforo );
+		$ocupadas = self::ocupadas( $tipo, $objeto );
+
+		if ( $aforo > 0 && $aforo < $ocupadas ) {
+			return new \WP_Error(
+				'aforo_por_debajo',
+				sprintf(
+					/* translators: 1: aforo pedido, 2: plazas ocupadas */
+					__( 'No se puede dejar el aforo en %1$d: hay %2$d plazas ocupadas.', 'convoca-core' ),
+					$aforo,
+					$ocupadas
+				),
+				array( 'ocupadas' => $ocupadas )
+			);
+		}
+
+		$tabla = self::tabla( self::TABLA_OBJETOS );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO $tabla (objeto_tipo, objeto_id, aforo) VALUES (%s, %d, %d)
+				 ON DUPLICATE KEY UPDATE aforo = VALUES(aforo)",
+				$tipo,
+				$objeto,
+				$aforo
+			)
+		);
+
+		return true;
+	}
+
+	/**
+	 * Aforo fijado de un objeto (0 si no se ha fijado).
+	 *
+	 * @param string $tipo   Tipo.
+	 * @param int    $objeto Id.
+	 * @return int
+	 */
+	public static function aforo( string $tipo, int $objeto ): int {
+		global $wpdb;
+
+		$tabla = self::tabla( self::TABLA_OBJETOS );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (int) $wpdb->get_var(
+			$wpdb->prepare( "SELECT aforo FROM $tabla WHERE objeto_tipo = %s AND objeto_id = %d", $tipo, $objeto )
+		);
+	}
+
+	/**
+	 * Plazas ocupadas (reservadas, confirmadas o asistidas).
+	 *
+	 * @param string $tipo   Tipo.
+	 * @param int    $objeto Id.
+	 * @return int
+	 */
+	public static function ocupadas( string $tipo, int $objeto ): int {
+		global $wpdb;
+
+		$tabla   = self::tabla( self::TABLA );
+		$marcas  = implode( ',', array_fill( 0, count( self::OCUPAN ), '%s' ) );
+		$valores = array_merge( array( $tipo, $objeto ), self::OCUPAN );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM $tabla
+				 WHERE objeto_tipo = %s AND objeto_id = %d AND estado IN ($marcas)",
+				...$valores
+			)
+		);
+	}
+
+	/**
+	 * Plazas libres. Puede ser negativo si alguien bajó el aforo a mano en la base: se recorta a 0.
+	 *
+	 * @param string $tipo   Tipo.
+	 * @param int    $objeto Id.
+	 * @return int
+	 */
+	public static function libres( string $tipo, int $objeto ): int {
+		$aforo = self::aforo( $tipo, $objeto );
+
+		if ( $aforo <= 0 ) {
+			return 0;
+		}
+
+		return max( 0, $aforo - self::ocupadas( $tipo, $objeto ) );
+	}
+
+	/**
+	 * Reserva una plaza.
+	 *
+	 * Con el aforo completo devuelve `sin_plazas`, salvo que se pida `args['espera'] = true`: entonces deja
+	 * la plaza en `en_espera` para que `promover()` la recoja en orden de llegada.
+	 *
+	 * @param string $tipo     Tipo de objeto.
+	 * @param int    $objeto   Id del objeto.
+	 * @param int    $persona  Ficha de la persona (0 si no tiene).
+	 * @param array<string, mixed> $args `espera` (bool), `caduca_en` (timestamp), `origen` (texto libre).
+	 * @return int|\WP_Error Id de la plaza.
+	 */
+	public static function reservar( string $tipo, int $objeto, int $persona, array $args = array() ) {
+		global $wpdb;
+
+		$tabla = self::tabla( self::TABLA );
+
+		// Sin ficha no hay identidad que deduplicar: el único no aplica (persona_ref = 0 se repite).
+		if ( $persona > 0 ) {
+			$existente = self::estado_de( $tipo, $objeto, $persona );
+			if ( null !== $existente && in_array( $existente['estado'], array( 'reservada', 'confirmada', 'asistida', 'en_espera' ), true ) ) {
+				return (int) $existente['id'];
+			}
+		}
+
+		$llave = 'plazas_' . md5( $tipo . '|' . $objeto );
+		$dueno = Utils::acquire_lock( $llave, 10 );
+
+		if ( false === $dueno ) {
+			return new \WP_Error( 'ocupado', __( 'Se está reservando otra plaza en este momento. Inténtalo en unos segundos.', 'convoca-core' ) );
+		}
+
+		try {
+			$estado = 'reservada';
+
+			if ( self::libres( $tipo, $objeto ) <= 0 ) {
+				if ( empty( $args['espera'] ) ) {
+					return new \WP_Error( 'sin_plazas', __( 'No quedan plazas.', 'convoca-core' ) );
+				}
+				$estado = 'en_espera';
+			}
+
+			$ahora  = current_time( 'mysql', true );
+			$caduca = null;
+
+			if ( 'reservada' === $estado ) {
+				$caduca = isset( $args['caduca_en'] )
+					? gmdate( 'Y-m-d H:i:s', (int) $args['caduca_en'] )
+					: gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS );
+			}
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			$ok = $wpdb->insert(
+				$tabla,
+				array(
+					'objeto_tipo' => $tipo,
+					'objeto_id'   => $objeto,
+					'persona_ref' => $persona,
+					'estado'      => $estado,
+					'caduca_en'   => $caduca,
+					'creada_en'   => $ahora,
+				),
+				array( '%s', '%d', '%d', '%s', '%s', '%s' )
+			);
+
+			if ( ! $ok ) {
+				return new \WP_Error( 'no_guardada', __( 'No se pudo guardar la plaza.', 'convoca-core' ) );
+			}
+
+			return (int) $wpdb->insert_id;
+		} finally {
+			Utils::release_lock( $llave, (string) $dueno );
+		}
+	}
+
+	/**
+	 * Pasa una plaza a `confirmada`. Idempotente.
+	 *
+	 * @param int $plaza Id de la plaza.
+	 * @return true|\WP_Error
+	 */
+	public static function confirmar( int $plaza ) {
+		$fila = self::estado( $plaza );
+
+		if ( null === $fila ) {
+			return new \WP_Error( 'no_existe', __( 'Esa plaza no existe.', 'convoca-core' ) );
+		}
+
+		if ( 'confirmada' === $fila['estado'] ) {
+			return true;
+		}
+
+		if ( ! in_array( $fila['estado'], array( 'reservada', 'en_espera' ), true ) ) {
+			return new \WP_Error( 'estado_no_valido', __( 'Esa plaza ya no se puede confirmar.', 'convoca-core' ) );
+		}
+
+		return self::cambiar_estado( $plaza, 'confirmada', null );
+	}
+
+	/**
+	 * Libera una plaza y, si hay espera, promueve a la siguiente persona.
+	 *
+	 * @param int $plaza Id de la plaza.
+	 * @return true|\WP_Error
+	 */
+	public static function liberar( int $plaza ) {
+		$fila = self::estado( $plaza );
+
+		if ( null === $fila ) {
+			return new \WP_Error( 'no_existe', __( 'Esa plaza no existe.', 'convoca-core' ) );
+		}
+
+		$ok = self::cambiar_estado( $plaza, 'liberada', null );
+
+		if ( true === $ok ) {
+			self::promover( (string) $fila['objeto_tipo'], (int) $fila['objeto_id'] );
+		}
+
+		return $ok;
+	}
+
+	/**
+	 * Promueve de la lista de espera tantas plazas como huecos haya.
+	 *
+	 * @param string $tipo   Tipo.
+	 * @param int    $objeto Id.
+	 * @return int Plazas promovidas.
+	 */
+	public static function promover( string $tipo, int $objeto ): int {
+		global $wpdb;
+
+		$libres = self::libres( $tipo, $objeto );
+
+		if ( $libres <= 0 ) {
+			return 0;
+		}
+
+		$tabla = self::tabla( self::TABLA );
+		$llave = 'plazas_' . md5( $tipo . '|' . $objeto );
+		$dueno = Utils::acquire_lock( $llave, 10 );
+
+		if ( false === $dueno ) {
+			return 0;
+		}
+
+		try {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$ids = $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT id FROM $tabla
+					 WHERE objeto_tipo = %s AND objeto_id = %d AND estado = 'en_espera'
+					 ORDER BY creada_en ASC, id ASC LIMIT %d",
+					$tipo,
+					$objeto,
+					$libres
+				)
+			);
+
+			$promovidas = 0;
+
+			foreach ( (array) $ids as $id ) {
+				if ( true === self::cambiar_estado( (int) $id, 'reservada', gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ) ) ) {
+					++$promovidas;
+				}
+			}
+
+			return $promovidas;
+		} finally {
+			Utils::release_lock( $llave, (string) $dueno );
+		}
+	}
+
+	/**
+	 * Barrido: caduca las reservas vencidas y promueve su lista de espera.
+	 *
+	 * @return int Plazas caducadas.
+	 */
+	public static function caducar_vencidas(): int {
+		global $wpdb;
+
+		$tabla = self::tabla( self::TABLA );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$objetos = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT DISTINCT objeto_tipo, objeto_id FROM $tabla
+				 WHERE estado = 'reservada' AND caduca_en IS NOT NULL AND caduca_en < %s",
+				current_time( 'mysql', true )
+			)
+		);
+
+		if ( empty( $objetos ) ) {
+			return 0;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$caducadas = (int) $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE $tabla SET estado = 'caducada', caduca_en = NULL
+				 WHERE estado = 'reservada' AND caduca_en IS NOT NULL AND caduca_en < %s",
+				current_time( 'mysql', true )
+			)
+		);
+
+		foreach ( (array) $objetos as $objeto ) {
+			self::promover( (string) $objeto->objeto_tipo, (int) $objeto->objeto_id );
+		}
+
+		return $caducadas;
+	}
+
+	/**
+	 * Una plaza por id.
+	 *
+	 * @param int $plaza Id.
+	 * @return array<string, mixed>|null
+	 */
+	public static function estado( int $plaza ): ?array {
+		global $wpdb;
+
+		$tabla = self::tabla( self::TABLA );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$fila = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $tabla WHERE id = %d", $plaza ), ARRAY_A );
+
+		return is_array( $fila ) ? $fila : null;
+	}
+
+	/**
+	 * La plaza viva de una persona en un objeto, si la tiene.
+	 *
+	 * @param string $tipo    Tipo.
+	 * @param int    $objeto  Id.
+	 * @param int    $persona Ficha.
+	 * @return array<string, mixed>|null
+	 */
+	private static function estado_de( string $tipo, int $objeto, int $persona ): ?array {
+		global $wpdb;
+
+		$tabla = self::tabla( self::TABLA );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$fila = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT * FROM $tabla WHERE objeto_tipo = %s AND objeto_id = %d AND persona_ref = %d ORDER BY id DESC LIMIT 1",
+				$tipo,
+				$objeto,
+				$persona
+			),
+			ARRAY_A
+		);
+
+		return is_array( $fila ) ? $fila : null;
+	}
+
+	/**
+	 * Cambia el estado de una plaza.
+	 *
+	 * @param int         $plaza  Id.
+	 * @param string      $estado Nuevo estado.
+	 * @param string|null $caduca Caducidad nueva (null la borra).
+	 * @return true|\WP_Error
+	 */
+	private static function cambiar_estado( int $plaza, string $estado, ?string $caduca ) {
+		global $wpdb;
+
+		if ( ! in_array( $estado, self::ESTADOS, true ) ) {
+			return new \WP_Error( 'estado_invalido', __( 'Estado de plaza desconocido.', 'convoca-core' ) );
+		}
+
+		$tabla = self::tabla( self::TABLA );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$ok = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE $tabla SET estado = %s, caduca_en = %s WHERE id = %d",
+				$estado,
+				$caduca,
+				$plaza
+			)
+		);
+
+		if ( false === $ok ) {
+			return new \WP_Error( 'no_actualizada', __( 'No se pudo actualizar la plaza.', 'convoca-core' ) );
+		}
+
+		return true;
+	}
+}

@@ -161,6 +161,13 @@ class Installer {
         ) $charset_collate;";
 		dbDelta( $sql_seq );
 
+		// 5. Plazas: la mecánica de aforo compartida (core#140). Tablas y cron de caducidad.
+		Plazas::instalar();
+
+		if ( ! wp_next_scheduled( Plazas::CRON_CADUCADAS ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', Plazas::CRON_CADUCADAS );
+		}
+
 		// Schedule daily log cleanup.
 		if ( ! wp_next_scheduled( 'convoca_log_cleanup' ) ) {
 			wp_schedule_event( time(), 'daily', 'convoca_log_cleanup' );

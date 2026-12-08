@@ -186,6 +186,15 @@ add_action( 'convoca_log_purge', array( '\Convoca\Core\Installer', 'run_purge' )
 // Cron: purga de los contadores del limitador de intentos (core#111).
 add_action( 'convoca_rate_limit_purge', array( '\Convoca\Core\Rate_Limit_Red', 'purgar' ) );
 
+// Plazas: mecánica única de aforo para todo el ecosistema (core#140).
+add_action(
+	'plugins_loaded',
+	function (): void {
+		convoca_core_init( Plazas::class );
+	},
+	22
+);
+
 // Cron: continue access code generation if interrupted during activation.
 add_action(
 	'convoca_continue_access_codes',
