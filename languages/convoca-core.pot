@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-08T08:17:08+00:00\n"
-"Project-Id-Version: Convoca Core 2.5.51\n"
+"POT-Creation-Date: 2026-12-09T07:57:50+00:00\n"
+"Project-Id-Version: Convoca Core 2.5.52\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
 "X-Domain: convoca-core\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -1655,28 +1655,29 @@ msgstr ""
 msgid "No quedan plazas."
 msgstr ""
 
-#: includes/Plazas.php:271
-#: includes/Plazas.php:301
-msgid "Esa plaza no existe."
-msgstr ""
-
-#: includes/Plazas.php:279
-msgid "Esa plaza ya no se puede confirmar."
-msgstr ""
-
-#: includes/Plazas.php:285
-msgid "No quedan plazas para confirmar esta reserva."
-msgstr ""
-
-#: includes/Plazas.php:420
+#: includes/Plazas.php:266
+#: includes/Plazas.php:454
 msgid "No se pudo guardar la plaza."
 msgstr ""
 
-#: includes/Plazas.php:508
+#: includes/Plazas.php:298
+#: includes/Plazas.php:328
+msgid "Esa plaza no existe."
+msgstr ""
+
+#: includes/Plazas.php:306
+msgid "Esa plaza ya no se puede confirmar."
+msgstr ""
+
+#: includes/Plazas.php:312
+msgid "No quedan plazas para confirmar esta reserva."
+msgstr ""
+
+#: includes/Plazas.php:542
 msgid "Estado de plaza desconocido."
 msgstr ""
 
-#: includes/Plazas.php:524
+#: includes/Plazas.php:558
 msgid "No se pudo actualizar la plaza."
 msgstr ""
 

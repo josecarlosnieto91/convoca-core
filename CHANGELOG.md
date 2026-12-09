@@ -1,3 +1,16 @@
+## [2.5.52] — 2026-12-09
+
+### Corregido
+
+- **Las inscripciones anónimas ya no se colapsan en una plaza.** `persona_ref` se guardaba como `0` cuando
+  no hay socio, y la clave única (objeto, persona) solo permitía **una** fila con `0`: la segunda inscripción
+  sin socio fallaba con «no se pudo guardar la plaza». Medido de punta a punta en la demo: 7 inscripciones
+  reales producían 1 sola plaza. Ahora la columna admite `NULL` y cada anónimo tiene la suya; migración de
+  esquema **1.4.0**.
+- **Volver a inscribirse tras cancelar ya no revienta.** Al liberar, la fila se queda en la tabla y la clave
+  única impedía insertar otra para la misma persona. `reservar()` reactiva la fila anterior en vez de
+  intentar crearla.
+
 ## [2.5.51] — 2026-12-08
 
 ### Añadido

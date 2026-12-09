@@ -67,7 +67,7 @@ class Plazas {
 				id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 				objeto_tipo VARCHAR(32) NOT NULL,
 				objeto_id BIGINT(20) UNSIGNED NOT NULL,
-				persona_ref BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+				persona_ref BIGINT(20) UNSIGNED NULL DEFAULT NULL,
 				prioridad TINYINT(3) NOT NULL DEFAULT 0,
 				estado VARCHAR(16) NOT NULL DEFAULT 'reservada',
 				caduca_en DATETIME NULL DEFAULT NULL,
@@ -242,6 +242,33 @@ class Plazas {
 					: gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS );
 			}
 
+			// La clave única (objeto, persona) no deja una segunda fila para la misma persona: si la
+			// anterior quedó liberada o caducada, se reactiva. Antes se intentaba insertar y el alta
+			// fallaba con «no se pudo guardar la plaza» al volver a inscribirse tras cancelar.
+			$previa = $persona > 0 ? self::estado_de( $tipo, $objeto, $persona ) : null;
+
+			if ( is_array( $previa ) ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$ok = $wpdb->update(
+					self::tabla( self::TABLA ),
+					array(
+						'prioridad' => (int) ( $args['prioridad'] ?? 0 ),
+						'estado'    => $estado,
+						'caduca_en' => $caduca,
+						'creada_en' => $ahora,
+					),
+					array( 'id' => (int) $previa['id'] ),
+					array( '%d', '%s', '%s', '%s' ),
+					array( '%d' )
+				);
+
+				if ( false === $ok ) {
+					return new \WP_Error( 'no_guardada', __( 'No se pudo guardar la plaza.', 'convoca-core' ) );
+				}
+
+				return (int) $previa['id'];
+			}
+
 			return self::guardar(
 				array(
 					'objeto_tipo' => $tipo,
@@ -408,6 +435,13 @@ class Plazas {
 	 */
 	private static function guardar( array $fila ) {
 		global $wpdb;
+
+		// Sin persona no hay a quién deduplicar: la fila va con NULL para que la clave única
+		// (objeto, persona) no impida la segunda inscripción anónima de la misma actividad. Con 0 se
+		// colapsaban todas en una (medido en la demo: 7 inscripciones, 1 plaza).
+		if ( (int) ( $fila['persona_ref'] ?? 0 ) <= 0 ) {
+			$fila['persona_ref'] = null;
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$ok = $wpdb->insert(

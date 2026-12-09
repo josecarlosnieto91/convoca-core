@@ -86,6 +86,46 @@ class PlazasTest extends TestCase {
 		$this->assertSame( array(), $GLOBALS['_wp_stores']['db_inserts'], 'no se crea una segunda' );
 	}
 
+	public function test_dos_inscripciones_anonimas_son_dos_plazas(): void {
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => 5,
+			'COUNT(*)'     => 0,
+		);
+
+		$GLOBALS['_wp_insert_id'] = 41;
+		$una                      = Plazas::reservar( 'actividad', 7, 0 );
+		$GLOBALS['_wp_insert_id'] = 42;
+		$otra                     = Plazas::reservar( 'actividad', 7, 0 );
+
+		$this->assertSame( 41, $una );
+		$this->assertSame( 42, $otra, 'la segunda persona anónima también tiene plaza' );
+		$this->assertCount( 2, $GLOBALS['_wp_stores']['db_inserts'], 'dos filas, no una' );
+		$this->assertNull( $GLOBALS['_wp_stores']['db_inserts'][0]['data']['persona_ref'], 'sin persona no se guarda 0' );
+		$this->assertNull( $GLOBALS['_wp_stores']['db_inserts'][1]['data']['persona_ref'] );
+	}
+
+	public function test_reservar_tras_liberar_reactiva_la_misma_plaza(): void {
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => 5,
+			'COUNT(*)'     => 0,
+		);
+		$GLOBALS['_wp_stores']['get_row_mapa'] = array(
+			'persona_ref' => array(
+				'id'          => 9,
+				'objeto_tipo' => 'actividad',
+				'objeto_id'   => 7,
+				'persona_ref' => 55,
+				'estado'      => 'liberada',
+			),
+		);
+
+		$id = Plazas::reservar( 'actividad', 7, 55 );
+
+		$this->assertSame( 9, $id, 'reutiliza la fila que quedó liberada' );
+		$this->assertSame( array(), $GLOBALS['_wp_stores']['db_inserts'], 'no intenta insertar otra' );
+		$this->assertSame( 'reservada', $GLOBALS['_wp_stores']['db_updates'][0]['data']['estado'] );
+	}
+
 	public function test_confirmar_es_idempotente(): void {
 		$GLOBALS['_wp_stores']['get_row_mapa'] = array(
 			'WHERE id' => array(

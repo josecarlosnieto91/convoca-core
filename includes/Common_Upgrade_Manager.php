@@ -65,6 +65,7 @@ class Common_Upgrade_Manager extends Upgrade_Manager {
 			// `2.3.28 <= 1.1.0` nunca se cumplía y la limpieza no se ejecutaba jamás (core#121).
 			'1.2.0' => array( $this, 'upgrade_to_1_2_0' ),
 			'1.3.0' => array( $this, 'upgrade_to_1_3_0' ),
+			'1.4.0' => array( $this, 'upgrade_to_1_4_0' ),
 		);
 	}
 
@@ -198,6 +199,19 @@ class Common_Upgrade_Manager extends Upgrade_Manager {
 	 * @return void
 	 */
 	protected function upgrade_to_1_3_0(): void {
+		Plazas::instalar();
+	}
+
+	/**
+	 * Paso 1.4.0: `persona_ref` anulable en la tabla de plazas (core#140).
+	 *
+	 * Con `NOT NULL DEFAULT 0` la clave única (objeto, persona) solo dejaba una plaza anónima por
+	 * actividad: la segunda inscripción sin socio fallaba con «no se pudo guardar la plaza». Medido en la
+	 * demo, 7 inscripciones daban 1 plaza. `dbDelta` cambia la columna a NULL sin tocar las filas.
+	 *
+	 * @return void
+	 */
+	protected function upgrade_to_1_4_0(): void {
 		Plazas::instalar();
 	}
 }
