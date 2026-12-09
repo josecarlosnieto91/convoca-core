@@ -1,3 +1,12 @@
+## [2.5.55] — 2026-12-09
+
+### Añadido
+
+- **Aviso `convoca_plaza_promovida`.** Cuando Core saca a alguien de la lista de espera mueve la plaza, pero
+  no sabe si detrás hay una inscripción, una matrícula o un turno. Ahora avisa con la plaza, el tipo y el
+  objeto para que el plugin dueño actualice su entidad. Sin esto, en `enroll` la persona promovida se
+  quedaba «en lista de espera» con la plaza ya reservada.
+
 ## [2.5.54] — 2026-12-09
 
 ### Corregido

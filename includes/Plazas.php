@@ -407,6 +407,20 @@ class Plazas {
 			foreach ( (array) $ids as $id ) {
 				if ( true === self::cambiar_estado( (int) $id, 'reservada', gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ) ) ) {
 					++$promovidas;
+
+					/**
+					 * Una plaza ha salido de la lista de espera.
+					 *
+					 * Core mueve la plaza, pero no sabe si detrás hay una inscripción, una matrícula o un
+					 * turno: quien la creó escucha esto y actualiza su propia entidad (en `enroll`, el
+					 * estado de la inscripción y el aviso a la persona). Sin esto, alguien promovido se
+					 * quedaba «en lista de espera» con plaza reservada.
+					 *
+					 * @param int    $plaza  Id de la plaza promovida.
+					 * @param string $tipo   Tipo de objeto.
+					 * @param int    $objeto Id del objeto.
+					 */
+					do_action( 'convoca_plaza_promovida', (int) $id, $tipo, $objeto );
 				}
 			}
 
