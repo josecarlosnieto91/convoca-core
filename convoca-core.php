@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Core
  * Plugin URI:        https://getconvoca.app
  * Description:       Common functions, validation, logging, and shared infrastructure.
- * Version: 2.5.53
+ * Version: 2.5.54
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -41,7 +41,7 @@ if ( ! defined( 'CONVOCA_COMMON_VERSION' ) ) {
 if ( ! defined( 'CONVOCA_COMMON_DB_VERSION' ) ) {
 	// Versión de **esquema**, independiente de la del plugin: las migraciones de
 	// `Common_Upgrade_Manager` se comparan contra este número, no contra `Version:` (core#121).
-	define( 'CONVOCA_COMMON_DB_VERSION', '1.4.0' );
+	define( 'CONVOCA_COMMON_DB_VERSION', '1.4.1' );
 }
 if ( ! defined( 'CONVOCA_COMMON_DIR' ) ) {
 	define( 'CONVOCA_COMMON_DIR', plugin_dir_path( __FILE__ ) );

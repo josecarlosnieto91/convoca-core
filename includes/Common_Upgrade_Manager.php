@@ -66,6 +66,7 @@ class Common_Upgrade_Manager extends Upgrade_Manager {
 			'1.2.0' => array( $this, 'upgrade_to_1_2_0' ),
 			'1.3.0' => array( $this, 'upgrade_to_1_3_0' ),
 			'1.4.0' => array( $this, 'upgrade_to_1_4_0' ),
+			'1.4.1' => array( $this, 'upgrade_to_1_4_0' ),
 		);
 	}
 

@@ -1,3 +1,12 @@
+## [2.5.54] — 2026-12-09
+
+### Corregido
+
+- **La corrección de la columna no se aplicaba a quien ya estaba en 1.4.0.** El paso de migración solo
+  corre cuando la versión guardada es menor: en la demo ya estaba en 1.4.0, así que el `ALTER` nuevo no se
+  ejecutó nunca. El esquema sube a **1.4.1** con el mismo paso, que es idempotente y deja `persona_ref`
+  anulable de verdad.
+
 ## [2.5.53] — 2026-12-09
 
 ### Corregido
