@@ -1,3 +1,12 @@
+## [2.5.53] — 2026-12-09
+
+### Corregido
+
+- **El esquema 1.4.0 no dejaba la columna anulable.** `dbDelta` no cambia la nulabilidad de una columna
+  existente: el esquema subía a 1.4.0 con `persona_ref` todavía en `NOT NULL` y el alta anónima seguía
+  fallando. Ahora la migración hace el `ALTER` explícito y convierte a `NULL` las filas con `0`, que son las
+  anónimas antiguas. Comprobado en la demo tras aplicarlo.
+
 ## [2.5.52] — 2026-12-09
 
 ### Corregido

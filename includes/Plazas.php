@@ -87,6 +87,34 @@ class Plazas {
 				PRIMARY KEY  (objeto_tipo,objeto_id)
 			) $charset;"
 		);
+
+		self::persona_anulable();
+	}
+
+	/**
+	 * Deja `persona_ref` anulable y limpia los ceros que dejó la versión anterior.
+	 *
+	 * `dbDelta` no cambia la nulabilidad de una columna existente (compara el `CREATE` y se queda como
+	 * está): medido en la demo, el esquema subía a 1.4.0 con la columna todavía en `NOT NULL` y el alta
+	 * anónima seguía fallando. Va con `ALTER` explícito y convierte a `NULL` las filas con `0`, que son
+	 * justo las anónimas de antes. Idempotente.
+	 *
+	 * @return void
+	 */
+	private static function persona_anulable(): void {
+		global $wpdb;
+
+		$tabla = self::tabla( self::TABLA );
+		$col   = $wpdb->get_row( "SHOW COLUMNS FROM $tabla LIKE 'persona_ref'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+
+		if ( ! is_object( $col ) || 'NO' !== (string) ( $col->Null ?? 'YES' ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( "ALTER TABLE $tabla MODIFY persona_ref BIGINT(20) UNSIGNED NULL DEFAULT NULL" );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( "UPDATE $tabla SET persona_ref = NULL WHERE persona_ref = 0" );
 	}
 
 	/**
