@@ -116,8 +116,28 @@ class IntentosTest extends TestCase {
 			Anti_Bot::SELLO  => Anti_Bot::firmar( $ahora - 30 ),
 		);
 
+		// Validar NO lo gasta: quien corrige un dato y reenvía usa el mismo sello (#143).
 		$this->assertNull( Anti_Bot::motivo( $datos, $ahora ) );
+		$this->assertNull( Anti_Bot::motivo( $datos, $ahora ), 'el rechazo del formulario no gasta el sello' );
+
+		// Se gasta cuando el envío se acepta, y entonces sí bloquea el reenvío.
+		Anti_Bot::consumir( $datos );
 		$this->assertSame( 'sello_repetido', Anti_Bot::motivo( $datos, $ahora ) );
+	}
+
+	/**
+	 * `consumir()` con un sello vacío o falsificado no revienta ni bloquea nada.
+	 */
+	public function test_consumir_sin_sello_valido_no_hace_nada(): void {
+		Anti_Bot::consumir( array( Anti_Bot::SELLO => '' ) );
+		Anti_Bot::consumir( array( Anti_Bot::SELLO => '1700000000.deadbeef.deadbeef' ) );
+
+		$datos = array(
+			Anti_Bot::TRAMPA => '',
+			Anti_Bot::SELLO  => Anti_Bot::firmar( 1700000000 - 30 ),
+		);
+
+		$this->assertNull( Anti_Bot::motivo( $datos, 1700000000 ) );
 	}
 
 	/**

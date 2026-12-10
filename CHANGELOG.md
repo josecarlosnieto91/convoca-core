@@ -1,3 +1,19 @@
+## [2.5.59] — 2026-12-11
+
+### Corregido
+
+- **El sello anti-bot se gasta cuando el envío se acepta, no al validarlo** (core#143). Se marcaba
+  como usado en `motivo()`, antes de que el formulario mirase los datos: un correo mal escrito gastaba
+  el sello y el segundo intento —ya corregido— se rechazaba como `sello_repetido`, con el formulario
+  mudo hasta recargar la página. Ahora `motivo()` valida y `Anti_Bot::consumir()` gasta; el gasto va
+  en el camino de éxito de cada manejador (inscripción, matrícula, acceso al alumnado y alta de
+  socio). Un sello reenviado de verdad se sigue bloqueando.
+
+### Pruebas
+
+- `test_el_sello_es_de_un_solo_uso` reescrito al contrato nuevo: validar dos veces no gasta; gastar y
+  reenviar devuelve `sello_repetido`. Más una prueba de `consumir()` con sello vacío o falsificado.
+
 ## [2.5.58] — 2026-12-11
 
 ### Cambiado

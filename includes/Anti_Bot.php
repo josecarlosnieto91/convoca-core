@@ -162,6 +162,10 @@ final class Anti_Bot {
 	/**
 	 * ¿Es un bot? Devuelve el motivo, o `null` si parece una persona.
 	 *
+	 * Valida, pero **no gasta** el sello: si el formulario rechaza los datos la persona corrige y
+	 * reenvía con el mismo sello, y el segundo intento tiene que entrar (#143). Gastarlo es cosa de
+	 * `consumir()`, y solo cuando el envío se acepta.
+	 *
 	 * @param array<string, mixed> $datos Datos del envío ($_POST saneado).
 	 * @param int|null             $ahora Momento actual (para las pruebas).
 	 * @return string|null honeypot | sello_falso | sello_repetido | rapido | caducado
@@ -202,11 +206,33 @@ final class Anti_Bot {
 			return 'caducado';
 		}
 
-		if ( '' !== $detalle['jti'] ) {
-			set_transient( self::transient_sello( $detalle['jti'] ), 1, self::VIGENCIA_HORAS * HOUR_IN_SECONDS );
+		return null;
+	}
+
+	/**
+	 * Gasta el sello del envío: a partir de aquí no vale para otro.
+	 *
+	 * Se llama **solo en el camino de éxito**, cuando el envío ya se ha aceptado. Antes se gastaba en
+	 * `motivo()`, y una inscripción rechazada por un correo mal escrito dejaba el formulario muerto
+	 * hasta recargar la página, sin decir por qué (#143).
+	 *
+	 * @param array<string, mixed> $datos Datos del envío que se ha aceptado.
+	 * @return void
+	 */
+	public static function consumir( array $datos ): void {
+		$sello = (string) ( $datos[ self::SELLO ] ?? '' );
+
+		if ( '' === $sello ) {
+			return;
 		}
 
-		return null;
+		$detalle = self::detalle_sello( $sello );
+
+		if ( null === $detalle || '' === $detalle['jti'] ) {
+			return;
+		}
+
+		set_transient( self::transient_sello( $detalle['jti'] ), 1, self::VIGENCIA_HORAS * HOUR_IN_SECONDS );
 	}
 
 	/**
