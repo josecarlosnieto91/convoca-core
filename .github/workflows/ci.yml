@@ -25,12 +25,16 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          # La clave va por el LOCK, no por composer.json: con la clave vieja se restauraba un
+          # vendor instalado con otro lock y PHPStan analizaba stubs distintos de los del árbol
+          # (14 errores en ficheros que en local estaban limpios).
+          key: ${{ runner.os }}-composer-lock-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
-            ${{ runner.os }}-composer-
+            ${{ runner.os }}-composer-lock-
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          # `locked`: el análisis tiene que medir lo que se instala en el sitio, que sale del lock.
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       # El estandar lo descubre phpcs solo (.phpcs.xml.dist en la raiz): la misma vara
       # para el CI, composer y quien audite a mano. Antes el CI apuntaba a
