@@ -1,3 +1,15 @@
+## [2.5.56] — 2026-12-10
+
+### Corregido
+
+- **Un objeto sin aforo ya no está «cerrado», está sin límite** (core#142). `aforo()` devuelve 0 tanto si el
+  objeto no está en la tabla como si se dejó a propósito sin tope, y `libres()` lo leía como «cero plazas»:
+  la ficha de un curso anunciaba «Plazas sin límite» y al matricularse el motor respondía «No quedan plazas».
+  Nuevo `Plazas::ilimitado()`, que es la pregunta explícita, y `reservar()`, `confirmar()` y `promover()`
+  dejan de tratar el cero como puerta cerrada.
+- **Pruebas de los tres casos**: sin aforo entra, con aforo 0 y ocupadas entra, con aforo y hueco entra, y
+  con el aforo lleno sigue devolviendo `sin_plazas`.
+
 ## [2.5.55] — 2026-12-09
 
 ### Añadido

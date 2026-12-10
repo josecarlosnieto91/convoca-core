@@ -182,6 +182,22 @@ class Plazas {
 	}
 
 	/**
+	 * ¿El objeto está sin límite de plazas?
+	 *
+	 * `aforo()` devuelve 0 tanto cuando el objeto no está modelado en la tabla como cuando se dejó a
+	 * propósito sin límite (un curso con «Plazas sin límite»). En los dos casos no hay tope que
+	 * respetar: tratarlo como «cero plazas» cerraba la matrícula de cursos abiertos, que es lo que se
+	 * veía en la ficha anunciando «Plazas sin límite» y en el motor diciendo «No quedan plazas».
+	 *
+	 * @param string $tipo   Tipo.
+	 * @param int    $objeto Id.
+	 * @return bool
+	 */
+	public static function ilimitado( string $tipo, int $objeto ): bool {
+		return self::aforo( $tipo, $objeto ) <= 0;
+	}
+
+	/**
 	 * Plazas ocupadas (reservadas, confirmadas o asistidas).
 	 *
 	 * @param string $tipo   Tipo.
@@ -254,7 +270,7 @@ class Plazas {
 		try {
 			$estado = 'reservada';
 
-			if ( self::libres( $tipo, $objeto ) <= 0 ) {
+			if ( ! self::ilimitado( $tipo, $objeto ) && self::libres( $tipo, $objeto ) <= 0 ) {
 				if ( empty( $args['espera'] ) ) {
 					return new \WP_Error( 'sin_plazas', __( 'No quedan plazas.', 'convoca-core' ) );
 				}
@@ -336,7 +352,10 @@ class Plazas {
 
 		// Desde la cola se confirma solo si de verdad hay hueco: cambiar el estado a `confirmada` sin mirar
 		// el aforo sería exactamente el sobreaforo que esta clase existe para evitar.
-		if ( 'en_espera' === $fila['estado'] && self::libres( (string) $fila['objeto_tipo'], (int) $fila['objeto_id'] ) <= 0 ) {
+		$tipo   = (string) $fila['objeto_tipo'];
+		$objeto = (int) $fila['objeto_id'];
+
+		if ( 'en_espera' === $fila['estado'] && ! self::ilimitado( $tipo, $objeto ) && self::libres( $tipo, $objeto ) <= 0 ) {
 			return new \WP_Error( 'sin_plazas', __( 'No quedan plazas para confirmar esta reserva.', 'convoca-core' ) );
 		}
 
@@ -375,7 +394,9 @@ class Plazas {
 	public static function promover( string $tipo, int $objeto ): int {
 		global $wpdb;
 
-		$libres = self::libres( $tipo, $objeto );
+		// Sin tope de aforo no hay tope de promociones: se atiende la cola entera. Si no, `libres()` a 0
+		// por «sin límite» dejaría a la gente esperando una plaza que nadie va a liberar nunca.
+		$libres = self::ilimitado( $tipo, $objeto ) ? PHP_INT_MAX : self::libres( $tipo, $objeto );
 
 		if ( $libres <= 0 ) {
 			return 0;

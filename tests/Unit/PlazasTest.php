@@ -37,6 +37,49 @@ class PlazasTest extends TestCase {
 		$this->assertSame( 3, $r->get_error_data()['ocupadas'] );
 	}
 
+	/**
+	 * core#142: un objeto sin aforo en la tabla no está «cerrado», está sin límite.
+	 */
+	public function test_un_objeto_sin_aforo_admite_reserva(): void {
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => null,
+			'COUNT(*)'     => 0,
+		);
+
+		$this->assertTrue( Plazas::ilimitado( 'curso', 12477 ), 'sin fila no hay tope' );
+
+		$r = Plazas::reservar( 'curso', 12477, 0 );
+
+		$this->assertIsInt( $r, 'sin aforo la reserva tiene que entrar' );
+		$this->assertGreaterThan( 0, $r );
+	}
+
+	/**
+	 * core#142: el 0 explícito («plazas sin límite» en la ficha) significa lo mismo que no tener fila.
+	 */
+	public function test_un_aforo_cero_es_sin_limite(): void {
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => 0,
+			'COUNT(*)'     => 4,
+		);
+
+		$this->assertTrue( Plazas::ilimitado( 'curso', 12567 ) );
+		$this->assertIsInt( Plazas::reservar( 'curso', 12567, 0 ), 'con cuatro dentro y sin tope, entra' );
+	}
+
+	/**
+	 * Y con tope y hueco también, para que el arreglo no haya abierto la puerta de par en par.
+	 */
+	public function test_con_aforo_y_hueco_la_reserva_entra(): void {
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => 5,
+			'COUNT(*)'     => 2,
+		);
+
+		$this->assertFalse( Plazas::ilimitado( 'curso', 9 ) );
+		$this->assertIsInt( Plazas::reservar( 'curso', 9, 0 ) );
+	}
+
 	public function test_reservar_sin_plazas_devuelve_error(): void {
 		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
 			'SELECT aforo' => 1,
