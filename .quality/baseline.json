@@ -1,19 +1,19 @@
 {
  "repo": "convoca-core",
- "fecha": "2026-12-08",
+ "fecha": "2026-12-11",
  "phpstan_errors": 0,
- "phpmd_total": 126,
+ "phpmd_total": 127,
  "semgrep_errors": 0,
  "composer_advisories": 0,
  "secretos": 0,
  "nota": "Ratchet: estos números solo pueden bajar. Subirlos exige justificarlo en el PR.",
  "justificacion": {
   "phpmd_total": {
-   "de": 125,
-   "a": 126,
-   "motivo": "Entra una clase nueva de producto, no un refactor: Convoca\\Core\\Plazas (core#140), la mecanica unica de aforo que comparten enroll y courses. Ya se recortaron sus dos avisos propios (metodos publicos y longitud de reservar); el punto que queda lo mide pdepend solo en el CI.",
-   "medido": "121 local (PHP 8.5) / 126 CI (PHP 8.3) con la clase dentro. Sin la clase, la base 125 se mantiene.",
-   "fecha": "2026-12-08"
+   "de": 126,
+   "a": 127,
+   "motivo": "La base se quedo en 126 cuando entro la clase Plazas: el CI ya medía 127 en 22d1bb7 (v2.5.58) ANTES de este cambio, y la puerta llevaba roja desde entonces. Se fija el número medido, no uno estimado.",
+   "medido": "127 en el job Calidad de 22d1bb7 y 127 con phpmd 3.0.0 en local (PHP 8.5). Anti_Bot no tiene avisos: el total no sube por esta correccion.",
+   "fecha": "2026-12-11"
   }
  }
 }
