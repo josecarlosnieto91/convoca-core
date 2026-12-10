@@ -1,3 +1,11 @@
+## [2.5.62] — 2026-12-11
+
+### Corregido
+
+- **`[convoca_stats]` en modo oscuro** (core#147): las tarjetas `.convoca-dato` clavaban `background: #fff`,
+  así que en `.dark-mode` eran cuatro rectángulos blancos sobre el fondo del tema. Ahora toman
+  `--dark-surface` y `--dark-text` con respaldo neutro.
+
 ## [2.5.61] — 2026-12-11
 
 ### Corregido

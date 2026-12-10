@@ -76,4 +76,26 @@ final class CssTokensTest extends TestCase {
 
 		return array_values( array_unique( $out ) );
 	}
+
+	/**
+	 * Las tarjetas de `[convoca_stats]` tienen variante oscura (core#147).
+	 *
+	 * La regla base clava `background: #fff`, así que en `.dark-mode` se veían cuatro rectángulos
+	 * blancos. Se exige que exista la variante y que no repita el blanco.
+	 */
+	public function test_las_tarjetas_de_cifras_tienen_variante_oscura(): void {
+		$css = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/css/convoca-common.css' );
+
+		$this->assertMatchesRegularExpression(
+			'/\.dark-mode \.convoca-dato\s*\{[^}]*background:\s*var\(--dark-surface/s',
+			$css,
+			'`.convoca-dato` no tiene fondo oscuro'
+		);
+
+		$this->assertMatchesRegularExpression(
+			'/\.dark-mode \.convoca-dato\s*\{[^}]*color:\s*var\(--dark-text/s',
+			$css,
+			'`.convoca-dato` no toma el texto del tema'
+		);
+	}
 }

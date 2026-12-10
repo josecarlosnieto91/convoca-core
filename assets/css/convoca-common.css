@@ -588,6 +588,19 @@
     }
 }
 
+/* ── Dark Mode: tarjetas de cifras (core#147) ────
+   `[convoca_stats]` clava `background: #fff` en `.convoca-dato`: en modo oscuro salían cuatro
+   rectángulos blancos sobre el fondo del tema. Aquí toman la superficie y el texto del tema. */
+.dark-mode .convoca-dato {
+    background: var(--dark-surface, #1f2126);
+    border-color: var(--dark-border, rgba(244, 246, 248, 0.18));
+    color: var(--dark-text, #f4f6f8);
+}
+
+.dark-mode .convoca-dato__etiqueta {
+    opacity: 0.85;
+}
+
 /* ── Dark Mode: form fields follow the theme ──── */
 .dark-mode .convoca-field label {
     color: var(--dark-orange, var(--conv-accent));
