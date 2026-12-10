@@ -261,7 +261,7 @@ function site_stats(): array {
 	if ( $published > 0 ) {
 		$stats['publicaciones'] = array(
 			'value' => '+' . number_format_i18n( $published ),
-			'label' => __( 'Posts', 'convoca-core' ),
+			'label' => __( 'Publicaciones', 'convoca-core' ),
 		);
 	}
 
@@ -277,7 +277,7 @@ function site_stats(): array {
 	if ( $this_year->found_posts > 0 ) {
 		$stats['este_ano'] = array(
 			'value' => (string) number_format_i18n( $this_year->found_posts ),
-			'label' => sprintf( /* translators: %s: year of the archive. */ __( 'Posts in %s', 'convoca-core' ), $year ),
+			'label' => sprintf( /* translators: %s: year of the archive. */ __( 'Publicaciones en %s', 'convoca-core' ), $year ),
 		);
 	}
 
@@ -294,7 +294,7 @@ function site_stats(): array {
 		$years         = max( 1, $year - (int) get_the_date( 'Y', $oldest[0] ) );
 		$stats['anos'] = array(
 			'value' => (string) number_format_i18n( $years ),
-			'label' => __( 'Years of work', 'convoca-core' ),
+			'label' => __( 'Años de trabajo', 'convoca-core' ),
 		);
 	}
 
@@ -320,6 +320,13 @@ function site_stats(): array {
  * @return string HTML, o cadena vacía si no hay cifras.
  */
 function shortcode_stats(): string {
+	// El CSS vive en `convoca-common.css`, que esta página ya carga por llevar un shortcode de
+	// Convoca; se encola igualmente por si el filtro de «necesita assets» no la reconoce: una hoja
+	// encolada tarde se imprime en el pie y no rompe nada.
+	if ( function_exists( 'wp_enqueue_style' ) ) {
+		wp_enqueue_style( 'convoca-core' );
+	}
+
 	$salida = '';
 	foreach ( array_slice( site_stats(), 0, 4, true ) as $clave => $dato ) {
 		if ( empty( $dato['value'] ) ) {
@@ -334,6 +341,10 @@ function shortcode_stats(): string {
 		);
 	}
 
-	return $salida;
+	if ( '' === $salida ) {
+		return '';
+	}
+
+	return '<div class="convoca-cifras">' . $salida . '</div>';
 }
 add_shortcode( 'convoca_stats', __NAMESPACE__ . '\\shortcode_stats' );

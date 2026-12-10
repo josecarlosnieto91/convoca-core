@@ -1548,3 +1548,17 @@ msgstr "Volunteer hours approved"
 #: includes/Webhook_Manager.php:724
 msgid "Test ping from "
 msgstr "Test ping from "
+
+#: includes/front-shortcodes.php:264
+msgid "Publicaciones"
+msgstr "Posts"
+
+#. translators: %s: year of the archive.
+#: includes/front-shortcodes.php:280
+#, php-format
+msgid "Publicaciones en %s"
+msgstr "Posts in %s"
+
+#: includes/front-shortcodes.php:297
+msgid "Años de trabajo"
+msgstr "Years of work"

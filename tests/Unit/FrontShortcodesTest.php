@@ -142,6 +142,39 @@ final class FrontShortcodesTest extends TestCase {
 		$this->assertStringContainsString( '>4<', $html, 'la cuarta cifra sí está' );
 	}
 
+
+	/**
+	 * Las etiquetas van en castellano: es el idioma fuente del plugin y salían en inglés, mezcladas
+	 * con «Actividades en 2026» en la misma lista (core#145).
+	 */
+	public function test_las_etiquetas_estan_en_castellano(): void {
+		$this->sembrar_entradas( array( '2022-03-01 10:00:00', '2026-01-10 10:00:00' ) );
+
+		$stats = \Convoca\Core\site_stats();
+
+		$this->assertSame( 'Publicaciones', $stats['publicaciones']['label'] );
+		$this->assertStringContainsString( 'Publicaciones en', $stats['este_ano']['label'] );
+		$this->assertSame( 'Años de trabajo', $stats['anos']['label'] );
+	}
+
+	/**
+	 * Y las cifras van en una rejilla con tarjetas, no en texto corrido (core#145).
+	 */
+	public function test_las_cifras_van_en_una_rejilla(): void {
+		$this->sembrar_entradas( array( '2026-01-10 10:00:00' ) );
+
+		$html = \Convoca\Core\shortcode_stats();
+
+		$this->assertStringContainsString( '<div class="convoca-cifras">', $html, 'contenedor de rejilla' );
+		$this->assertStringContainsString( 'convoca-dato__cifra', $html );
+		$this->assertStringContainsString( 'convoca-dato__etiqueta', $html );
+
+		$css = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/css/convoca-common.css' );
+		$this->assertStringContainsString( '.convoca-cifras', $css, 'y la regla existe' );
+		$this->assertStringContainsString( '.convoca-dato__cifra', $css );
+		$this->assertStringContainsString( 'grid-template-columns', $css, 'rejilla, no lista en línea' );
+	}
+
 	/**
 	 * Sin cifras el shortcode no deja un hueco en la página.
 	 */

@@ -606,3 +606,36 @@
     color: var(--dark-text-muted, #8A93A3);
     opacity: 1;
 }
+
+/* Cifras del sitio ([convoca_stats]): rejilla de tarjetas con la cifra grande y la etiqueta debajo.
+   Sin esto los dos <span> salían en línea y se leía «+514Posts» (core#145). */
+.convoca-cifras {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 1rem;
+	margin: 1.5rem 0;
+}
+
+.convoca-dato {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 1.1rem 1.2rem;
+	border: 1px solid var(--cc-border, #d6dbe3);
+	border-radius: 10px;
+	background: var(--cc-surface, #fff);
+}
+
+.convoca-dato__cifra {
+	display: block;
+	font-size: 2rem;
+	font-weight: 700;
+	line-height: 1.1;
+}
+
+.convoca-dato__etiqueta {
+	display: block;
+	font-size: 0.95rem;
+	opacity: 0.8;
+}

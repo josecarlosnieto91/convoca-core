@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T16:49:49+00:00\n"
-"Project-Id-Version: Convoca Core 2.5.59\n"
+"POT-Creation-Date: 2026-12-10T17:54:59+00:00\n"
+"Project-Id-Version: Convoca Core 2.5.60\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
 "X-Domain: convoca-core\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -1376,17 +1376,17 @@ msgid "Navegación"
 msgstr ""
 
 #: includes/front-shortcodes.php:264
-msgid "Posts"
+msgid "Publicaciones"
 msgstr ""
 
 #. translators: %s: year of the archive.
 #: includes/front-shortcodes.php:280
 #, php-format
-msgid "Posts in %s"
+msgid "Publicaciones en %s"
 msgstr ""
 
 #: includes/front-shortcodes.php:297
-msgid "Years of work"
+msgid "Años de trabajo"
 msgstr ""
 
 #: includes/License_Manager.php:45

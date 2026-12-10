@@ -1,3 +1,20 @@
+## [2.5.60] — 2026-12-11
+
+### Corregido
+
+- **El shortcode de cifras se lee como un panel** (core#145): `.convoca-dato` no tenía ninguna regla,
+  así que los dos `<span>` salían en línea y se leía «+514Posts». Ahora `[convoca_stats]` envuelve las
+  cifras en `.convoca-cifras` —rejilla de tarjetas, cifra grande y etiqueta debajo— con sus reglas en
+  `convoca-common.css`, y la hoja se encola desde el propio shortcode.
+- **Las etiquetas van en castellano** (core#145): «Posts», «Posts in 2026» y «Years of work» estaban
+  en inglés, mezcladas con «Actividades en 2026» en la misma lista. Ahora «Publicaciones»,
+  «Publicaciones en %s» y «Años de trabajo», pasadas por `__()`.
+
+### Pruebas
+
+- Dos pruebas nuevas: las etiquetas en castellano y la rejilla (contenedor en el HTML y regla en el
+  CSS con `grid-template-columns`).
+
 ## [2.5.59] — 2026-12-11
 
 ### Corregido
