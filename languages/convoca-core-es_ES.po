@@ -70,3 +70,11 @@ msgstr "La inscripción la gestiona Convoca Enroll. Sin la casilla, este conteni
 #: includes/Webhook_Manager.php:850
 msgid "Test ping from "
 msgstr "Prueba de ping desde "
+
+#: includes/event-meta.php:305
+msgid "Dates and address also feed the structured data search engines read. The price and the registration live below, with the places: they decide whether the enrolment is free or creates a payment."
+msgstr "Las fechas y la dirección también alimentan los datos estructurados que leen los buscadores. La aportación y la inscripción están abajo, con las plazas: son las que deciden si el alta es gratuita o genera un pago."
+
+#: includes/event-meta.php:334
+msgid "Leave empty for free. With an amount, the enrolment starts as «pending payment» and a payment is created in the gateway."
+msgstr "Déjalo vacío si es gratis. Con importe, la inscripción nace «pendiente de pago» y se crea un pago en la pasarela."

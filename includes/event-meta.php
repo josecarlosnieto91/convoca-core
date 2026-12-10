@@ -279,7 +279,6 @@ function event_meta_box_html( $post ): void {
 	$inicio    = event_meta( (int) $post->ID, '_convoca_event_start_date' );
 	$fin       = event_meta( (int) $post->ID, '_convoca_event_end_date' );
 	$direccion = event_meta( (int) $post->ID, '_convoca_event_address' );
-	$precio    = event_meta( (int) $post->ID, '_convoca_event_price' );
 	?>
 	<p>
 		<label for="convoca_has_event">
@@ -302,16 +301,8 @@ function event_meta_box_html( $post ): void {
 		<input type="text" id="convoca_event_address" name="convoca_event_address"
 			value="<?php echo esc_attr( $direccion ); ?>" placeholder="<?php esc_attr_e( 'e.g. Main Street 1, Your Town, Spain', 'convoca-core' ); ?>" style="width:100%">
 	</p>
-	<p>
-		<label for="convoca_event_price"><?php esc_html_e( 'Price per person (EUR)', 'convoca-core' ); ?></label>
-		<input type="number" id="convoca_event_price" name="convoca_event_price" step="0.01" min="0"
-			value="<?php echo esc_attr( $precio ); ?>" placeholder="0.00" style="width:100%">
-		<span style="display:block;color:#666;font-size:12px;">
-			<?php esc_html_e( 'Leave empty for free events. Without a price the event is published as free.', 'convoca-core' ); ?>
-		</span>
-	</p>
 	<p style="color:#666;font-size:12px;margin-top:8px;">
-		<?php esc_html_e( 'Fill in these fields only if you want search engines to index this content as an event with structured data.', 'convoca-core' ); ?>
+		<?php esc_html_e( 'Dates and address also feed the structured data search engines read. The price and the registration live below, with the places: they decide whether the enrolment is free or creates a payment.', 'convoca-core' ); ?>
 	</p>
 	<?php
 	event_registration_box_html( (int) $post->ID );
@@ -334,6 +325,14 @@ function event_registration_box_html( int $post_id ): void {
 			<input type="checkbox" id="convoca_event_registration" name="convoca_event_registration" value="1" <?php checked( $registro, '1' ); ?>>
 			<?php esc_html_e( 'Open registration', 'convoca-core' ); ?>
 		</label>
+	</p>
+	<p>
+		<label for="convoca_event_price"><?php esc_html_e( 'Price per person (EUR)', 'convoca-core' ); ?></label>
+		<input type="number" id="convoca_event_price" name="convoca_event_price" step="0.01" min="0"
+			value="<?php echo esc_attr( event_meta( $post_id, '_convoca_event_price' ) ); ?>" placeholder="0.00" style="width:100%">
+		<span style="display:block;color:#666;font-size:12px;">
+			<?php esc_html_e( 'Leave empty for free. With an amount, the enrolment starts as «pending payment» and a payment is created in the gateway.', 'convoca-core' ); ?>
+		</span>
 	</p>
 	<p>
 		<label for="convoca_event_places"><?php esc_html_e( 'Places available', 'convoca-core' ); ?></label>

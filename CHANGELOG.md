@@ -1,3 +1,20 @@
+## [2.5.61] — 2026-12-11
+
+### Corregido
+
+- **La aportación del evento deja de estar escondida en la caja que parecía SEO** (core#146). El campo
+  «Aportación por persona» gobernaba el cobro —con importe, la inscripción nace `pendiente_pago` y se
+  crea un pago en el gateway— pero vivía entre las fechas, y la ayuda de la caja decía «solo si quieres
+  que los buscadores indexen este contenido como evento». Ahora:
+  - el campo está **con la inscripción**, junto a plazas y plazo, donde se configura y se busca;
+  - la ayuda de la caja explica que fechas y dirección alimentan los datos estructurados **y** que la
+    aportación y la inscripción están abajo, y deciden si el alta es gratis o genera pago.
+
+### Pruebas
+
+- `CajaEventoAportacionTest`: el campo va tras el bloque de inscripción, no está duplicado y la ayuda ya
+  no presenta la caja entera como SEO.
+
 ## [2.5.60] — 2026-12-11
 
 ### Corregido

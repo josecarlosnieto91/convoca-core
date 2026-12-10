@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T17:54:59+00:00\n"
+"POT-Creation-Date: 2026-12-10T19:33:28+00:00\n"
 "Project-Id-Version: Convoca Core 2.5.60\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
 "X-Domain: convoca-core\n"
@@ -1315,55 +1315,55 @@ msgstr ""
 msgid "Event"
 msgstr ""
 
-#: includes/event-meta.php:287
+#: includes/event-meta.php:286
 msgid "This content is an event"
 msgstr ""
 
-#: includes/event-meta.php:291
+#: includes/event-meta.php:290
 msgid "Start date and time"
 msgstr ""
 
-#: includes/event-meta.php:296
+#: includes/event-meta.php:295
 msgid "End date and time"
 msgstr ""
 
-#: includes/event-meta.php:301
+#: includes/event-meta.php:300
 msgid "Address / location"
 msgstr ""
 
-#: includes/event-meta.php:303
+#: includes/event-meta.php:302
 msgid "e.g. Main Street 1, Your Town, Spain"
 msgstr ""
 
-#: includes/event-meta.php:306
-msgid "Price per person (EUR)"
+#: includes/event-meta.php:305
+msgid "Dates and address also feed the structured data search engines read. The price and the registration live below, with the places: they decide whether the enrolment is free or creates a payment."
 msgstr ""
 
-#: includes/event-meta.php:310
-msgid "Leave empty for free events. Without a price the event is published as free."
-msgstr ""
-
-#: includes/event-meta.php:314
-msgid "Fill in these fields only if you want search engines to index this content as an event with structured data."
-msgstr ""
-
-#: includes/event-meta.php:335
+#: includes/event-meta.php:326
 msgid "Open registration"
 msgstr ""
 
-#: includes/event-meta.php:339
+#: includes/event-meta.php:330
+msgid "Price per person (EUR)"
+msgstr ""
+
+#: includes/event-meta.php:334
+msgid "Leave empty for free. With an amount, the enrolment starts as «pending payment» and a payment is created in the gateway."
+msgstr ""
+
+#: includes/event-meta.php:338
 msgid "Places available"
 msgstr ""
 
-#: includes/event-meta.php:342
+#: includes/event-meta.php:341
 msgid "No limit"
 msgstr ""
 
-#: includes/event-meta.php:345
+#: includes/event-meta.php:344
 msgid "Registration deadline"
 msgstr ""
 
-#: includes/event-meta.php:350
+#: includes/event-meta.php:349
 msgid "Registration is handled by Convoca Enroll. Without the checkbox this content is only an announcement: no form, no places and no emails."
 msgstr ""
 
