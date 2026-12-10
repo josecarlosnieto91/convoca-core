@@ -280,9 +280,6 @@ function event_meta_box_html( $post ): void {
 	$fin       = event_meta( (int) $post->ID, '_convoca_event_end_date' );
 	$direccion = event_meta( (int) $post->ID, '_convoca_event_address' );
 	$precio    = event_meta( (int) $post->ID, '_convoca_event_price' );
-	$registro  = event_meta( (int) $post->ID, '_convoca_event_registration' );
-	$plazas    = event_places( (int) $post->ID );
-	$limite    = event_deadline( (int) $post->ID );
 	?>
 	<p>
 		<label for="convoca_has_event">
@@ -316,6 +313,21 @@ function event_meta_box_html( $post ): void {
 	<p style="color:#666;font-size:12px;margin-top:8px;">
 		<?php esc_html_e( 'Fill in these fields only if you want search engines to index this content as an event with structured data.', 'convoca-core' ); ?>
 	</p>
+	<?php
+	event_registration_box_html( (int) $post->ID );
+}
+
+/**
+ * Pinta los campos de inscripción de la caja de evento.
+ *
+ * @param int $post_id Identificador de la entrada.
+ * @return void
+ */
+function event_registration_box_html( int $post_id ): void {
+	$registro = event_meta( $post_id, '_convoca_event_registration' );
+	$plazas   = event_places( $post_id );
+	$limite   = event_deadline( $post_id );
+	?>
 	<hr>
 	<p>
 		<label for="convoca_event_registration">
@@ -349,25 +361,38 @@ function event_meta_box_html( $post ): void {
  * @param int $post_id Identificador de la entrada.
  * @return void
  */
-function event_meta_save( $post_id ): void {
+/**
+ * ¿Se puede guardar el evento de esta entrada?
+ *
+ * Las seis condiciones del `save_post` en una sola pregunta: sin nonce, en autoguardado, sin permiso,
+ * en una revisión, en un autoguardado de WP o en un tipo que no es `post`, no se toca nada.
+ *
+ * @param int $post_id Identificador de la entrada.
+ * @return bool
+ */
+function event_meta_save_allowed( int $post_id ): bool {
 	if ( ! isset( $_POST['convoca_event_meta_nonce'] ) ) {
-		return;
+		return false;
 	}
 	if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['convoca_event_meta_nonce'] ) ), 'convoca_event_meta' ) ) {
-		return;
+		return false;
 	}
 	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
-		return;
+		return false;
 	}
 	if ( ! current_user_can( 'edit_post', $post_id ) ) {
-		return;
+		return false;
 	}
-	// `save_post` es global: fuera revisiones, autoguardados y tipos donde el
-	// campo ni se muestra.
+	// `save_post` es global: fuera revisiones, autoguardados y tipos donde el campo ni se muestra.
 	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
-		return;
+		return false;
 	}
-	if ( 'post' !== get_post_type( $post_id ) ) {
+
+	return 'post' === get_post_type( $post_id );
+}
+
+function event_meta_save( int $post_id ): void {
+	if ( ! event_meta_save_allowed( $post_id ) ) {
 		return;
 	}
 
@@ -400,6 +425,20 @@ function event_meta_save( $post_id ): void {
 		}
 	}
 
+	event_registration_save( $post_id );
+}
+
+/**
+ * Guarda los datos de inscripción de una entrada.
+ *
+ * La casilla se escribe siempre (1 o 0) porque apagarla tiene que poder deshacerse. Plazas y plazo
+ * se borran cuando quedan vacíos: 0 plazas es «sin límite», no «cerrado», y un plazo vacío es «sin
+ * plazo».
+ *
+ * @param int $post_id Identificador de la entrada.
+ * @return void
+ */
+function event_registration_save( int $post_id ): void {
 	// Inscripción: la casilla se escribe siempre (1 o 0) porque apagarla tiene que
 	// poder deshacerse. Plazas y plazo se borran cuando quedan vacíos: 0 plazas es
 	// «sin límite», no «cerrado», y un plazo vacío es «sin plazo».

@@ -1,3 +1,11 @@
+## [2.5.58] — 2026-12-11
+
+### Cambiado
+
+- **Sin cambio de comportamiento**: las guardas y los campos de la caja de evento salen a sus propias
+  funciones (`event_meta_save_allowed`, `event_registration_box_html`, `event_registration_save`) para bajar
+  el tamaño y la complejidad que medía el ratchet de PHPMD. Mismas claves, mismo HTML, mismas pruebas.
+
 ## [2.5.57] — 2026-12-11
 
 ### Añadido
