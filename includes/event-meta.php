@@ -47,6 +47,9 @@ function event_meta_keys(): array {
 		'_convoca_event_end_date',
 		'_convoca_event_address',
 		'_convoca_event_price',
+		'_convoca_event_registration',
+		'_convoca_event_places',
+		'_convoca_event_deadline',
 	);
 }
 
@@ -156,6 +159,99 @@ function event_where( int $post_id ): string {
 }
 
 /**
+ * Normaliza una fecha y hora escrita por quien edita.
+ *
+ * Acepta lo que mandan los campos del panel (`2026-12-01T18:00`), lo que ya está
+ * guardado (`2026-12-01 18:00:00`) y una fecha suelta. Devuelve `Y-m-d H:i:s` en
+ * la zona del sitio, o cadena vacía si no se entiende: un plazo ilegible se trata
+ * como «sin plazo», nunca como cerrado.
+ *
+ * @param string $valor Valor tal cual llega del formulario.
+ * @return string Fecha normalizada, o '' si no sirve.
+ */
+function event_datetime_sanitize( string $valor ): string {
+	$valor = trim( $valor );
+
+	if ( '' === $valor ) {
+		return '';
+	}
+
+	// El `!` del formato pone a cero lo que no venga en la cadena: sin él, PHP
+	// rellena los segundos con la hora actual y un plazo «a las 18:00» acabaría
+	// guardado a las 18:00:37.
+	foreach ( array( '!Y-m-d\TH:i', '!Y-m-d H:i:s', '!Y-m-d H:i', '!Y-m-d' ) as $formato ) {
+		$fecha = \DateTimeImmutable::createFromFormat( $formato, $valor, wp_timezone() );
+
+		if ( ! $fecha instanceof \DateTimeImmutable ) {
+			continue;
+		}
+
+		$errores = \DateTimeImmutable::getLastErrors();
+		if ( is_array( $errores ) && ( $errores['warning_count'] > 0 || $errores['error_count'] > 0 ) ) {
+			continue;
+		}
+
+		return $fecha->format( 'Y-m-d H:i:s' );
+	}
+
+	return '';
+}
+
+/**
+ * Fecha límite de inscripción de una entrada.
+ *
+ * @param int $post_id Identificador de la entrada.
+ * @return string Fecha `Y-m-d H:i:s`, o cadena vacía si no tiene.
+ */
+function event_deadline( int $post_id ): string {
+	return (string) event_meta( $post_id, '_convoca_event_deadline' );
+}
+
+/**
+ * Plazas de la inscripción de una entrada.
+ *
+ * @param int $post_id Identificador de la entrada.
+ * @return int Plazas totales; 0 significa sin límite.
+ */
+function event_places( int $post_id ): int {
+	return max( 0, (int) event_meta( $post_id, '_convoca_event_places' ) );
+}
+
+/**
+ * ¿Esta entrada admite inscripción ahora mismo?
+ *
+ * Es la única puerta: tiene que ser un evento, tener la casilla de inscripción
+ * marcada y no haber pasado su fecha límite. Un plazo ilegible NO cierra la
+ * inscripción: un dato corrupto no puede dejar a la gente fuera.
+ *
+ * @param int $post_id Identificador de la entrada.
+ * @return bool
+ */
+function event_registration_open( int $post_id ): bool {
+	if ( '1' !== (string) event_meta( $post_id, '_convoca_has_event' ) ) {
+		return false;
+	}
+
+	if ( '1' !== (string) event_meta( $post_id, '_convoca_event_registration' ) ) {
+		return false;
+	}
+
+	$limite = event_deadline( $post_id );
+
+	if ( '' === $limite ) {
+		return true;
+	}
+
+	try {
+		$fin = new \DateTimeImmutable( $limite, wp_timezone() );
+	} catch ( \Exception $e ) {
+		return true;
+	}
+
+	return $fin->getTimestamp() >= time();
+}
+
+/**
  * Registra el formulario «Evento» en la ficha de edición de la entrada.
  */
 function event_meta_box(): void {
@@ -184,6 +280,9 @@ function event_meta_box_html( $post ): void {
 	$fin       = event_meta( (int) $post->ID, '_convoca_event_end_date' );
 	$direccion = event_meta( (int) $post->ID, '_convoca_event_address' );
 	$precio    = event_meta( (int) $post->ID, '_convoca_event_price' );
+	$registro  = event_meta( (int) $post->ID, '_convoca_event_registration' );
+	$plazas    = event_places( (int) $post->ID );
+	$limite    = event_deadline( (int) $post->ID );
 	?>
 	<p>
 		<label for="convoca_has_event">
@@ -216,6 +315,27 @@ function event_meta_box_html( $post ): void {
 	</p>
 	<p style="color:#666;font-size:12px;margin-top:8px;">
 		<?php esc_html_e( 'Fill in these fields only if you want search engines to index this content as an event with structured data.', 'convoca-core' ); ?>
+	</p>
+	<hr>
+	<p>
+		<label for="convoca_event_registration">
+			<input type="checkbox" id="convoca_event_registration" name="convoca_event_registration" value="1" <?php checked( $registro, '1' ); ?>>
+			<?php esc_html_e( 'Open registration', 'convoca-core' ); ?>
+		</label>
+	</p>
+	<p>
+		<label for="convoca_event_places"><?php esc_html_e( 'Places available', 'convoca-core' ); ?></label>
+		<input type="number" id="convoca_event_places" name="convoca_event_places" step="1" min="0"
+			value="<?php echo esc_attr( $plazas > 0 ? (string) $plazas : '' ); ?>"
+			placeholder="<?php esc_attr_e( 'No limit', 'convoca-core' ); ?>" style="width:100%">
+	</p>
+	<p>
+		<label for="convoca_event_deadline"><?php esc_html_e( 'Registration deadline', 'convoca-core' ); ?></label>
+		<input type="datetime-local" id="convoca_event_deadline" name="convoca_event_deadline"
+			value="<?php echo esc_attr( '' !== $limite ? substr( str_replace( ' ', 'T', $limite ), 0, 16 ) : '' ); ?>" style="width:100%">
+	</p>
+	<p style="color:#666;font-size:12px;">
+		<?php esc_html_e( 'Registration is handled by Convoca Enroll. Without the checkbox this content is only an announcement: no form, no places and no emails.', 'convoca-core' ); ?>
 	</p>
 	<?php
 }
@@ -277,6 +397,29 @@ function event_meta_save( $post_id ): void {
 			update_post_meta( $post_id, '_convoca_event_price', $precio );
 		} else {
 			delete_post_meta( $post_id, '_convoca_event_price' );
+		}
+	}
+
+	// Inscripción: la casilla se escribe siempre (1 o 0) porque apagarla tiene que
+	// poder deshacerse. Plazas y plazo se borran cuando quedan vacíos: 0 plazas es
+	// «sin límite», no «cerrado», y un plazo vacío es «sin plazo».
+	update_post_meta( $post_id, '_convoca_event_registration', isset( $_POST['convoca_event_registration'] ) ? '1' : '0' );
+
+	if ( isset( $_POST['convoca_event_places'] ) ) {
+		$plazas = max( 0, (int) sanitize_text_field( wp_unslash( $_POST['convoca_event_places'] ) ) );
+		if ( $plazas > 0 ) {
+			update_post_meta( $post_id, '_convoca_event_places', (string) $plazas );
+		} else {
+			delete_post_meta( $post_id, '_convoca_event_places' );
+		}
+	}
+
+	if ( isset( $_POST['convoca_event_deadline'] ) ) {
+		$limite = event_datetime_sanitize( sanitize_text_field( wp_unslash( $_POST['convoca_event_deadline'] ) ) );
+		if ( '' !== $limite ) {
+			update_post_meta( $post_id, '_convoca_event_deadline', $limite );
+		} else {
+			delete_post_meta( $post_id, '_convoca_event_deadline' );
 		}
 	}
 }

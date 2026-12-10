@@ -1,3 +1,23 @@
+## [2.5.57] — 2026-12-11
+
+### Añadido
+
+- **La caja de evento abre la inscripción de una entrada** (opción C, decidida por JC el 10/12/2026). La
+  ficha de la entrada es la única pantalla para anunciar la actividad y abrir su inscripción: casilla
+  «Abrir inscripción», plazas (vacío o 0 = sin límite) y fecha límite. Claves
+  `_convoca_event_registration`, `_convoca_event_places` y `_convoca_event_deadline`.
+- **Contrato de lectura para `convoca-enroll`**: `event_registration_open()`, `event_places()` y
+  `event_deadline()`. Core no sabe que Enroll existe: solo guarda y expone.
+- **Un plazo ilegible no cierra la inscripción**: se trata como «sin plazo», porque un dato corrupto no
+  puede dejar a la gente fuera. La fecha se normaliza con `event_datetime_sanitize()`.
+- **El panel en español**: las etiquetas de la caja salían en inglés porque el plugin solo traía `en_US`;
+  ahora hay catálogo `es_ES`.
+
+### Pruebas
+
+- Cuatro pruebas nuevas: guardado de casilla, plazas y plazo; cero plazas como «sin límite»; la puerta de
+  la inscripción (sin evento, sin casilla, plazo vencido, futuro e ilegible) y las fechas del plazo.
+
 ## [2.5.56] — 2026-12-10
 
 ### Corregido

@@ -199,4 +199,91 @@ final class EventMetaTest extends TestCase {
 		\Convoca\Core\event_meta_save( 21 );
 		$this->assertArrayNotHasKey( '_convoca_has_event', (array) ( $GLOBALS['_wp_stores']['post_meta'][21] ?? array() ), 'ni un autoguardado' );
 	}
+
+	/**
+	 * La inscripción de una entrada: casilla, plazas y plazo.
+	 */
+	public function test_la_inscripcion_se_guarda(): void {
+		$GLOBALS['_test_caps']                   = array( 'edit_post' => true );
+		$GLOBALS['_wp_stores']['nonces_validos'] = array( 'bueno' );
+		$_POST['convoca_event_meta_nonce']       = 'bueno';
+		$_POST['convoca_has_event']              = '1';
+		$_POST['convoca_event_registration']     = '1';
+		$_POST['convoca_event_places']           = '12';
+		$_POST['convoca_event_deadline']         = '2026-12-01T18:00';
+
+		$p             = new \WP_Post();
+		$p->ID         = 30;
+		$p->post_type  = 'post';
+		$p->post_status = 'publish';
+		$GLOBALS['_wp_stores']['posts'][30] = $p;
+
+		\Convoca\Core\event_meta_save( 30 );
+
+		$meta = (array) $GLOBALS['_wp_stores']['post_meta'][30];
+		$this->assertSame( '1', $meta['_convoca_event_registration'], 'la casilla se guarda' );
+		$this->assertSame( '12', $meta['_convoca_event_places'] );
+		$this->assertSame( '2026-12-01 18:00:00', $meta['_convoca_event_deadline'], 'el plazo se normaliza' );
+		$this->assertSame( 12, \Convoca\Core\event_places( 30 ) );
+		$this->assertSame( '2026-12-01 18:00:00', \Convoca\Core\event_deadline( 30 ) );
+	}
+
+	/** Cero plazas es «sin límite», no «cerrado»: el meta se borra y el helper dice 0. */
+	public function test_cero_plazas_es_sin_limite(): void {
+		$GLOBALS['_test_caps']                   = array( 'edit_post' => true );
+		$GLOBALS['_wp_stores']['nonces_validos'] = array( 'bueno' );
+		$GLOBALS['_wp_stores']['post_meta'][31]['_convoca_event_places'] = '12';
+		$_POST['convoca_event_meta_nonce']       = 'bueno';
+		$_POST['convoca_has_event']              = '1';
+		$_POST['convoca_event_registration']     = '1';
+		$_POST['convoca_event_places']           = '0';
+		$_POST['convoca_event_deadline']         = '';
+
+		$p              = new \WP_Post();
+		$p->ID          = 31;
+		$p->post_type   = 'post';
+		$p->post_status = 'publish';
+		$GLOBALS['_wp_stores']['posts'][31] = $p;
+
+		\Convoca\Core\event_meta_save( 31 );
+
+		$meta = (array) $GLOBALS['_wp_stores']['post_meta'][31];
+		$this->assertArrayNotHasKey( '_convoca_event_places', $meta, 'sin tope no se guarda un 0' );
+		$this->assertSame( 0, \Convoca\Core\event_places( 31 ), 'y el helper dice «sin límite»' );
+		$this->assertArrayNotHasKey( '_convoca_event_deadline', $meta, 'un plazo vacío se borra' );
+	}
+
+	/** La puerta: evento + casilla + plazo vigente. Un plazo ilegible no cierra. */
+	public function test_la_puerta_de_la_inscripcion(): void {
+		$this->assertFalse( \Convoca\Core\event_registration_open( 40 ), 'sin evento, no' );
+
+		$GLOBALS['_wp_stores']['post_meta'][40]['_convoca_has_event'] = '1';
+		$this->assertFalse( \Convoca\Core\event_registration_open( 40 ), 'sin la casilla, tampoco' );
+
+		$GLOBALS['_wp_stores']['post_meta'][40]['_convoca_event_registration'] = '1';
+		$this->assertTrue( \Convoca\Core\event_registration_open( 40 ), 'abierta y sin plazo' );
+
+		$GLOBALS['_wp_stores']['post_meta'][40]['_convoca_event_deadline'] = gmdate( 'Y-m-d H:i:s', time() - 3600 );
+		$this->assertFalse( \Convoca\Core\event_registration_open( 40 ), 'un plazo vencido cierra' );
+
+		$GLOBALS['_wp_stores']['post_meta'][40]['_convoca_event_deadline'] = gmdate( 'Y-m-d H:i:s', time() + 3600 );
+		$this->assertTrue( \Convoca\Core\event_registration_open( 40 ), 'un plazo futuro deja pasar' );
+
+		$GLOBALS['_wp_stores']['post_meta'][40]['_convoca_event_deadline'] = 'el martes';
+		$this->assertTrue( \Convoca\Core\event_registration_open( 40 ), 'un plazo ilegible no deja a nadie fuera' );
+
+		$GLOBALS['_wp_stores']['post_meta'][41]['_convoca_has_event']          = '0';
+		$GLOBALS['_wp_stores']['post_meta'][41]['_convoca_event_registration'] = '1';
+		$this->assertFalse( \Convoca\Core\event_registration_open( 41 ), 'desmarcar «es evento» cierra' );
+	}
+
+	/** La fecha del plazo: se acepta lo que manda el campo y lo que ya está guardado. */
+	public function test_la_fecha_del_plazo(): void {
+		$this->assertSame( '2026-12-01 18:00:00', \Convoca\Core\event_datetime_sanitize( '2026-12-01T18:00' ) );
+		$this->assertSame( '2026-12-01 18:00:00', \Convoca\Core\event_datetime_sanitize( '2026-12-01 18:00:00' ) );
+		$this->assertSame( '2026-12-01 00:00:00', \Convoca\Core\event_datetime_sanitize( '2026-12-01' ) );
+		$this->assertSame( '', \Convoca\Core\event_datetime_sanitize( '' ) );
+		$this->assertSame( '', \Convoca\Core\event_datetime_sanitize( '2026-13-45' ), 'una fecha imposible no se guarda' );
+		$this->assertSame( '', \Convoca\Core\event_datetime_sanitize( 'mañana' ) );
+	}
 }

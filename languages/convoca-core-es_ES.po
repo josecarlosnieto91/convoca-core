@@ -1,0 +1,72 @@
+# Copyright (C) 2026 Jose Carlos Nieto Ramos
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es_ES\n"
+"Language-Team: Convoca <soporte@getconvoca.app>\n"
+"Last-Translator: Jose Carlos Nieto Ramos <soporte@getconvoca.app>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-11 09:00+0100\n"
+"POT-Creation-Date: 2026-12-10T11:51:55+00:00\n"
+"Project-Id-Version: Convoca Core 2.5.57\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
+"X-Domain: convoca-core\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#: includes/event-meta.php:260
+msgid "Event"
+msgstr "Evento"
+
+#: includes/event-meta.php:290
+msgid "This content is an event"
+msgstr "Este contenido es un evento"
+
+#: includes/event-meta.php:294
+msgid "Start date and time"
+msgstr "Fecha y hora de inicio"
+
+#: includes/event-meta.php:299
+msgid "End date and time"
+msgstr "Fecha y hora de fin"
+
+#: includes/event-meta.php:306
+msgid "e.g. Main Street 1, Your Town, Spain"
+msgstr "Ej.: Calle Mayor 1, Oviedo, Asturias"
+
+#: includes/event-meta.php:309
+msgid "Price per person (EUR)"
+msgstr "Precio por persona (EUR)"
+
+#: includes/event-meta.php:313
+msgid "Leave empty for free events. Without a price the event is published as free."
+msgstr "Déjalo vacío si el evento es gratuito: sin precio se publica como gratuito."
+
+#: includes/event-meta.php:317
+msgid "Fill in these fields only if you want search engines to index this content as an event with structured data."
+msgstr "Rellena estos campos solo si quieres que los buscadores indexen este contenido como evento con datos estructurados."
+
+#: includes/event-meta.php:323
+msgid "Open registration"
+msgstr "Abrir inscripción"
+
+#: includes/event-meta.php:327
+msgid "Places available"
+msgstr "Plazas disponibles"
+
+#: includes/event-meta.php:330
+msgid "No limit"
+msgstr "Sin límite"
+
+#: includes/event-meta.php:333
+msgid "Registration deadline"
+msgstr "Fecha límite de inscripción"
+
+#: includes/event-meta.php:338
+msgid "Registration is handled by Convoca Enroll. Without the checkbox this content is only an announcement: no form, no places and no emails."
+msgstr "La inscripción la gestiona Convoca Enroll. Sin la casilla, este contenido es solo un anuncio: ni formulario, ni plazas, ni correos."
+
+#: includes/Webhook_Manager.php:850
+msgid "Test ping from "
+msgstr "Prueba de ping desde "
