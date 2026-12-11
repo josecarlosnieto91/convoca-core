@@ -265,6 +265,81 @@ class Capabilities {
 	}
 
 	/**
+	 * Un monitor no ve «Entradas», «Medios» ni «Comentarios» en el menú (core#148).
+	 *
+	 * El rol conserva las primitivas `*_posts` porque el CPT de actividades y los de cursos se
+	 * registran con `capability_type => 'post'`: quitarlas hoy le cerraría su propio trabajo. Lo
+	 * que se corta es el contenido del blog, que es lo que el issue señala.
+	 */
+	public static function ocultar_pantallas_de_blog(): void {
+		if ( ! self::es_monitor_de_actividad() ) {
+			return;
+		}
+
+		remove_menu_page( 'edit.php' );
+		remove_menu_page( 'upload.php' );
+		remove_menu_page( 'edit-comments.php' );
+	}
+
+	/**
+	 * Y por URL tampoco: 403 en vez de un listado a medias o un editor que falla al publicar.
+	 */
+	public static function bloquear_pantallas_de_blog(): void {
+		if ( ! self::es_monitor_de_actividad() ) {
+			return;
+		}
+
+		global $pagenow;
+
+		$tipo = isset( $_GET['post_type'] ) ? sanitize_key( wp_unslash( $_GET['post_type'] ) ) : 'post';
+
+		if ( ! self::es_pantalla_de_blog( (string) $pagenow, $tipo ) ) {
+			return;
+		}
+
+		wp_die(
+			esc_html__( 'Tu rol no gestiona el blog del sitio.', 'convoca-core' ),
+			esc_html__( 'Acceso denegado', 'convoca-core' ),
+			array( 'response' => 403 )
+		);
+	}
+
+	/**
+	 * ¿Esa pantalla de admin es del blog? Decisión pura, para poder medirla sin `wp_die()`.
+	 *
+	 * `edit.php?post_type=actividad` (o turnos, o cursos) NO es del blog: ese listado es el trabajo
+	 * del monitor y sigue abierto.
+	 *
+	 * @param string $pagenow Página de admin (`$pagenow`).
+	 * @param string $tipo    `post_type` pedido; vacío equivale a `post`.
+	 * @return bool
+	 */
+	public static function es_pantalla_de_blog( string $pagenow, string $tipo = 'post' ): bool {
+		$tipo = '' === $tipo ? 'post' : $tipo;
+
+		if ( 'edit.php' === $pagenow ) {
+			return 'post' === $tipo;
+		}
+
+		return in_array( $pagenow, array( 'post-new.php', 'upload.php', 'media-new.php', 'edit-comments.php' ), true );
+	}
+
+	/**
+	 * ¿El usuario actual es monitor de actividad y no administrador?
+	 */
+	private static function es_monitor_de_actividad(): bool {
+		$user = function_exists( 'wp_get_current_user' ) ? wp_get_current_user() : null;
+
+		if ( ! $user || empty( $user->roles ) ) {
+			return false;
+		}
+
+		$roles = (array) $user->roles;
+
+		return in_array( 'monitor_actividad', $roles, true ) && ! in_array( 'administrator', $roles, true );
+	}
+
+	/**
 	 * Un monitor no crea ni publica entradas del blog por REST.
 	 *
 	 * `POST /wp/v2/posts` solo pide `edit_posts` / `publish_posts`, que son primitivas sin objeto:

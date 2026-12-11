@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "POT-Creation-Date: 2026-12-10T23:10:26+00:00\n"
-"Project-Id-Version: Convoca Core 2.5.62\n"
+"Project-Id-Version: Convoca Core 2.5.63\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
 "X-Domain: convoca-core\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -2011,4 +2011,56 @@ msgstr ""
 
 #: includes/Webhook_Manager.php:850
 msgid "Test ping from "
+msgstr ""
+
+#: includes/Capabilities.php
+msgid "Acceso denegado"
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Asistente de configuración"
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Avisos enviados a los administradores."
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Diagnóstico de los plugins y las tablas."
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Exportar, importar y mantener los datos."
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Identidad del sitio y claves heredadas."
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Lo que ha hecho el sistema, con su contexto."
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Pantallas de mantenimiento. Se tocan poco: por eso no ocupan el menú del día a día."
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Primeros pasos del sitio."
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Qué se borra al desinstalar Convoca."
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Sistema"
+msgstr ""
+
+#: includes/admin-global-menu.php
+msgid "Socios, altas, inscripciones e ingresos de un vistazo."
+msgstr ""
+
+#: includes/Capabilities.php
+msgid "Tu rol no gestiona el blog del sitio."
 msgstr ""

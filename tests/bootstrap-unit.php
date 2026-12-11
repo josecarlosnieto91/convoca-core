@@ -2301,6 +2301,15 @@ if (!function_exists('add_submenu_page')) {
         return $menu_slug;
     }
 }
+if (!function_exists('remove_submenu_page')) {
+    /**
+     * Quita una entrada del submenú (sin borrar la página, como el núcleo).
+     */
+    function remove_submenu_page($parent, $menu_slug) {
+        $GLOBALS['_wp_stores']['submenu_removed'][] = compact('parent', 'menu_slug');
+        return true;
+    }
+}
 if (!function_exists('admin_url')) {
     function admin_url($path = '') { return 'https://example.test/wp-admin/' . ltrim((string) $path, '/'); }
 }

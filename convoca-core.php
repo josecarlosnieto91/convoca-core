@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Core
  * Plugin URI:        https://getconvoca.app
  * Description:       Common functions, validation, logging, and shared infrastructure.
- * Version:           2.5.62
+ * Version:           2.5.63
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -236,6 +236,9 @@ add_action(
 		// Por REST las primitivas (`edit_posts`, `publish_posts`) no pasan por `map_meta_cap`:
 		// el alta de una entrada se corta aquí (core#104).
 		add_filter( 'rest_pre_insert_post', array( Capabilities::class, 'bloquear_alta_de_entrada' ), 10, 2 );
+		// Y las pantallas del blog no se le ofrecen ni se le abren por URL (core#148).
+		add_action( 'admin_menu', array( Capabilities::class, 'ocultar_pantallas_de_blog' ), 999 );
+		add_action( 'admin_init', array( Capabilities::class, 'bloquear_pantallas_de_blog' ) );
 
 		if ( is_admin() ) {
 			$admin_role = get_role( 'administrator' );

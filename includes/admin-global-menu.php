@@ -63,6 +63,80 @@ function convoca_register_global_menu(): void {
 	);
 }
 
+/* ── Sistema: las pantallas que se abren cuatro veces al año ──────────────────── */
+add_action( 'admin_menu', 'Convoca\Core\convoca_menu_sistema', 999 );
+/**
+ * Agrupa las pantallas de mantenimiento en un solo submenú (core#149).
+ *
+ * El primer nivel de «Convoca» mezclaba el día a día con siete pantallas de sistema
+ * (Salud, Notificaciones, Asistente, Copia, Desinstalación, Sitio y Licencia). Se quedan
+ * Panel de Control y Registros; el resto vive detrás de «Sistema».
+ *
+ * `remove_submenu_page()` quita la entrada pero NO la página: las URLs siguen abriendo su
+ * pantalla, así que ningún marcador ni enlace interno se rompe.
+ *
+ * Va a prioridad 999 porque las pantallas las registran varios ficheros y plugins; hay que
+ * dejar que todas se den de alta antes de mover nada.
+ */
+function convoca_menu_sistema(): void {
+	$pantallas = array(
+		'convoca-core',      // Salud del Sistema.
+		'conv-notificaciones',
+		'conv-setup-wizard', // Asistente de configuración.
+		'conv-backup',       // Copia de Seguridad.
+		'convoca-uninstall', // Desinstalación.
+		'convoca-site-settings', // Sitio.
+	);
+
+	foreach ( $pantallas as $slug ) {
+		remove_submenu_page( 'convoca-core', $slug );
+	}
+
+	add_submenu_page(
+		'convoca-core',
+		__( 'Sistema', 'convoca-core' ),
+		__( 'Sistema', 'convoca-core' ),
+		'manage_options',
+		'conv-sistema',
+		'Convoca\Core\convoca_sistema_page'
+	);
+}
+
+/**
+ * Página índice del submenú «Sistema».
+ */
+function convoca_sistema_page(): void {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
+	}
+
+	$pantallas = array(
+		'conv-dashboard'      => array( __( 'Panel de Control', 'convoca-core' ), __( 'Socios, altas, inscripciones e ingresos de un vistazo.', 'convoca-core' ) ),
+		'conv-logs-central'   => array( __( 'Registros', 'convoca-core' ), __( 'Lo que ha hecho el sistema, con su contexto.', 'convoca-core' ) ),
+		'convoca-core'        => array( __( 'Salud del Sistema', 'convoca-core' ), __( 'Diagnóstico de los plugins y las tablas.', 'convoca-core' ) ),
+		'conv-notificaciones' => array( __( 'Notificaciones', 'convoca-core' ), __( 'Avisos enviados a los administradores.', 'convoca-core' ) ),
+		'conv-setup-wizard'   => array( __( 'Asistente de configuración', 'convoca-core' ), __( 'Primeros pasos del sitio.', 'convoca-core' ) ),
+		'conv-backup'         => array( __( 'Copia de Seguridad', 'convoca-core' ), __( 'Exportar, importar y mantener los datos.', 'convoca-core' ) ),
+		'conv-sitio'          => array( __( 'Sitio', 'convoca-core' ), __( 'Identidad del sitio y claves heredadas.', 'convoca-core' ) ),
+		'convoca-uninstall'   => array( __( 'Desinstalación', 'convoca-core' ), __( 'Qué se borra al desinstalar Convoca.', 'convoca-core' ) ),
+	);
+
+	echo '<div class="wrap">';
+	echo '<h1>' . esc_html__( 'Sistema', 'convoca-core' ) . '</h1>';
+	echo '<p>' . esc_html__( 'Pantallas de mantenimiento. Se tocan poco: por eso no ocupan el menú del día a día.', 'convoca-core' ) . '</p>';
+	echo '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:20px;">';
+
+	foreach ( $pantallas as $slug => $datos ) {
+		echo '<div style="background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:16px;">';
+		echo '<h2 style="margin:0 0 6px;font-size:15px;"><a href="' . esc_url( admin_url( 'admin.php?page=' . $slug ) ) . '">' . esc_html( $datos[0] ) . '</a></h2>';
+		echo '<p style="margin:0;color:#50575e;">' . esc_html( $datos[1] ) . '</p>';
+		echo '</div>';
+	}
+
+	echo '</div>';
+	echo '</div>';
+}
+
 
 /**
  * Consolidated System Health page.

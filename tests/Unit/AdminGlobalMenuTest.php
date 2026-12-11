@@ -114,6 +114,32 @@ final class AdminGlobalMenuTest extends TestCase {
 	}
 
 	/**
+	 * «Sistema» agrupa las pantallas de mantenimiento y deja el primer nivel en tres (core#149).
+	 *
+	 * `remove_submenu_page()` quita la entrada, no la página: las URLs siguen abriendo su pantalla.
+	 */
+	public function test_el_submenu_sistema_agrupa_las_pantallas_de_mantenimiento(): void {
+		$GLOBALS['_wp_stores']['submenu_pages']   = array();
+		$GLOBALS['_wp_stores']['submenu_removed'] = array();
+
+		\Convoca\Core\convoca_menu_sistema();
+
+		$quitadas = array_column( (array) $GLOBALS['_wp_stores']['submenu_removed'], 'menu_slug' );
+		foreach ( array( 'convoca-core', 'conv-notificaciones', 'conv-setup-wizard', 'conv-backup', 'convoca-uninstall', 'convoca-site-settings' ) as $slug ) {
+			$this->assertContains( $slug, $quitadas, 'fuera del primer nivel: ' . $slug );
+		}
+
+		$submenus = array();
+		foreach ( (array) $GLOBALS['_wp_stores']['submenu_pages'] as $p ) {
+			$submenus[ $p['menu_slug'] ] = $p;
+		}
+
+		$this->assertArrayHasKey( 'conv-sistema', $submenus, 'entra el índice' );
+		$this->assertSame( 'manage_options', $submenus['conv-sistema']['capability'], 'es mantenimiento: solo administración' );
+		$this->assertCount( 1, $submenus, 'solo se añade una entrada' );
+	}
+
+	/**
 	 * Los textos del JS dicen qué hacer y están todos.
 	 */
 	public function test_los_textos_del_js(): void {

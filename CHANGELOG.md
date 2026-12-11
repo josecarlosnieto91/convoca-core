@@ -1,3 +1,11 @@
+## [2.5.63] — 2026-12-11
+
+### Cambiado
+
+- **El menu Convoca deja solo lo del dia a dia y el monitor no entra al blog**
+- core#149: submenu «Sistema» con las pantallas de mantenimiento, sin romper URLs.
+- core#148: el monitor no ve ni abre Entradas, Medios ni Comentarios; las primitivas siguen por actividades y cursos.
+
 ## [2.5.62] — 2026-12-11
 
 ### Corregido

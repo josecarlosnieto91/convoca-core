@@ -165,4 +165,42 @@ class CapabilitiesTest extends TestCase
             $this->assertArrayHasKey($cap, $caps, "Missing capability: $cap");
         }
     }
+
+    /**
+     * Las pantallas del blog se le cierran al monitor, y las suyas NO (core#148).
+     *
+     * El rol conserva `edit_posts` porque actividades y cursos se registran con
+     * `capability_type => 'post'`; lo que se corta es el blog.
+     *
+     * @dataProvider pantallas
+     */
+    public function test_las_pantallas_del_blog_se_cierran_al_monitor(string $pagenow, string $tipo, bool $bloqueada): void
+    {
+        $this->assertSame(
+            $bloqueada,
+            \Convoca\Core\Capabilities::es_pantalla_de_blog($pagenow, $tipo),
+            "$pagenow ($tipo)"
+        );
+    }
+
+    /**
+     * Casos de pantalla y veredicto.
+     *
+     * @return array<string, array{0:string,1:string,2:bool}>
+     */
+    public static function pantallas(): array
+    {
+        return [
+            'listado del blog'            => ['edit.php', 'post', true],
+            'listado sin post_type'       => ['edit.php', '', true],
+            'listado de actividades'      => ['edit.php', 'actividad', false],
+            'listado de turnos'           => ['edit.php', 'centro_turno', false],
+            'listado de cursos'           => ['edit.php', 'curso', false],
+            'editor de entrada'           => ['post-new.php', 'post', true],
+            'medios'                      => ['upload.php', 'post', true],
+            'comentarios'                 => ['edit-comments.php', 'post', true],
+            'escritorio'                  => ['index.php', 'post', false],
+            'ajustes'                     => ['options-general.php', 'post', false],
+        ];
+    }
 }
