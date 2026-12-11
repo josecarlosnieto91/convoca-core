@@ -579,4 +579,78 @@ class Admin_Analytics {
 
 		return $out;
 	}
+
+	/**
+	 * Lo que hoy pide una decisión, aportado por cada módulo (core#150).
+	 *
+	 * El filtro recibe un array vacío y cada plugin añade entradas con la forma
+	 * `clave => array( 'texto', 'cuenta', 'url' )`. La cuenta tiene que salir de **la misma consulta**
+	 * que usa su listado filtrado: si se calcula aparte, el panel acaba diciendo un número y el
+	 * listado otro.
+	 *
+	 * Se normaliza y se descarta lo que no encaja, para que un módulo viejo o mal escrito no rompa el
+	 * panel: cero pendientes no es un aviso, es ruido.
+	 *
+	 * @return array<string, array{texto: string, cuenta: int, url: string}>
+	 */
+	public static function pendientes(): array {
+		$crudo = apply_filters( 'convoca_dashboard_pendientes', array() );
+
+		if ( ! is_array( $crudo ) ) {
+			return array();
+		}
+
+		$limpio = array();
+
+		foreach ( $crudo as $clave => $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+
+			$texto  = isset( $item['texto'] ) ? trim( (string) $item['texto'] ) : '';
+			$cuenta = isset( $item['cuenta'] ) ? (int) $item['cuenta'] : 0;
+			$url    = isset( $item['url'] ) ? (string) $item['url'] : '';
+
+			if ( '' === $texto || '' === $url || $cuenta <= 0 ) {
+				continue;
+			}
+
+			$limpio[ sanitize_key( (string) $clave ) ] = array(
+				'texto'  => $texto,
+				'cuenta' => $cuenta,
+				'url'    => $url,
+			);
+		}
+
+		return $limpio;
+	}
+
+	/**
+	 * Bloque «Pendiente de acción» del panel. Sin pendientes no se pinta nada.
+	 *
+	 * @return string HTML listo para imprimir.
+	 */
+	public static function render_pendientes(): string {
+		$items = self::pendientes();
+
+		if ( array() === $items ) {
+			return '';
+		}
+
+		$out  = '<div class="conv-pendientes" style="background:#fff;border:1px solid #dcdcde;border-left:4px solid #dba617;border-radius:8px;padding:14px 18px;margin:16px 0;">';
+		$out .= '<h2 style="margin:0 0 10px;font-size:15px;">' . esc_html__( 'Pendiente de acción', 'convoca-core' ) . '</h2>';
+		$out .= '<ul style="margin:0;padding-left:18px;">';
+
+		foreach ( $items as $item ) {
+			$out .= '<li style="margin:4px 0;">';
+			$out .= '<a href="' . esc_url( $item['url'] ) . '">';
+			$out .= '<strong>' . esc_html( (string) $item['cuenta'] ) . '</strong> ' . esc_html( $item['texto'] );
+			$out .= '</a>';
+			$out .= '</li>';
+		}
+
+		$out .= '</ul></div>';
+
+		return $out;
+	}
 }

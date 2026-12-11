@@ -306,4 +306,43 @@ final class AdminAnalyticsTest extends TestCase {
 		$this->assertSame( array( 'chart-js' ), $GLOBALS['_wp_stores']['enqueues'], 'encolado una sola vez' );
 		$this->assertTrue( $scripts['chart-js']['footer'], 'en el pie' );
 	}
+
+	/**
+	 * Contrato del bloque «Pendiente de acción» (core#150).
+	 *
+	 * Sin aportaciones no se pinta NADA: un bloque vacío es ruido. Lo que no trae forma válida se
+	 * descarta en vez de romper el panel, y cero pendientes no es un aviso.
+	 */
+	public function test_el_bloque_de_pendientes_solo_pinta_lo_que_aporta_un_modulo(): void {
+		$this->assertSame( '', \Convoca\Core\Admin_Analytics::render_pendientes(), 'sin nada, ni bloque' );
+
+		$proveedor = static function ( array $items ): array {
+			$items['inscripciones'] = array(
+				'texto'  => 'inscripciones pendientes de confirmar',
+				'cuenta' => 4,
+				'url'    => 'https://example.test/inscripciones?estado=pendiente',
+			);
+			$items['pagos'] = array(
+				'texto'  => 'pagos pendientes',
+				'cuenta' => 0,
+				'url'    => 'https://example.test/pagos',
+			);
+			$items['roto'] = 'esto no es un array';
+
+			return $items;
+		};
+
+		add_filter( 'convoca_dashboard_pendientes', $proveedor );
+
+		$html = \Convoca\Core\Admin_Analytics::render_pendientes();
+
+		remove_filter( 'convoca_dashboard_pendientes', $proveedor );
+
+		$this->assertStringContainsString( 'Pendiente de acción', $html );
+		$this->assertStringContainsString( 'inscripciones pendientes de confirmar', $html );
+		$this->assertStringContainsString( '<strong>4</strong>', $html, 'la cifra va delante del texto' );
+		$this->assertStringContainsString( 'estado=pendiente', $html, 'enlaza a la pantalla ya filtrada' );
+		$this->assertStringNotContainsString( 'pagos pendientes', $html, 'cero pendientes no es un aviso' );
+		$this->assertSame( 1, substr_count( $html, '<li' ), 'un solo aviso' );
+	}
 }

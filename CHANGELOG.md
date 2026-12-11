@@ -1,3 +1,10 @@
+## [2.5.65] — 2026-12-12
+
+### Cambiado
+
+- **El panel admite avisos de pendientes aportados por cada modulo**
+- core#150: filtro convoca_dashboard_pendientes y bloque Pendiente de accion que no se pinta si no hay nada.
+
 ## [2.5.64] — 2026-12-12
 
 ### Cambiado

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "POT-Creation-Date: 2026-12-10T23:10:26+00:00\n"
-"Project-Id-Version: Convoca Core 2.5.64\n"
+"Project-Id-Version: Convoca Core 2.5.65\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
 "X-Domain: convoca-core\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -2063,4 +2063,8 @@ msgstr ""
 
 #: includes/Capabilities.php
 msgid "Tu rol no gestiona el blog del sitio."
+msgstr ""
+
+#: includes/Admin_Analytics.php
+msgid "Pendiente de acción"
 msgstr ""
