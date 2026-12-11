@@ -94,40 +94,42 @@ class Capabilities {
 				'description' => __( 'Ver informes', 'convoca-core' ),
 				'roles'       => array( 'administrator', 'monitor_actividad', 'shop_manager' ),
 			),
-			// Edición de contenido: estas ocho son nativas de WordPress y las ponía Convoca Members para
-			// que el monitor edite los turnos. Si el vocabulario es del producto, tienen que estar aquí, o
-			// el monitor pierde la edición en cuanto members deje de ponerlas.
+			// Edición de contenido del BLOG. El administrador las tiene por WordPress; el monitor NO
+			// (core#148): se le dieron para que editara turnos y actividades cuando esos CPT usaban
+			// `capability_type => 'post'`, y con ellas entraba también a las entradas del sitio. Ya no
+			// hacen falta: `centro_turno` (shifts) y `actividad` (enroll) se registran con capacidades
+			// propias, y las de cada módulo son las que gobiernan su contenido.
 			'edit_posts'                        => array(
 				'description' => __( 'Editar entradas', 'convoca-core' ),
-				'roles'       => array( 'administrator', 'monitor_actividad' ),
+				'roles'       => array( 'administrator' ),
 			),
 			'edit_others_posts'                 => array(
 				'description' => __( 'Editar entradas de otros', 'convoca-core' ),
-				'roles'       => array( 'administrator', 'monitor_actividad' ),
+				'roles'       => array( 'administrator' ),
 			),
 			'edit_published_posts'              => array(
 				'description' => __( 'Editar entradas publicadas', 'convoca-core' ),
-				'roles'       => array( 'administrator', 'monitor_actividad' ),
+				'roles'       => array( 'administrator' ),
 			),
 			'publish_posts'                     => array(
 				'description' => __( 'Publicar entradas', 'convoca-core' ),
-				'roles'       => array( 'administrator', 'monitor_actividad' ),
+				'roles'       => array( 'administrator' ),
 			),
 			'delete_posts'                      => array(
 				'description' => __( 'Borrar entradas', 'convoca-core' ),
-				'roles'       => array( 'administrator', 'monitor_actividad' ),
+				'roles'       => array( 'administrator' ),
 			),
 			'delete_others_posts'               => array(
 				'description' => __( 'Borrar entradas de otros', 'convoca-core' ),
-				'roles'       => array( 'administrator', 'monitor_actividad' ),
+				'roles'       => array( 'administrator' ),
 			),
 			'delete_published_posts'            => array(
 				'description' => __( 'Borrar entradas publicadas', 'convoca-core' ),
-				'roles'       => array( 'administrator', 'monitor_actividad' ),
+				'roles'       => array( 'administrator' ),
 			),
 			'read_private_posts'                => array(
 				'description' => __( 'Leer entradas privadas', 'convoca-core' ),
-				'roles'       => array( 'administrator', 'monitor_actividad' ),
+				'roles'       => array( 'administrator' ),
 			),
 			'convoca_manage_checkin'            => array(
 				'description' => __( 'Hacer check-in de asistentes', 'convoca-core' ),
@@ -229,6 +231,39 @@ class Capabilities {
 				if ( $role && ! $role->has_cap( $cap ) ) {
 					$role->add_cap( $cap );
 				}
+			}
+		}
+	}
+
+	/**
+	 * Retira del rol de monitor las capacidades del blog que le sobraban (core#148).
+	 *
+	 * `register()` solo añade; esto es lo que hace que un sitio ya instalado se alinee al vocabulario
+	 * nuevo sin que nadie toque los roles a mano. Se ejecuta una vez por versión de marca.
+	 *
+	 * @return void
+	 */
+	public static function retirar_capacidades_de_blog(): void {
+		$role = function_exists( 'get_role' ) ? get_role( 'monitor_actividad' ) : null;
+
+		if ( ! $role ) {
+			return;
+		}
+
+		$del_blog = array(
+			'edit_posts',
+			'edit_others_posts',
+			'edit_published_posts',
+			'publish_posts',
+			'delete_posts',
+			'delete_others_posts',
+			'delete_published_posts',
+			'read_private_posts',
+		);
+
+		foreach ( $del_blog as $cap ) {
+			if ( $role->has_cap( $cap ) ) {
+				$role->remove_cap( $cap );
 			}
 		}
 	}
@@ -379,12 +414,15 @@ class Capabilities {
 
 		// v2 (21/10/2026): ahora también crea los roles de personas. Subir la marca es lo que hace
 		// que las instalaciones existentes —donde los roles los creaban shifts o enroll— se alineen.
-		$version_hash = md5( 'convoca_caps_v2' );
+		// v3 (11/12/2026): el monitor pierde las capacidades del blog (core#148). Sin subir la marca,
+		// las instalaciones existentes se quedan con ellas: `register()` solo añade, nunca retira.
+		$version_hash = md5( 'convoca_caps_v3' );
 		if ( get_option( 'convoca_capabilities_hash' ) === $version_hash ) {
 			return;
 		}
 
 		self::register();
+		self::retirar_capacidades_de_blog();
 		update_option( 'convoca_capabilities_hash', $version_hash, false );
 	}
 }
