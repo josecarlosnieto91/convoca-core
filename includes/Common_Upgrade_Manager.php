@@ -67,7 +67,18 @@ class Common_Upgrade_Manager extends Upgrade_Manager {
 			'1.3.0' => array( $this, 'upgrade_to_1_3_0' ),
 			'1.4.0' => array( $this, 'upgrade_to_1_4_0' ),
 			'1.4.1' => array( $this, 'upgrade_to_1_4_0' ),
+			// 1.5.0 llegó con la cola de correo (core#151) y **sin** entrada aquí: `run_upgrades`
+			// no ejecutaba nada y el marcador avanzaba igual, así que en un sitio actualizado la
+			// tabla no se creaba nunca (core#152). `db_init` es idempotente (`dbDelta`).
+			'1.5.0' => array( Installer::class, 'db_init' ),
 		);
+	}
+
+	/**
+	 * Reparación de esquema: `db_init` crea o actualiza todas las tablas del núcleo.
+	 */
+	protected function reparar_esquema(): void {
+		Installer::db_init();
 	}
 
 	/**

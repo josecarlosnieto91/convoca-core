@@ -103,6 +103,26 @@ abstract class Upgrade_Manager {
 
 		try {
 			$this->run_upgrades( $saved, $current );
+
+			/*
+			 * El marcador no puede avanzar dando por hecho que alguien migró (core#152): al subir
+			 * `CONVOCA_COMMON_DB_VERSION` a 1.5.0 nadie registró la migración, `run_upgrades` no
+			 * ejecutó nada y el sitio quedó marcado como migrado **con la tabla de la cola de correo
+			 * sin crear**. Como `saved >= current` ya no se vuelve a intentar, el fallo es permanente.
+			 *
+			 * Ahora, cuando la versión de destino no tiene callback, se repara el esquema de todos
+			 * modos (idempotente) y queda un aviso en el registro. Si alguna vez vuelve a faltar una
+			 * entrada, el sitio se cura solo en vez de quedarse a medias en silencio.
+			 */
+			if ( ! $this->tiene_callback_para( $current ) ) {
+				$this->reparar_esquema();
+
+				Logger::warning(
+					"Sin migración registrada para la versión {$current} en {$this->get_transient_prefix()}: se reparó el esquema sin avanzar a ciegas.",
+					'System'
+				);
+			}
+
 			$this->update_db_version( $current );
 			$this->set_cache();
 		} finally {
@@ -119,6 +139,27 @@ abstract class Upgrade_Manager {
 		$this->clear_cache();
 		$this->maybe_upgrade();
 	}
+
+	/**
+	 * ¿Hay una migración registrada exactamente para esta versión?
+	 *
+	 * Sirve para no dar por migrado un sitio cuando se sube la constante de esquema sin registrar
+	 * el callback (core#152).
+	 */
+	protected function tiene_callback_para( string $version ): bool {
+		$callbacks = $this->get_upgrade_callbacks();
+
+		return isset( $callbacks[ $version ] );
+	}
+
+	/**
+	 * Reparación de esquema sin migración de datos.
+	 *
+	 * En el núcleo crea o actualiza tablas con `dbDelta`; en los demás gestores no hace nada salvo
+	 * que lo sobrescriban. Es lo que evita que un marcador que avanza sin callback deje el sitio a
+	 * medias (core#152).
+	 */
+	protected function reparar_esquema(): void {}
 
 	/**
 	 * Run all upgrade callbacks between the saved and current version.

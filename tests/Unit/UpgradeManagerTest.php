@@ -72,6 +72,20 @@ final class Upgrade_Manager_De_Prueba extends Upgrade_Manager {
 	protected function get_upgrade_callbacks(): array {
 		return $this->callbacks;
 	}
+
+	/**
+	 * Veces que se ha reparado el esquema.
+	 *
+	 * @var int
+	 */
+	public int $reparaciones = 0;
+
+	/**
+	 * Reparación de esquema observable desde el test.
+	 */
+	protected function reparar_esquema(): void {
+		++$this->reparaciones;
+	}
 }
 
 /**
@@ -287,5 +301,45 @@ final class UpgradeManagerTest extends TestCase {
 
 		$this->assertContains( array( $this->gestor, 'maybe_upgrade' ), (array) ( $GLOBALS['_wp_hooks']['admin_init'] ?? array() ) );
 		$this->assertContains( array( $this->gestor, 'force_version_check' ), (array) ( $GLOBALS['_wp_hooks']['upgrader_process_complete'] ?? array() ) );
+	}
+
+	/**
+	 * core#152: si la versión de destino no tiene migración registrada, el marcador no puede avanzar
+	 * en silencio dejando el esquema a medias: se repara el esquema y queda aviso.
+	 */
+	public function test_sin_migracion_para_la_version_de_destino_repara_el_esquema(): void {
+		$this->gestor->callbacks = array(
+			'1.0.0' => static function (): void {},
+		);
+
+		$GLOBALS['_wp_stores']['options']['convoca_prueba_db_version'] = '1.0.0';
+		$this->gestor->actual = '2.0.0';
+
+		$this->gestor->maybe_upgrade();
+
+		$this->assertSame( 1, $this->gestor->reparaciones, 'Tenía que reparar el esquema al no haber callback para 2.0.0.' );
+		$this->assertSame( '2.0.0', get_option( 'convoca_prueba_db_version' ), 'El marcador avanza una vez reparado el esquema.' );
+	}
+
+	/**
+	 * Y si la migración de la versión de destino **sí** existe, no hay reparación de más.
+	 */
+	public function test_con_migracion_para_la_version_de_destino_no_repara_de_mas(): void {
+		$ejecutada = 0;
+
+		$this->gestor->callbacks = array(
+			'2.0.0' => static function () use ( &$ejecutada ): void {
+				++$ejecutada;
+			},
+		);
+
+		$GLOBALS['_wp_stores']['options']['convoca_prueba_db_version'] = '1.0.0';
+		$this->gestor->actual = '2.0.0';
+
+		$this->gestor->maybe_upgrade();
+
+		$this->assertSame( 1, $ejecutada );
+		$this->assertSame( 0, $this->gestor->reparaciones );
+		$this->assertSame( '2.0.0', get_option( 'convoca_prueba_db_version' ) );
 	}
 }

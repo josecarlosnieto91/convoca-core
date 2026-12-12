@@ -1,3 +1,10 @@
+## [2.6.4] — 2026-12-12
+
+### Cambiado
+
+- **Actualizar crea la tabla de la cola de correo**
+- La version de esquema 1.5.0 subio sin migracion registrada: el marcador avanzaba y la tabla no se creaba. Ahora hay callback y, si falta, se repara el esquema.
+
 ## [2.6.3] — 2026-12-12
 
 ### Cambiado
