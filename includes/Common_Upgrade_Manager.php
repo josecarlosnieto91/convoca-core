@@ -38,6 +38,77 @@ class Common_Upgrade_Manager extends Upgrade_Manager {
 
 	public function __construct() {
 		$this->init();
+		add_action( 'admin_init', array( $this, 'revisar_tablas' ), 20 );
+	}
+
+	/**
+	 * ¿Están todas las tablas del núcleo?
+	 *
+	 * El marcador de esquema no basta: un sitio que llegó a una versión **sin** su migración se
+	 * queda marcado como migrado con la tabla sin crear, y `maybe_upgrade()` ya no vuelve a mirar
+	 * (core#152 — pasó en la demo y en la tienda: marcador 1.5.0 y `convoca_mail_queue` ausente).
+	 * Esto comprueba el **resultado** y no la intención: si falta una tabla, se crea.
+	 *
+	 * Cuesta cinco `SHOW TABLES` cada 12 horas y nada más.
+	 */
+	public function revisar_tablas(): void {
+		if ( get_transient( 'convoca_esquema_comprobado' ) ) {
+			return;
+		}
+
+		$faltan = $this->tablas_que_faltan();
+
+		if ( ! empty( $faltan ) ) {
+			Installer::db_init();
+
+			Logger::warning(
+				'Faltaban tablas del núcleo y se han creado: ' . implode( ', ', $faltan ),
+				'System'
+			);
+		}
+
+		set_transient( 'convoca_esquema_comprobado', 1, 12 * HOUR_IN_SECONDS );
+	}
+
+	/**
+	 * Tablas del núcleo que no existen en esta base.
+	 *
+	 * Separado de `revisar_tablas()` para poder probar la decisión sin ejecutar DDL: `db_init()`
+	 * usa `dbDelta`, que en la batería de pruebas no existe.
+	 *
+	 * @return string[]
+	 */
+	public function tablas_que_faltan(): array {
+		global $wpdb;
+
+		$faltan = array();
+
+		foreach ( self::tablas() as $tabla ) {
+			$existe = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $tabla ) );
+
+			if ( ! $existe ) {
+				$faltan[] = $tabla;
+			}
+		}
+
+		return $faltan;
+	}
+
+	/**
+	 * Tablas que crea `Installer::db_init()`.
+	 *
+	 * @return string[]
+	 */
+	public static function tablas(): array {
+		global $wpdb;
+
+		return array(
+			$wpdb->prefix . 'convoca_logs',
+			$wpdb->prefix . 'convoca_locks',
+			$wpdb->prefix . 'convoca_mail_queue',
+			$wpdb->prefix . 'convoca_plazas',
+			$wpdb->prefix . 'convoca_plazas_objetos',
+		);
 	}
 
 	protected function get_db_version(): string {

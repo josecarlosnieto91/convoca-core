@@ -1,3 +1,10 @@
+## [2.6.5] — 2026-12-12
+
+### Cambiado
+
+- **El esquema se comprueba por el resultado: crea las tablas que falten**
+- El marcador en 1.5.0 con la tabla de la cola ausente (demo y tienda). Si falta una tabla del nucleo, se crea.
+
 ## [2.6.4] — 2026-12-12
 
 ### Cambiado
