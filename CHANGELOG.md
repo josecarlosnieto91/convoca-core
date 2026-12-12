@@ -1,3 +1,10 @@
+## [2.6.6] — 2026-12-12
+
+### Cambiado
+
+- **Fuera el guardian de esquema: se queda la migracion registrada**
+- Se retira la comprobacion de tablas cada 12 h; la correccion de core#152 es la de 2.6.4 (callback 1.5.0 y reparacion cuando falta migracion).
+
 ## [2.6.5] — 2026-12-12
 
 ### Cambiado

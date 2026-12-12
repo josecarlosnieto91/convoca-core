@@ -1615,13 +1615,7 @@ if (!isset($GLOBALS['wpdb'])) {
             }
             // Como WordPress: SHOW TABLES LIKE 'x' devuelve el nombre si existe. Sin esto el
             // Logger cree que no hay tabla y no escribe, y el bloqueo cae al camino de opciones.
-            // `_wp_stores['tablas']` limita el catálogo: sirve para probar el caso contrario (que
-            // una tabla **no** exista), que es lo que pasó en la demo con la cola de correo (core#152).
             if (is_string($q) && preg_match("/SHOW TABLES LIKE '?([A-Za-z0-9_]+)'?/i", $q, $m)) {
-                if (isset($GLOBALS['_wp_stores']['tablas']) && is_array($GLOBALS['_wp_stores']['tablas'])) {
-                    return in_array($m[1], $GLOBALS['_wp_stores']['tablas'], true) ? $m[1] : null;
-                }
-
                 return $m[1];
             }
             // Propietario del cerrojo (core#46): se devuelve el que la prueba haya fijado.
