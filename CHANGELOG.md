@@ -1,3 +1,10 @@
+## [2.6.1] — 2026-12-12
+
+### Cambiado
+
+- **Partir la cola de correo para no subir el ratchet de phpmd**
+- phpmd_total subia a 132 frente a la base 127; los metodos largos se parten y vuelve a 127.
+
 ## [2.6.0] — 2026-12-12
 
 ### Cambiado

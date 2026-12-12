@@ -113,7 +113,7 @@ PDF. Se solicita confirmación antes de proceder.
 
 ## Version
 
-2.6.0
+2.6.1
 
 ## Changelog
 

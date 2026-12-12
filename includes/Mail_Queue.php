@@ -106,33 +106,14 @@ final class Mail_Queue {
 
 		global $wpdb;
 
-		$destinatarios = array_values( array_filter( array_map( 'strval', (array) ( $correo['to'] ?? array() ) ) ) );
-		if ( empty( $destinatarios ) ) {
+		$fila = self::fila_inicial( $correo, $motivo );
+		if ( null === $fila ) {
 			return 0;
 		}
 
-		$retraso = self::retraso( 1 );
-
-		// Todo el reloj de esta tabla va en UTC (`gmdate`), como los eventos de WordPress: mezclar
-		// hora local al escribir con UTC al comparar adelanta o atrasa los reintentos una hora.
-		$ahora = gmdate( 'Y-m-d H:i:s' );
-
 		$guardado = $wpdb->insert(
 			self::tabla(),
-			array(
-				'created_at'      => $ahora,
-				'next_attempt_at' => gmdate( 'Y-m-d H:i:s', time() + (int) $retraso ),
-				'attempts'        => 1,
-				'status'          => 'pendiente',
-				'recipients'      => wp_json_encode( $destinatarios ),
-				'subject'         => (string) ( $correo['subject'] ?? '' ),
-				'body'            => (string) ( $correo['body'] ?? '' ),
-				'headers'         => wp_json_encode( array_values( (array) ( $correo['headers'] ?? array() ) ) ),
-				'attachments'     => wp_json_encode( array_values( (array) ( $correo['attachments'] ?? array() ) ) ),
-				'plugin'          => (string) ( $correo['plugin'] ?? '' ),
-				'template'        => (string) ( $correo['template'] ?? '' ),
-				'last_error'      => '' !== $motivo ? $motivo : __( 'El envío falló.', 'convoca-core' ),
-			),
+			$fila,
 			array( '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
 
@@ -141,16 +122,17 @@ final class Mail_Queue {
 			return 0;
 		}
 
-		$id = (int) $wpdb->insert_id;
+		$id      = (int) $wpdb->insert_id;
+		$retraso = (int) self::retraso( 1 );
 
 		// El primer reintento no espera a la pasada horaria.
-		wp_schedule_single_event( time() + (int) $retraso, self::HOOK );
+		wp_schedule_single_event( time() + $retraso, self::HOOK );
 
 		Logger::warning(
 			sprintf(
 				'Correo %d encolado para reintento en %d s (%s/%s).',
 				$id,
-				(int) $retraso,
+				$retraso,
 				(string) ( $correo['plugin'] ?? 'convoca-core' ),
 				(string) ( $correo['template'] ?? 'sin plantilla' )
 			),
@@ -158,6 +140,39 @@ final class Mail_Queue {
 		);
 
 		return $id;
+	}
+
+	/**
+	 * Fila tal cual se guarda, o null si no hay destinatarios.
+	 *
+	 * @param array<string, mixed> $correo Correo ya montado.
+	 * @param string               $motivo Qué pasó en el primer intento.
+	 * @return array<string, mixed>|null
+	 */
+	private static function fila_inicial( array $correo, string $motivo ): ?array {
+		$destinatarios = array_values( array_filter( array_map( 'strval', (array) ( $correo['to'] ?? array() ) ) ) );
+		if ( empty( $destinatarios ) ) {
+			return null;
+		}
+
+		// Todo el reloj de esta tabla va en UTC (`gmdate`), como los eventos de WordPress: mezclar
+		// hora local al escribir con UTC al comparar adelanta o atrasa los reintentos una hora.
+		$retraso = (int) self::retraso( 1 );
+
+		return array(
+			'created_at'      => gmdate( 'Y-m-d H:i:s' ),
+			'next_attempt_at' => gmdate( 'Y-m-d H:i:s', time() + $retraso ),
+			'attempts'        => 1,
+			'status'          => 'pendiente',
+			'recipients'      => wp_json_encode( $destinatarios ),
+			'subject'         => (string) ( $correo['subject'] ?? '' ),
+			'body'            => (string) ( $correo['body'] ?? '' ),
+			'headers'         => wp_json_encode( array_values( (array) ( $correo['headers'] ?? array() ) ) ),
+			'attachments'     => wp_json_encode( array_values( (array) ( $correo['attachments'] ?? array() ) ) ),
+			'plugin'          => (string) ( $correo['plugin'] ?? '' ),
+			'template'        => (string) ( $correo['template'] ?? '' ),
+			'last_error'      => '' !== $motivo ? $motivo : __( 'El envío falló.', 'convoca-core' ),
+		);
 	}
 
 	/**
@@ -197,11 +212,22 @@ final class Mail_Queue {
 	 * Cuerpo de la pasada, ya con el cerrojo tomado.
 	 */
 	private static function procesar_con_cerrojo(): void {
+		foreach ( self::filas_vencidas() as $fila ) {
+			self::atender( (array) $fila );
+		}
+	}
+
+	/**
+	 * Filas que ya toca mandar, devolviendo antes a la cola las que quedaron a medias.
+	 *
+	 * Una fila «enviando» de hace más de diez minutos es de un proceso que murió.
+	 *
+	 * @return array<int, object>
+	 */
+	private static function filas_vencidas(): array {
 		global $wpdb;
 		$tabla = self::tabla();
-		$ahora = gmdate( 'Y-m-d H:i:s' );
 
-		// Una fila «enviando» de hace más de diez minutos es de un proceso que murió: vuelve a la cola.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- nombre de tabla propio.
 		$wpdb->query(
 			$wpdb->prepare(
@@ -211,48 +237,49 @@ final class Mail_Queue {
 		);
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- nombre de tabla propio.
-		$filas = $wpdb->get_results(
+		return (array) $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM $tabla WHERE status = 'pendiente' AND next_attempt_at <= %s ORDER BY id ASC LIMIT 20",
-				$ahora
+				gmdate( 'Y-m-d H:i:s' )
 			)
 		);
+	}
 
-		foreach ( (array) $filas as $fila ) {
-			// `get_results()` devuelve objetos; se pasan a array para que el tipo sea explícito y
-			// no dependa de la forma en que cada llamada pide las filas.
-			$fila = (array) $fila;
-			$id   = (int) $fila['id'];
+	/**
+	 * Reclama una fila y la manda; si sale, la borra, y si no, la reprograma.
+	 *
+	 * @param array<string, mixed> $fila Fila de la cola.
+	 */
+	private static function atender( array $fila ): void {
+		global $wpdb;
+		$tabla = self::tabla();
+		$id    = (int) $fila['id'];
 
-			// Reclamo atómico: si otra pasada la cogió, esta no la manda.
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- nombre de tabla propio.
-			$reclamada = $wpdb->query(
-				$wpdb->prepare( "UPDATE $tabla SET status = 'enviando' WHERE id = %d AND status = 'pendiente'", $id )
-			);
-			if ( ! $reclamada ) {
-				continue;
-			}
-
-			if ( self::entregar( $fila ) ) {
-				$wpdb->delete( $tabla, array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- entrega única.
-				Logger::info(
-					sprintf( 'Correo %d entregado al reintento %d.', $id, (int) $fila['attempts'] ),
-					'Core/Mailer'
-				);
-
-				/**
-				 * Un correo que había fallado acaba de entregarse.
-				 *
-				 * @param int                  $id     Id de la fila.
-				 * @param array<string, mixed> $fila   Fila completa (destinatarios, asunto, plugin, plantilla).
-				 * @param int    $intentos Intentos realizados.
-				 */
-				do_action( 'convoca_mail_entregado', $id, $fila, (int) $fila['attempts'] );
-				continue;
-			}
-
-			self::reprogramar( $fila );
+		// Reclamo atómico: si otra pasada la cogió, esta no la manda.
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- nombre de tabla propio.
+		$reclamada = $wpdb->query(
+			$wpdb->prepare( "UPDATE $tabla SET status = 'enviando' WHERE id = %d AND status = 'pendiente'", $id )
+		);
+		if ( ! $reclamada ) {
+			return;
 		}
+
+		if ( ! self::entregar( $fila ) ) {
+			self::reprogramar( $fila );
+			return;
+		}
+
+		$wpdb->delete( $tabla, array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- entrega única.
+		Logger::info( sprintf( 'Correo %d entregado al reintento %d.', $id, (int) $fila['attempts'] ), 'Core/Mailer' );
+
+		/**
+		 * Un correo que había fallado acaba de entregarse.
+		 *
+		 * @param int                  $id       Id de la fila.
+		 * @param array<string, mixed> $fila     Fila completa (destinatarios, asunto, plugin, plantilla).
+		 * @param int                  $intentos Intentos realizados.
+		 */
+		do_action( 'convoca_mail_entregado', $id, $fila, (int) $fila['attempts'] );
 	}
 
 	/**

@@ -99,29 +99,75 @@ final class Cola_De_Correo {
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
 		}
 
-		$estado = isset( $_GET['estado'] ) ? sanitize_key( wp_unslash( $_GET['estado'] ) ) : '';
-		if ( ! in_array( $estado, Mail_Queue::ESTADOS, true ) ) {
-			$estado = '';
-		}
-
-		$filas = Mail_Queue::listar( $estado, 200 );
+		$estado = self::estado_pedido();
 
 		echo '<div class="wrap">';
 		echo '<h1>' . esc_html__( 'Cola de correo', 'convoca-core' ) . '</h1>';
 		echo '<p>' . esc_html__( 'Correos que fallaron al enviarse y esperan reintento. Se reintentan solos con espera creciente; aquí se pueden mirar, reintentar a mano o dar por perdidos.', 'convoca-core' ) . '</p>';
 
-		if ( isset( $_GET['hecho'] ) ) {
-			$clase = '1' === (string) $_GET['hecho'] ? 'notice-success' : 'notice-error';
-			$texto = '1' === (string) $_GET['hecho']
-				? __( 'Hecho.', 'convoca-core' )
-				: __( 'No se pudo completar la acción.', 'convoca-core' );
-			echo '<div class="notice ' . esc_attr( $clase ) . ' is-dismissible"><p>' . esc_html( $texto ) . '</p></div>';
+		self::aviso_de_accion();
+		self::filtros( $estado );
+
+		$filas = Mail_Queue::listar( $estado, 200 );
+
+		if ( empty( $filas ) ) {
+			echo '<p><em>' . esc_html__( 'No hay correos en este estado.', 'convoca-core' ) . '</em></p></div>';
+			return;
 		}
 
+		echo '<table class="widefat striped">';
+		self::cabecera();
+		echo '<tbody>';
+
+		foreach ( $filas as $fila ) {
+			self::fila( $fila, $estado );
+		}
+
+		echo '</tbody></table>';
+		echo '</div>';
+	}
+
+	/**
+	 * Estado pedido por la URL, saneado contra los estados reales.
+	 *
+	 * @return string
+	 */
+	private static function estado_pedido(): string {
+		$estado = isset( $_GET['estado'] ) ? sanitize_key( wp_unslash( $_GET['estado'] ) ) : '';
+
+		return in_array( $estado, Mail_Queue::ESTADOS, true ) ? $estado : '';
+	}
+
+	/**
+	 * Aviso de «hecho» o de «no se pudo», si se viene de una acción.
+	 */
+	private static function aviso_de_accion(): void {
+		if ( ! isset( $_GET['hecho'] ) ) {
+			return;
+		}
+
+		$bien  = '1' === (string) $_GET['hecho'];
+		$clase = $bien ? 'notice-success' : 'notice-error';
+		$texto = $bien ? __( 'Hecho.', 'convoca-core' ) : __( 'No se pudo completar la acción.', 'convoca-core' );
+
+		echo '<div class="notice ' . esc_attr( $clase ) . ' is-dismissible"><p>' . esc_html( $texto ) . '</p></div>';
+	}
+
+	/**
+	 * Enlaces de filtro por estado.
+	 *
+	 * @param string $estado Estado activo.
+	 */
+	private static function filtros( string $estado ): void {
+		$pestanas = array(
+			''          => __( 'Todas', 'convoca-core' ),
+			'pendiente' => __( 'Pendientes', 'convoca-core' ),
+			'muerto'    => __( 'Con error', 'convoca-core' ),
+			'enviando'  => __( 'En curso', 'convoca-core' ),
+		);
+
 		echo '<p>';
-		foreach ( array(
-			'' => __( 'Todas', 'convoca-core' ), 'pendiente' => __( 'Pendientes', 'convoca-core' ), 'muerto' => __( 'Con error', 'convoca-core' ), 'enviando' => __( 'En curso', 'convoca-core' )
-		) as $clave => $etiqueta ) {
+		foreach ( $pestanas as $clave => $etiqueta ) {
 			$url    = add_query_arg(
 				array(
 					'page'   => self::SLUG,
@@ -133,15 +179,13 @@ final class Cola_De_Correo {
 			echo '<a href="' . esc_url( $url ) . '" style="margin-right:14px;' . esc_attr( $actual ) . '">' . esc_html( $etiqueta ) . '</a>';
 		}
 		echo '</p>';
+	}
 
-		if ( empty( $filas ) ) {
-			echo '<p><em>' . esc_html__( 'No hay correos en este estado.', 'convoca-core' ) . '</em></p></div>';
-			return;
-		}
-
-		echo '<table class="widefat striped">';
-		echo '<thead><tr>';
-		foreach ( array(
+	/**
+	 * Cabecera de la tabla.
+	 */
+	private static function cabecera(): void {
+		$titulos = array(
 			__( 'Id', 'convoca-core' ),
 			__( 'Cuándo', 'convoca-core' ),
 			__( 'Destinatarios', 'convoca-core' ),
@@ -152,31 +196,39 @@ final class Cola_De_Correo {
 			__( 'Próximo intento', 'convoca-core' ),
 			__( 'Último error', 'convoca-core' ),
 			__( 'Acciones', 'convoca-core' ),
-		) as $titulo ) {
+		);
+
+		echo '<thead><tr>';
+		foreach ( $titulos as $titulo ) {
 			echo '<th>' . esc_html( $titulo ) . '</th>';
 		}
-		echo '</tr></thead><tbody>';
+		echo '</tr></thead>';
+	}
 
-		foreach ( $filas as $fila ) {
-			$destinatarios = json_decode( (string) ( $fila['recipients'] ?? '' ), true );
-			$destinatarios = is_array( $destinatarios ) ? implode( ', ', $destinatarios ) : (string) ( $fila['recipients'] ?? '' );
+	/**
+	 * Una fila de la tabla.
+	 *
+	 * @param array<string, mixed> $fila   Fila de la cola.
+	 * @param string               $estado Filtro activo.
+	 */
+	private static function fila( array $fila, string $estado ): void {
+		$id            = (int) ( $fila['id'] ?? 0 );
+		$destinatarios = json_decode( (string) ( $fila['recipients'] ?? '' ), true );
+		$destinatarios = is_array( $destinatarios ) ? implode( ', ', $destinatarios ) : (string) ( $fila['recipients'] ?? '' );
+		$proximo       = (string) ( $fila['next_attempt_at'] ?? '' );
 
-			echo '<tr>';
-			echo '<td>' . (int) ( $fila['id'] ?? 0 ) . '</td>';
-			echo '<td>' . esc_html( self::local( (string) ( $fila['created_at'] ?? '' ) ) ) . '</td>';
-			echo '<td>' . esc_html( $destinatarios ) . '</td>';
-			echo '<td>' . esc_html( (string) ( $fila['subject'] ?? '' ) ) . '</td>';
-			echo '<td>' . esc_html( trim( (string) ( $fila['plugin'] ?? '' ) . '/' . (string) ( $fila['template'] ?? '' ), '/' ) ) . '</td>';
-			echo '<td>' . (int) ( $fila['attempts'] ?? 0 ) . '</td>';
-			echo '<td>' . esc_html( (string) ( $fila['status'] ?? '' ) ) . '</td>';
-			echo '<td>' . esc_html( '' !== (string) ( $fila['next_attempt_at'] ?? '' ) ? self::local( (string) $fila['next_attempt_at'] ) : '—' ) . '</td>';
-			echo '<td>' . esc_html( (string) ( $fila['last_error'] ?? '' ) ) . '</td>';
-			echo '<td>' . self::botones( (int) ( $fila['id'] ?? 0 ), (string) ( $fila['status'] ?? '' ), $estado ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- lo construye `botones()` con todo escapado.
-			echo '</tr>';
-		}
-
-		echo '</tbody></table>';
-		echo '</div>';
+		echo '<tr>';
+		echo '<td>' . $id . '</td>';
+		echo '<td>' . esc_html( self::local( (string) ( $fila['created_at'] ?? '' ) ) ) . '</td>';
+		echo '<td>' . esc_html( $destinatarios ) . '</td>';
+		echo '<td>' . esc_html( (string) ( $fila['subject'] ?? '' ) ) . '</td>';
+		echo '<td>' . esc_html( trim( (string) ( $fila['plugin'] ?? '' ) . '/' . (string) ( $fila['template'] ?? '' ), '/' ) ) . '</td>';
+		echo '<td>' . (int) ( $fila['attempts'] ?? 0 ) . '</td>';
+		echo '<td>' . esc_html( (string) ( $fila['status'] ?? '' ) ) . '</td>';
+		echo '<td>' . esc_html( '' !== $proximo ? self::local( $proximo ) : '—' ) . '</td>';
+		echo '<td>' . esc_html( (string) ( $fila['last_error'] ?? '' ) ) . '</td>';
+		echo '<td>' . self::botones( $id, (string) ( $fila['status'] ?? '' ), $estado ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- lo construye `botones()` con todo escapado.
+		echo '</tr>';
 	}
 
 	/**
