@@ -2,38 +2,37 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Content-Transfer-Encoding: 8bit\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"MIME-Version: 1.0\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T23:10:26+00:00\n"
-"Project-Id-Version: Convoca Core 2.5.65\n"
+"Project-Id-Version: Convoca Core 2.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-12T08:39:51+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: convoca-core\n"
-"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: convoca-core.php:3
+#: convoca-core.php
 #: includes/Admin_Setup_Wizard.php:257
 msgid "Convoca Core"
 msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: convoca-core.php:4
-#: convoca-core.php:11
+#: convoca-core.php
 msgid "https://getconvoca.app"
 msgstr ""
 
 #. Description of the plugin
-#: convoca-core.php:5
+#: convoca-core.php
 msgid "Common functions, validation, logging, and shared infrastructure."
 msgstr ""
 
 #. Author of the plugin
-#: convoca-core.php:10
+#: convoca-core.php
 msgid "Jose Carlos Nieto Ramos"
 msgstr ""
 
@@ -70,7 +69,10 @@ msgstr ""
 #: includes/admin-appearance.php:330
 #: includes/admin-appearance.php:412
 #: includes/admin-appearance.php:531
-#: includes/admin-global-menu.php:72
+#: includes/admin-global-menu.php:119
+#: includes/admin-global-menu.php:156
+#: includes/Admin/Cola_De_Correo.php:66
+#: includes/Admin/Cola_De_Correo.php:99
 #: includes/Admin_Backup.php:70
 #: includes/Admin_Backup.php:165
 #: includes/Admin_Backup.php:430
@@ -95,7 +97,8 @@ msgid "Importe"
 msgstr ""
 
 #: includes/admin-appearance.php:215
-#: includes/admin-global-menu.php:147
+#: includes/admin-global-menu.php:231
+#: includes/Admin/Cola_De_Correo.php:151
 #: includes/License_Manager.php:462
 msgid "Estado"
 msgstr ""
@@ -105,7 +108,7 @@ msgid "Método"
 msgstr ""
 
 #: includes/admin-appearance.php:215
-#: includes/admin-global-menu.php:147
+#: includes/admin-global-menu.php:231
 #: includes/Admin_Logs_List.php:57
 msgid "Fecha"
 msgstr ""
@@ -115,7 +118,7 @@ msgid "Listado de Pagos"
 msgstr ""
 
 #: includes/admin-appearance.php:442
-#: includes/admin-global-menu.php:58
+#: includes/admin-global-menu.php:66
 msgid "Registros del Sistema"
 msgstr ""
 
@@ -199,147 +202,303 @@ msgstr ""
 msgid "Generar memoria PDF"
 msgstr ""
 
-#: includes/admin-appearance.php:612
+#: includes/admin-appearance.php:614
 msgid "Tendencia (6 meses)"
 msgstr ""
 
-#: includes/admin-appearance.php:638
+#: includes/admin-appearance.php:640
 msgid "Ingresos mensuales"
 msgstr ""
 
-#: includes/admin-appearance.php:658
+#: includes/admin-appearance.php:660
 msgid "Inscripciones por estado"
 msgstr ""
 
-#: includes/admin-appearance.php:677
+#: includes/admin-appearance.php:679
 msgid "Métodos de pago (mes)"
 msgstr ""
 
-#: includes/admin-appearance.php:696
+#: includes/admin-appearance.php:698
 msgid "Últimos 7 días — Pagos"
 msgstr ""
 
-#: includes/admin-global-menu.php:39
-#: includes/admin-global-menu.php:40
+#: includes/admin-global-menu.php:47
+#: includes/admin-global-menu.php:48
+#: includes/admin-global-menu.php:125
 msgid "Salud del Sistema"
 msgstr ""
 
-#: includes/admin-global-menu.php:49
-#: includes/admin-global-menu.php:50
+#: includes/admin-global-menu.php:57
+#: includes/admin-global-menu.php:58
+#: includes/admin-global-menu.php:123
 msgid "Panel de Control"
 msgstr ""
 
-#: includes/admin-global-menu.php:59
+#: includes/admin-global-menu.php:67
+#: includes/admin-global-menu.php:124
 #: includes/Admin_Backup.php:129
 msgid "Registros"
 msgstr ""
 
-#: includes/admin-global-menu.php:78
+#: includes/admin-global-menu.php:106
+#: includes/admin-global-menu.php:107
+#: includes/admin-global-menu.php:135
+msgid "Sistema"
+msgstr ""
+
+#: includes/admin-global-menu.php:123
+msgid "Socios, altas, inscripciones e ingresos de un vistazo."
+msgstr ""
+
+#: includes/admin-global-menu.php:124
+msgid "Lo que ha hecho el sistema, con su contexto."
+msgstr ""
+
+#: includes/admin-global-menu.php:125
+msgid "Diagnóstico de los plugins y las tablas."
+msgstr ""
+
+#: includes/admin-global-menu.php:126
+#: includes/admin-global-menu.php:209
+#: includes/admin-global-menu.php:210
+#: includes/admin-global-menu.php:228
+msgid "Notificaciones"
+msgstr ""
+
+#: includes/admin-global-menu.php:126
+msgid "Avisos enviados a los administradores."
+msgstr ""
+
+#: includes/admin-global-menu.php:127
+msgid "Asistente de configuración"
+msgstr ""
+
+#: includes/admin-global-menu.php:127
+msgid "Primeros pasos del sitio."
+msgstr ""
+
+#: includes/admin-global-menu.php:128
+#: includes/Admin_Backup.php:65
+msgid "Copia de Seguridad"
+msgstr ""
+
+#: includes/admin-global-menu.php:128
+msgid "Exportar, importar y mantener los datos."
+msgstr ""
+
+#: includes/admin-global-menu.php:129
+#: includes/Site_Settings.php:58
+#: includes/Site_Settings.php:59
+#: includes/Site_Settings.php:267
+msgid "Sitio"
+msgstr ""
+
+#: includes/admin-global-menu.php:129
+msgid "Identidad del sitio y claves heredadas."
+msgstr ""
+
+#: includes/admin-global-menu.php:130
+#: includes/Uninstall_Settings.php:32
+#: includes/Uninstall_Settings.php:33
+msgid "Desinstalación"
+msgstr ""
+
+#: includes/admin-global-menu.php:130
+msgid "Qué se borra al desinstalar Convoca."
+msgstr ""
+
+#: includes/admin-global-menu.php:131
+#: includes/Admin/Cola_De_Correo.php:53
+#: includes/Admin/Cola_De_Correo.php:54
+#: includes/Admin/Cola_De_Correo.php:110
+msgid "Cola de correo"
+msgstr ""
+
+#: includes/admin-global-menu.php:131
+msgid "Correos que fallaron y esperan reintento."
+msgstr ""
+
+#: includes/admin-global-menu.php:136
+msgid "Pantallas de mantenimiento. Se tocan poco: por eso no ocupan el menú del día a día."
+msgstr ""
+
+#: includes/admin-global-menu.php:162
 msgid "Salud del Sistema Convoca"
 msgstr ""
 
-#: includes/admin-global-menu.php:79
+#: includes/admin-global-menu.php:163
 msgid "Diagnóstico consolidado de todos los plugins del ecosistema."
 msgstr ""
 
-#: includes/admin-global-menu.php:80
+#: includes/admin-global-menu.php:164
 msgid "Forzar comprobación"
 msgstr ""
 
-#: includes/admin-global-menu.php:89
+#: includes/admin-global-menu.php:173
 msgid "Convoca Core — Versión"
 msgstr ""
 
-#: includes/admin-global-menu.php:94
+#: includes/admin-global-menu.php:178
 msgid "Convoca Core — Nivel de log"
 msgstr ""
 
 #. translators: %s: configured log level
-#: includes/admin-global-menu.php:98
+#: includes/admin-global-menu.php:182
 #, php-format
 msgid "Nivel: %s (opción convoca_log_level, solo lectura)."
 msgstr ""
 
 #. translators: %s: database table name
-#: includes/admin-global-menu.php:109
+#: includes/admin-global-menu.php:193
 #: includes/Admin_Setup_Wizard.php:263
 #, php-format
 msgid "Tabla %s"
 msgstr ""
 
-#: includes/admin-global-menu.php:111
+#: includes/admin-global-menu.php:195
 msgid "OK"
 msgstr ""
 
-#: includes/admin-global-menu.php:111
+#: includes/admin-global-menu.php:195
 msgid "No encontrada. Desactiva y reactiva Convoca Core."
 msgstr ""
 
-#: includes/admin-global-menu.php:115
+#: includes/admin-global-menu.php:199
 msgid "Diagnóstico completo del ecosistema"
 msgstr ""
 
-#: includes/admin-global-menu.php:125
-#: includes/admin-global-menu.php:126
-#: includes/admin-global-menu.php:144
-msgid "Notificaciones"
-msgstr ""
-
-#: includes/admin-global-menu.php:135
+#: includes/admin-global-menu.php:219
 msgid "Access denied."
 msgstr ""
 
 #. translators: %d: total number of notifications.
-#: includes/admin-global-menu.php:145
+#: includes/admin-global-menu.php:229
 #, php-format
 msgid "Total: %d notificaciones"
 msgstr ""
 
-#: includes/admin-global-menu.php:147
+#: includes/admin-global-menu.php:231
 #: includes/License_Manager.php:484
 msgid "Tipo"
 msgstr ""
 
-#: includes/admin-global-menu.php:147
+#: includes/admin-global-menu.php:231
 #: includes/Admin_Logs_List.php:60
 msgid "Mensaje"
 msgstr ""
 
-#: includes/admin-global-menu.php:150
+#: includes/admin-global-menu.php:234
 #: includes/Notifications.php:277
 msgid "No hay notificaciones."
 msgstr ""
 
-#: includes/admin-global-menu.php:161
+#: includes/admin-global-menu.php:245
 msgid "No leída"
 msgstr ""
 
-#: includes/admin-global-menu.php:161
+#: includes/admin-global-menu.php:245
 msgid "Leída"
 msgstr ""
 
-#: includes/admin-global-menu.php:276
+#: includes/admin-global-menu.php:360
 msgid "No se ha podido conectar con el servidor. Comprueba tu conexión y vuelve a intentarlo."
 msgstr ""
 
-#: includes/admin-global-menu.php:277
+#: includes/admin-global-menu.php:361
 msgid "Tu sesión ha caducado. Recarga la página (F5) y vuelve a iniciar sesión."
 msgstr ""
 
-#: includes/admin-global-menu.php:278
+#: includes/admin-global-menu.php:362
 msgid "No se ha podido completar la operación en este sitio. Recarga la página y vuelve a intentarlo; si el problema continúa, avisa a la asociación."
 msgstr ""
 
-#: includes/admin-global-menu.php:279
+#: includes/admin-global-menu.php:363
 msgid "El servicio no está disponible en este momento. Vuelve a intentarlo en unos minutos."
 msgstr ""
 
-#: includes/admin-global-menu.php:280
+#: includes/admin-global-menu.php:364
 msgid "El servidor ha devuelto una respuesta inesperada. Recarga la página y vuelve a intentarlo."
 msgstr ""
 
-#: includes/admin-global-menu.php:281
+#: includes/admin-global-menu.php:365
 msgid "No se ha podido completar la operación. Vuelve a intentarlo; si el problema continúa, avisa a la asociación."
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:111
+msgid "Correos que fallaron al enviarse y esperan reintento. Se reintentan solos con espera creciente; aquí se pueden mirar, reintentar a mano o dar por perdidos."
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:116
+msgid "Hecho."
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:117
+msgid "No se pudo completar la acción."
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:123
+msgid "Todas"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:123
+msgid "Pendientes"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:123
+msgid "Con error"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:123
+msgid "En curso"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:138
+msgid "No hay correos en este estado."
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:145
+msgid "Id"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:146
+msgid "Cuándo"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:147
+msgid "Destinatarios"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:148
+msgid "Asunto"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:149
+msgid "Origen"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:150
+msgid "Intentos"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:152
+msgid "Próximo intento"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:153
+msgid "Último error"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:154
+msgid "Acciones"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:199
+msgid "Reintentar ahora"
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:202
+#: includes/Notifications.php:293
+msgid "Descartar"
 msgstr ""
 
 #. translators: %d: number of checks run
@@ -364,8 +523,8 @@ msgstr ""
 msgid "Sin datos todavía"
 msgstr ""
 
-#: includes/Admin_Backup.php:65
-msgid "Copia de Seguridad"
+#: includes/Admin_Analytics.php:641
+msgid "Pendiente de acción"
 msgstr ""
 
 #: includes/Admin_Backup.php:78
@@ -697,10 +856,12 @@ msgstr ""
 msgid "Activa Convoca Core."
 msgstr ""
 
+#. translators: %s: database table name
 #: includes/Admin_Setup_Wizard.php:263
 msgid "Correcto."
 msgstr ""
 
+#. translators: %s: database table name
 #: includes/Admin_Setup_Wizard.php:263
 msgid "No encontrada."
 msgstr ""
@@ -1017,6 +1178,7 @@ msgstr ""
 msgid "Los 6 módulos están instalados y activos."
 msgstr ""
 
+#. translators: %d: número de módulos activos de 6
 #: includes/Admin_Setup_Wizard.php:998
 #, php-format
 msgid "%d de 6 módulos activos."
@@ -1189,91 +1351,99 @@ msgstr ""
 msgid "Ver informes"
 msgstr ""
 
-#: includes/Capabilities.php:101
+#: includes/Capabilities.php:103
 msgid "Editar entradas"
 msgstr ""
 
-#: includes/Capabilities.php:105
+#: includes/Capabilities.php:107
 msgid "Editar entradas de otros"
 msgstr ""
 
-#: includes/Capabilities.php:109
+#: includes/Capabilities.php:111
 msgid "Editar entradas publicadas"
 msgstr ""
 
-#: includes/Capabilities.php:113
+#: includes/Capabilities.php:115
 msgid "Publicar entradas"
 msgstr ""
 
-#: includes/Capabilities.php:117
+#: includes/Capabilities.php:119
 msgid "Borrar entradas"
 msgstr ""
 
-#: includes/Capabilities.php:121
+#: includes/Capabilities.php:123
 msgid "Borrar entradas de otros"
 msgstr ""
 
-#: includes/Capabilities.php:125
+#: includes/Capabilities.php:127
 msgid "Borrar entradas publicadas"
 msgstr ""
 
-#: includes/Capabilities.php:129
+#: includes/Capabilities.php:131
 msgid "Leer entradas privadas"
 msgstr ""
 
-#: includes/Capabilities.php:133
+#: includes/Capabilities.php:135
 msgid "Hacer check-in de asistentes"
 msgstr ""
 
-#: includes/Capabilities.php:137
+#: includes/Capabilities.php:139
 msgid "Gestionar evaluaciones"
 msgstr ""
 
-#: includes/Capabilities.php:141
+#: includes/Capabilities.php:143
 msgid "Ver informes de actividades"
 msgstr ""
 
-#: includes/Capabilities.php:147
+#: includes/Capabilities.php:149
 msgid "Gestionar horas de voluntarios (aprobar)"
 msgstr ""
 
-#: includes/Capabilities.php:151
+#: includes/Capabilities.php:153
 msgid "Exportar listado de socios"
 msgstr ""
 
-#: includes/Capabilities.php:155
+#: includes/Capabilities.php:157
 msgid "Gestionar webhooks"
 msgstr ""
 
-#: includes/Capabilities.php:161
+#: includes/Capabilities.php:163
 msgid "Ver pagos y dashboard"
 msgstr ""
 
-#: includes/Capabilities.php:165
+#: includes/Capabilities.php:167
 msgid "Gestionar pagos manualmente"
 msgstr ""
 
-#: includes/Capabilities.php:171
+#: includes/Capabilities.php:173
 msgid "Ver logs del sistema"
 msgstr ""
 
-#: includes/Capabilities.php:175
+#: includes/Capabilities.php:177
 msgid "Gestionar copias de seguridad"
 msgstr ""
 
-#: includes/Capabilities.php:202
+#: includes/Capabilities.php:204
 msgid "Socio"
 msgstr ""
 
-#: includes/Capabilities.php:203
+#: includes/Capabilities.php:205
 msgid "Voluntario Aprobado"
 msgstr ""
 
-#: includes/Capabilities.php:204
+#: includes/Capabilities.php:206
 msgid "Monitor de Actividad"
 msgstr ""
 
-#: includes/Capabilities.php:288
+#: includes/Capabilities.php:336
+msgid "Tu rol no gestiona el blog del sitio."
+msgstr ""
+
+#: includes/Capabilities.php:337
+msgid "Acceso denegado"
+msgstr ""
+
+#: includes/Capabilities.php:398
 msgid "Tu rol no puede crear ni publicar entradas del blog."
 msgstr ""
 
@@ -1469,6 +1639,7 @@ msgstr ""
 msgid "El servidor de licencias no ha confirmado la desactivación. Se reintentará solo; si quieres desactivarla aquí igualmente, vuelve a intentarlo con «Desactivar de todas formas»."
 msgstr ""
 
+#. translators: %d: HTTP status code of the license server.
 #: includes/License_Manager.php:395
 #, php-format
 msgid "Licencia desactivada en este sitio. El servidor no respondió (HTTP %d), así que la plaza puede seguir ocupada allí: se reintentará al reactivarla."
@@ -1548,6 +1719,34 @@ msgstr ""
 msgid "Funcionalidades"
 msgstr ""
 
+#: includes/Mailer.php:121
+msgid "El servidor de correo rechazó el envío."
+msgstr ""
+
+#: includes/Mail_Queue.php:134
+msgid "El envío falló."
+msgstr ""
+
+#: includes/Mail_Queue.php:276
+msgid "Agotó los intentos."
+msgstr ""
+
+#: includes/Mail_Queue.php:294
+msgid "El envío falló otra vez."
+msgstr ""
+
+#: includes/Mail_Queue.php:385
+msgid "Descartado a mano desde la cola."
+msgstr ""
+
+#: includes/Mail_Queue.php:458
+msgid "correos con error en la cola"
+msgstr ""
+
+#: includes/Mail_Queue.php:464
+msgid "correos esperando reintento"
+msgstr ""
+
 #: includes/Memory_Report.php:135
 msgid "Error al generar la memoria."
 msgstr ""
@@ -1568,10 +1767,6 @@ msgstr ""
 
 #: includes/Notifications.php:291
 msgid "atrás"
-msgstr ""
-
-#: includes/Notifications.php:293
-msgid "Descartar"
 msgstr ""
 
 #: includes/Notifications.php:300
@@ -1761,12 +1956,6 @@ msgstr ""
 msgid "No se pudo crear el archivo de protección index.php en %s."
 msgstr ""
 
-#: includes/Site_Settings.php:58
-#: includes/Site_Settings.php:59
-#: includes/Site_Settings.php:267
-msgid "Sitio"
-msgstr ""
-
 #: includes/Site_Settings.php:261
 msgid "No tienes permisos para ver esta página."
 msgstr ""
@@ -1853,11 +2042,6 @@ msgstr ""
 
 #: includes/System_Checks.php:116
 msgid "Plugin no activo."
-msgstr ""
-
-#: includes/Uninstall_Settings.php:32
-#: includes/Uninstall_Settings.php:33
-msgid "Desinstalación"
 msgstr ""
 
 #: includes/Uninstall_Settings.php:73
@@ -2011,60 +2195,4 @@ msgstr ""
 
 #: includes/Webhook_Manager.php:850
 msgid "Test ping from "
-msgstr ""
-
-#: includes/Capabilities.php
-msgid "Acceso denegado"
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Asistente de configuración"
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Avisos enviados a los administradores."
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Diagnóstico de los plugins y las tablas."
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Exportar, importar y mantener los datos."
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Identidad del sitio y claves heredadas."
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Lo que ha hecho el sistema, con su contexto."
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Pantallas de mantenimiento. Se tocan poco: por eso no ocupan el menú del día a día."
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Primeros pasos del sitio."
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Qué se borra al desinstalar Convoca."
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Sistema"
-msgstr ""
-
-#: includes/admin-global-menu.php
-msgid "Socios, altas, inscripciones e ingresos de un vistazo."
-msgstr ""
-
-#: includes/Capabilities.php
-msgid "Tu rol no gestiona el blog del sitio."
-msgstr ""
-
-#: includes/Admin_Analytics.php
-msgid "Pendiente de acción"
 msgstr ""

@@ -23,6 +23,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /* ── Admin Dashboard ─────────────────────────────────── */
 add_action( 'admin_menu', 'Convoca\Core\convoca_register_global_menu' );
+
+// La cola de correo se da de alta como submenú y `convoca_menu_sistema()` la mueve a «Sistema».
+add_action(
+	'admin_menu',
+	static function (): void {
+		\Convoca\Core\Admin\Cola_De_Correo::menu();
+	}
+);
 function convoca_register_global_menu(): void {
 	add_menu_page(
 		'Convoca',
@@ -86,6 +94,7 @@ function convoca_menu_sistema(): void {
 		'conv-backup',       // Copia de Seguridad.
 		'convoca-uninstall', // Desinstalación.
 		'convoca-site-settings', // Sitio.
+		'conv-mail-queue',   // Cola de correo (core#151).
 	);
 
 	foreach ( $pantallas as $slug ) {
@@ -119,6 +128,7 @@ function convoca_sistema_page(): void {
 		'conv-backup'         => array( __( 'Copia de Seguridad', 'convoca-core' ), __( 'Exportar, importar y mantener los datos.', 'convoca-core' ) ),
 		'conv-sitio'          => array( __( 'Sitio', 'convoca-core' ), __( 'Identidad del sitio y claves heredadas.', 'convoca-core' ) ),
 		'convoca-uninstall'   => array( __( 'Desinstalación', 'convoca-core' ), __( 'Qué se borra al desinstalar Convoca.', 'convoca-core' ) ),
+		'conv-mail-queue'     => array( __( 'Cola de correo', 'convoca-core' ), __( 'Correos que fallaron y esperan reintento.', 'convoca-core' ) ),
 	);
 
 	echo '<div class="wrap">';

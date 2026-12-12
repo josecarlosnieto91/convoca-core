@@ -149,6 +149,29 @@ class Installer {
         ) $charset_collate;";
 		dbDelta( $sql_locks );
 
+		// 3 bis. Cola de correo (wp_convoca_mail_queue). La crea también `Mail_Queue::asegurar_tabla()`
+		// para los sitios que ya estaban activos y nunca vuelven a pasar por la activación (core#151).
+		$table_mail = $wpdb->prefix . 'convoca_mail_queue';
+		$sql_mail   = "CREATE TABLE $table_mail (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            created_at datetime NOT NULL,
+            next_attempt_at datetime NOT NULL,
+            attempts int(11) DEFAULT 1 NOT NULL,
+            status varchar(20) DEFAULT 'pendiente' NOT NULL,
+            recipients text NOT NULL,
+            subject varchar(255) DEFAULT '' NOT NULL,
+            body longtext NOT NULL,
+            headers longtext DEFAULT NULL,
+            attachments longtext DEFAULT NULL,
+            plugin varchar(60) DEFAULT '' NOT NULL,
+            template varchar(80) DEFAULT '' NOT NULL,
+            last_error text DEFAULT NULL,
+            PRIMARY KEY  (id),
+            KEY status (status),
+            KEY next_attempt_at (next_attempt_at)
+        ) $charset_collate;";
+		dbDelta( $sql_mail );
+
 		// 4. Tabla de la secuencia de socios. Se crea aquí para que exista al instalar, pero **los datos no
 		// son de core**: el número de socio lo escribe y lo posee `convoca-members` (insert atómico por
 		// socio). Core no borra esta tabla al desinstalarse (core#212).

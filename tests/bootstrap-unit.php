@@ -305,6 +305,9 @@ if (!function_exists('wp_mail')) {
         // Los tests afirman sobre $GLOBALS['_wp_stores']['emails'] (lo limpian en
         // su setUp); guardamos ahí para que 'to'/'subject' sean comprobables.
         $GLOBALS['_wp_stores']['emails'][] = compact('to', 'subject', 'message', 'headers', 'attachments');
+        // Costura para medir el camino del fallo (cola de correo, core#151): con `mail_falla`
+        // puesto, el servidor «rechaza» y el producto tiene que reaccionar como en producción.
+        if (!empty($GLOBALS['_wp_stores']['mail_falla'])) { return false; }
         return true;
     }
 }

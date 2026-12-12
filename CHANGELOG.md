@@ -1,3 +1,10 @@
+## [2.6.0] — 2026-12-12
+
+### Cambiado
+
+- **Cola de correo con reintentos y pantalla para mirarla**
+- Un wp_mail que falla deja de perderse: la fila queda, el cron la reintenta con espera creciente y el panel avisa.
+
 ## [2.5.65] — 2026-12-12
 
 ### Cambiado

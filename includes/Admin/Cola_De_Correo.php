@@ -1,0 +1,241 @@
+<?php
+
+/**
+ * Convoca Core
+ *
+ * @package    Convoca\Core
+ * @subpackage Admin
+ *
+ * @copyright  Copyright (C) 2026 Jose Carlos Nieto Ramos
+ * @license    GPL-2.0-or-later
+ */
+
+/**
+ * Pantalla «Cola de correo» (core#151).
+ *
+ * Existe porque el aviso del panel tiene que llevar a algún sitio donde se pueda hacer algo: mirar
+ * qué correos fallaron, cuántas veces se intentó, con qué error, reintentar uno a mano o darlo por
+ * perdido. Sin esta pantalla, el aviso solo diría «algo va mal».
+ *
+ * Vive bajo «Convoca → Sistema»: es una pantalla de mantenimiento, no del día a día.
+ *
+ * @package Convoca\Core
+ */
+namespace Convoca\Core\Admin;
+
+use Convoca\Core\Mail_Queue;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class Cola_De_Correo {
+
+	/** Acción de `admin-post` para reintentar o descartar. */
+	public const ACCION = 'convoca_mail_queue_accion';
+
+	/** Slug de la pantalla. */
+	public const SLUG = 'conv-mail-queue';
+
+	/**
+	 * Engancha el menú y el manejador de acciones.
+	 */
+	public static function init(): void {
+		add_action( 'admin_post_' . self::ACCION, array( __CLASS__, 'accion' ) );
+	}
+
+	/**
+	 * Da de alta la pantalla. Se llama desde `admin_menu` en `admin-global-menu.php`.
+	 */
+	public static function menu(): void {
+		add_submenu_page(
+			'convoca-core',
+			__( 'Cola de correo', 'convoca-core' ),
+			__( 'Cola de correo', 'convoca-core' ),
+			'manage_options',
+			self::SLUG,
+			array( __CLASS__, 'render' )
+		);
+	}
+
+	/**
+	 * Atiende «Reintentar ahora» y «Descartar».
+	 */
+	public static function accion(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
+		}
+
+		$id        = isset( $_POST['fila'] ) ? absint( wp_unslash( $_POST['fila'] ) ) : 0;
+		$operacion = isset( $_POST['operacion'] ) ? sanitize_key( wp_unslash( $_POST['operacion'] ) ) : '';
+
+		check_admin_referer( self::ACCION . '_' . $id );
+
+		$hecho = false;
+		if ( 'reintentar' === $operacion ) {
+			$hecho = Mail_Queue::reintentar( $id );
+		} elseif ( 'descartar' === $operacion ) {
+			$hecho = Mail_Queue::descartar( $id );
+		}
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'   => self::SLUG,
+					'estado' => sanitize_key( (string) ( $_REQUEST['estado'] ?? '' ) ),
+					'hecho'  => $hecho ? '1' : '0',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Pinta la pantalla.
+	 */
+	public static function render(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
+		}
+
+		$estado = isset( $_GET['estado'] ) ? sanitize_key( wp_unslash( $_GET['estado'] ) ) : '';
+		if ( ! in_array( $estado, Mail_Queue::ESTADOS, true ) ) {
+			$estado = '';
+		}
+
+		$filas = Mail_Queue::listar( $estado, 200 );
+
+		echo '<div class="wrap">';
+		echo '<h1>' . esc_html__( 'Cola de correo', 'convoca-core' ) . '</h1>';
+		echo '<p>' . esc_html__( 'Correos que fallaron al enviarse y esperan reintento. Se reintentan solos con espera creciente; aquí se pueden mirar, reintentar a mano o dar por perdidos.', 'convoca-core' ) . '</p>';
+
+		if ( isset( $_GET['hecho'] ) ) {
+			$clase = '1' === (string) $_GET['hecho'] ? 'notice-success' : 'notice-error';
+			$texto = '1' === (string) $_GET['hecho']
+				? __( 'Hecho.', 'convoca-core' )
+				: __( 'No se pudo completar la acción.', 'convoca-core' );
+			echo '<div class="notice ' . esc_attr( $clase ) . ' is-dismissible"><p>' . esc_html( $texto ) . '</p></div>';
+		}
+
+		echo '<p>';
+		foreach ( array(
+			'' => __( 'Todas', 'convoca-core' ), 'pendiente' => __( 'Pendientes', 'convoca-core' ), 'muerto' => __( 'Con error', 'convoca-core' ), 'enviando' => __( 'En curso', 'convoca-core' )
+		) as $clave => $etiqueta ) {
+			$url    = add_query_arg(
+				array(
+					'page'   => self::SLUG,
+					'estado' => $clave,
+				),
+				admin_url( 'admin.php' )
+			);
+			$actual = $estado === $clave ? ' font-weight:700;' : '';
+			echo '<a href="' . esc_url( $url ) . '" style="margin-right:14px;' . esc_attr( $actual ) . '">' . esc_html( $etiqueta ) . '</a>';
+		}
+		echo '</p>';
+
+		if ( empty( $filas ) ) {
+			echo '<p><em>' . esc_html__( 'No hay correos en este estado.', 'convoca-core' ) . '</em></p></div>';
+			return;
+		}
+
+		echo '<table class="widefat striped">';
+		echo '<thead><tr>';
+		foreach ( array(
+			__( 'Id', 'convoca-core' ),
+			__( 'Cuándo', 'convoca-core' ),
+			__( 'Destinatarios', 'convoca-core' ),
+			__( 'Asunto', 'convoca-core' ),
+			__( 'Origen', 'convoca-core' ),
+			__( 'Intentos', 'convoca-core' ),
+			__( 'Estado', 'convoca-core' ),
+			__( 'Próximo intento', 'convoca-core' ),
+			__( 'Último error', 'convoca-core' ),
+			__( 'Acciones', 'convoca-core' ),
+		) as $titulo ) {
+			echo '<th>' . esc_html( $titulo ) . '</th>';
+		}
+		echo '</tr></thead><tbody>';
+
+		foreach ( $filas as $fila ) {
+			$destinatarios = json_decode( (string) ( $fila['recipients'] ?? '' ), true );
+			$destinatarios = is_array( $destinatarios ) ? implode( ', ', $destinatarios ) : (string) ( $fila['recipients'] ?? '' );
+
+			echo '<tr>';
+			echo '<td>' . (int) ( $fila['id'] ?? 0 ) . '</td>';
+			echo '<td>' . esc_html( self::local( (string) ( $fila['created_at'] ?? '' ) ) ) . '</td>';
+			echo '<td>' . esc_html( $destinatarios ) . '</td>';
+			echo '<td>' . esc_html( (string) ( $fila['subject'] ?? '' ) ) . '</td>';
+			echo '<td>' . esc_html( trim( (string) ( $fila['plugin'] ?? '' ) . '/' . (string) ( $fila['template'] ?? '' ), '/' ) ) . '</td>';
+			echo '<td>' . (int) ( $fila['attempts'] ?? 0 ) . '</td>';
+			echo '<td>' . esc_html( (string) ( $fila['status'] ?? '' ) ) . '</td>';
+			echo '<td>' . esc_html( '' !== (string) ( $fila['next_attempt_at'] ?? '' ) ? self::local( (string) $fila['next_attempt_at'] ) : '—' ) . '</td>';
+			echo '<td>' . esc_html( (string) ( $fila['last_error'] ?? '' ) ) . '</td>';
+			echo '<td>' . self::botones( (int) ( $fila['id'] ?? 0 ), (string) ( $fila['status'] ?? '' ), $estado ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- lo construye `botones()` con todo escapado.
+			echo '</tr>';
+		}
+
+		echo '</tbody></table>';
+		echo '</div>';
+	}
+
+	/**
+	 * Botones de la fila. Solo se ofrecen los que tienen sentido para su estado.
+	 *
+	 * @param int    $id     Id de la fila.
+	 * @param string $estado Estado actual.
+	 * @param string $filtro Filtro de la pantalla, para volver a él.
+	 * @return string HTML.
+	 */
+	private static function botones( int $id, string $estado, string $filtro ): string {
+		if ( 'enviando' === $estado ) {
+			return '—';
+		}
+
+		$salida = '';
+
+		// Una fila muerta no se reintenta sola: el botón es justo lo que la revive.
+		if ( 'muerto' === $estado ) {
+			$salida .= self::formulario( $id, 'reintentar', __( 'Reintentar ahora', 'convoca-core' ), $filtro );
+		} else {
+			// Pendiente: va a reintentarse sola; lo que se puede hacer es darla por perdida.
+			$salida .= self::formulario( $id, 'descartar', __( 'Descartar', 'convoca-core' ), $filtro );
+		}
+
+		return '' !== $salida ? $salida : '—';
+	}
+
+	/**
+	 * Formulario de una acción, con su nonce.
+	 *
+	 * @param int    $id        Id de la fila.
+	 * @param string $operacion Operación.
+	 * @param string $etiqueta  Texto del botón.
+	 * @param string $filtro    Filtro actual.
+	 * @return string HTML.
+	 */
+	private static function formulario( int $id, string $operacion, string $etiqueta, string $filtro ): string {
+		$html  = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline;margin-right:6px;">';
+		$html .= wp_nonce_field( self::ACCION . '_' . $id, '_wpnonce', true, false );
+		$html .= '<input type="hidden" name="action" value="' . esc_attr( self::ACCION ) . '">';
+		$html .= '<input type="hidden" name="fila" value="' . (int) $id . '">';
+		$html .= '<input type="hidden" name="operacion" value="' . esc_attr( $operacion ) . '">';
+		$html .= '<input type="hidden" name="estado" value="' . esc_attr( $filtro ) . '">';
+		$html .= '<button type="submit" class="button button-small">' . esc_html( $etiqueta ) . '</button>';
+		$html .= '</form>';
+
+		return $html;
+	}
+
+	/**
+	 * Fecha UTC de la tabla en la hora del sitio.
+	 *
+	 * @param string $utc Fecha `Y-m-d H:i:s` en UTC.
+	 * @return string
+	 */
+	private static function local( string $utc ): string {
+		$local = get_date_from_gmt( $utc, 'Y-m-d H:i' );
+
+		return '' !== (string) $local ? (string) $local : $utc;
+	}
+}

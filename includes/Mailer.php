@@ -104,6 +104,24 @@ class Mailer {
 			$sent = (bool) wp_mail( $recipients, $subject, $html, $headers, $attachments );
 		}
 
+		// Si el servidor de correo lo rechaza, no se pierde: queda en la cola y se reintenta con espera
+		// creciente (core#151). Solo se encola el envío que falla — los que salen no dejan rastro en la
+		// base, para no guardar cuerpos de correo que ya hicieron su trabajo.
+		if ( ! $sent && ! $channel && self::cola_activa() ) {
+			Mail_Queue::encolar(
+				array(
+					'to'          => $recipients,
+					'subject'     => $subject,
+					'body'        => $html,
+					'headers'     => $headers,
+					'attachments' => $attachments,
+					'plugin'      => (string) $args['plugin'],
+					'template'    => (string) $args['template'],
+				),
+				__( 'El servidor de correo rechazó el envío.', 'convoca-core' )
+			);
+		}
+
 		Logger::info(
 			sprintf(
 				'Correo %s a %s (%s/%s).',
@@ -134,6 +152,23 @@ class Mailer {
 		}
 
 		return $sent;
+	}
+
+	/**
+	 * ¿Se encolan los envíos que fallan?
+	 *
+	 * Se puede desactivar con `add_filter( 'convoca_activar_cola_de_correo', '__return_false' )` para
+	 * quien prefiera el comportamiento antiguo (fallo y nada más).
+	 *
+	 * @return bool
+	 */
+	private static function cola_activa(): bool {
+		/**
+		 * Permite desactivar la cola de correo.
+		 *
+		 * @param bool $activa Verdadero por defecto.
+		 */
+		return (bool) apply_filters( 'convoca_activar_cola_de_correo', true );
 	}
 
 	/**

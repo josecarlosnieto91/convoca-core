@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Core
  * Plugin URI:        https://getconvoca.app
  * Description:       Common functions, validation, logging, and shared infrastructure.
- * Version:           2.5.65
+ * Version:           2.6.0
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -41,7 +41,7 @@ if ( ! defined( 'CONVOCA_COMMON_VERSION' ) ) {
 if ( ! defined( 'CONVOCA_COMMON_DB_VERSION' ) ) {
 	// Versión de **esquema**, independiente de la del plugin: las migraciones de
 	// `Common_Upgrade_Manager` se comparan contra este número, no contra `Version:` (core#121).
-	define( 'CONVOCA_COMMON_DB_VERSION', '1.4.1' );
+	define( 'CONVOCA_COMMON_DB_VERSION', '1.5.0' );
 }
 if ( ! defined( 'CONVOCA_COMMON_DIR' ) ) {
 	define( 'CONVOCA_COMMON_DIR', plugin_dir_path( __FILE__ ) );
@@ -224,6 +224,15 @@ add_action(
 	function () {
 		// Initialize Webhook Manager (registers hooks for event dispatching).
 		new Webhook_Manager();
+
+		// Cola de correo con reintentos (core#151): cron, aviso del panel y tabla.
+		Mail_Queue::init();
+
+		// El manejador de «Reintentar / Descartar» tiene que estar puesto también en `admin-post.php`,
+		// donde no se pasa por `admin_menu`.
+		if ( is_admin() ) {
+			\Convoca\Core\Admin\Cola_De_Correo::init();
+		}
 
 		// Initialize Upgrade Manager (checks for DB version upgrades).
 		new Common_Upgrade_Manager();
