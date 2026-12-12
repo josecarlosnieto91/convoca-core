@@ -111,9 +111,10 @@ Administra las plantillas desde **Ajustes > Plantillas PDF**.
 Usa el botón "Restaurar valores por defecto" en la página de Plantillas
 PDF. Se solicita confirmación antes de proceder.
 
+
 ## Version
 
-2.6.2
+2.6.3
 
 ## Changelog
 

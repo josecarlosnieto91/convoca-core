@@ -1,3 +1,17 @@
+## [2.6.3] — 2026-12-12
+
+### Cambiado
+
+- **Desinstalacion completa: cola de correo, plazas, roles y capacidades**
+- Faltaban la tabla de la cola de correo (core#151), las dos de plazas, dos opciones de plantillas, dos cron y todos los roles y capacidades de Convoca.
+
+## [2.6.3] — 2026-12-12
+
+### Cambiado
+
+- **Desinstalacion completa: cola de correo, plazas, roles y capacidades**
+- Faltaban la tabla de la cola de correo (core#151), las dos de plazas, dos opciones de plantillas, dos cron y todos los roles y capacidades de Convoca.
+
 ## [2.6.2] — 2026-12-12
 
 ### Cambiado

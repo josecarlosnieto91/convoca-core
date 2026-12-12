@@ -72,6 +72,10 @@ $options = array(
 	'convoca_setup_wizard_progress',
 	'convoca_setup_wizard_seen',
 	'convoca_uninstall_keep_data',
+	// Se quedaban detrás tras desinstalar (medido en un WordPress limpio el 12/12/2026): las pone
+	// `Email_Layout` al elegir idioma de plantilla.
+	'convoca_email_templates_locale',
+	'convoca_email_templates_version',
 );
 
 foreach ( $options as $option ) {
@@ -92,6 +96,9 @@ wp_clear_scheduled_hook( 'convoca_security_digest' );
 // Y estos dos, del módulo de licencias/accesos: los encontró la prueba de contrato (13/10/2026).
 wp_clear_scheduled_hook( 'convoca_continue_access_codes' );
 wp_clear_scheduled_hook( 'convoca_license_validate' );
+// Cola de correo (core#151) y caducidad de plazas: se quedaban programados tras desinstalar.
+wp_clear_scheduled_hook( 'convoca_mail_retry' );
+wp_clear_scheduled_hook( 'convoca_plazas_caducadas' );
 
 // Clean up transients.
 global $wpdb;
@@ -119,6 +126,11 @@ $tables_convoca = array(
 	// La secuencia de socios NO está en esta lista: la escribe `convoca-members` y es donde vive el
 	// número de socio; desinstalar core no puede llevársela (core#212).
 	'convoca_pdf_templates_corruptas_backups',
+	// Las tres que faltaban (medido en un WordPress limpio el 12/12/2026): la cola de correo de
+	// core#151 y las dos de plazas, que escribe `Plazas` y son datos del sitio.
+	'convoca_mail_queue',
+	'convoca_plazas',
+	'convoca_plazas_objetos',
 );
 foreach ( $tables_convoca as $table ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$table}" );
@@ -157,6 +169,44 @@ if ( empty( $convoca_uploads['error'] ) && ! empty( $convoca_uploads['basedir'] 
 			}
 			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- borrado de la carpeta propia al desinstalar; si queda algo dentro, no hay que romper la desinstalación.
 			@rmdir( $convoca_ruta );
+		}
+	}
+}
+
+/*
+ * Roles y capacidades propios. Se retiran **solo si no queda ningún otro plugin de Convoca activo**:
+ * desinstalar el núcleo con Members todavía en marcha dejaría a los socios sin su rol y sin acceso
+ * a su área, que es peor que dejar cuatro filas en `wp_options` (medido en un WordPress limpio el
+ * 12/12/2026: sin esto quedaban cuatro roles y treinta capacidades).
+ */
+$convoca_quedan = array_filter(
+	(array) get_option( 'active_plugins', array() ),
+	static function ( $convoca_plugin ): bool {
+		return 0 === strpos( (string) $convoca_plugin, 'convoca-' ) && 'convoca-core/convoca-core.php' !== $convoca_plugin;
+	}
+);
+
+if ( empty( $convoca_quedan ) ) {
+	foreach ( array( 'socio', 'voluntario', 'voluntario_aprobado', 'monitor_actividad' ) as $convoca_rol_slug ) {
+		remove_role( $convoca_rol_slug );
+	}
+
+	$convoca_roles_wp = wp_roles();
+
+	// `view_reports`, `gestionar_miembros` y `manage_inscripciones` no llevan prefijo: son de Convoca
+	// y se retiran con las demás. Cualquier otra capacidad empieza por `convoca_`.
+	$convoca_sin_prefijo = array( 'view_reports', 'gestionar_miembros', 'manage_inscripciones' );
+
+	foreach ( array_keys( (array) $convoca_roles_wp->roles ) as $convoca_rol_slug ) {
+		$convoca_rol = get_role( (string) $convoca_rol_slug );
+		if ( ! $convoca_rol ) {
+			continue;
+		}
+
+		foreach ( array_keys( (array) $convoca_rol->capabilities ) as $convoca_cap ) {
+			if ( 0 === strpos( (string) $convoca_cap, 'convoca_' ) || in_array( (string) $convoca_cap, $convoca_sin_prefijo, true ) ) {
+				$convoca_rol->remove_cap( (string) $convoca_cap );
+			}
 		}
 	}
 }
