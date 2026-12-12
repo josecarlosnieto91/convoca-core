@@ -1272,6 +1272,14 @@ if (!function_exists('delete_post_meta')) { function delete_post_meta($id, $key)
 // --- URL helpers ---
 if (!function_exists('home_url')) { function home_url($p = '') { return "https://example.com$p"; } }
 if (!function_exists('admin_url')) { function admin_url($p = '') { return "/wp-admin/$p"; } }
+if (!function_exists('get_date_from_gmt')) {
+    // La cola de correo guarda en UTC y la pantalla enseña hora del sitio (core#151). El arnés
+    // no tiene zona horaria: se devuelve la misma cadena para que la prueba mire el formato.
+    function get_date_from_gmt($fecha, $formato = 'Y-m-d H:i:s') {
+        $ts = strtotime((string) $fecha . ' UTC');
+        return false === $ts ? '' : gmdate($formato, $ts);
+    }
+}
 if (!function_exists('plugin_basename')) { function plugin_basename($f) { return basename($f); } }
 if (!function_exists('plugin_dir_path')) { function plugin_dir_path($f) { return dirname($f) . '/'; } }
 

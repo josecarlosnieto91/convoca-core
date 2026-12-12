@@ -1,3 +1,10 @@
+## [2.6.2] — 2026-12-12
+
+### Cambiado
+
+- **Cubrir la pantalla de la cola para no bajar el suelo de cobertura**
+- La funcionalidad nueva dejo la cobertura en 70,9% frente al suelo 71,0%: se prueban listar, contar, la pantalla y sus botones.
+
 ## [2.6.1] — 2026-12-12
 
 ### Cambiado

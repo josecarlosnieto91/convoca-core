@@ -210,17 +210,18 @@ final class ColaDeCorreoTest extends TestCase {
 	/**
 	 * Una fila de la cola como la devolvería `$wpdb->get_results()`.
 	 *
-	 * @param int $id       Id.
-	 * @param int $intentos Intentos ya hechos.
+	 * @param int    $id       Id.
+	 * @param int    $intentos Intentos ya hechos.
+	 * @param string $estado   Estado de la fila.
 	 * @return object
 	 */
-	private function fila( int $id, int $intentos ): object {
+	private function fila( int $id, int $intentos, string $estado = 'pendiente' ): object {
 		return (object) array(
 			'id'              => $id,
 			'created_at'      => '2026-12-12 10:00:00',
 			'next_attempt_at' => '2026-12-12 10:01:00',
 			'attempts'        => $intentos,
-			'status'          => 'pendiente',
+			'status'          => $estado,
 			'recipients'      => wp_json_encode( array( 'socia@example.test' ) ),
 			'subject'         => 'Alta de socia',
 			'body'            => '<p>Bienvenida</p>',
@@ -230,5 +231,75 @@ final class ColaDeCorreoTest extends TestCase {
 			'template'        => 'alta_socia',
 			'last_error'      => 'El servidor de correo rechazó el envío.',
 		);
+	}
+
+	/**
+	 * `listar()` filtra por estado y devuelve arrays, que es lo que consume la pantalla.
+	 */
+	public function test_listar_filtra_y_normaliza(): void {
+		$GLOBALS['_wp_stores']['results'] = array( (object) array( 'id' => 5, 'status' => 'muerto' ) );
+
+		$todas = Mail_Queue::listar( '', 10 );
+		$this->assertIsArray( $todas[0], 'la pantalla recibe arrays, no objetos' );
+		$this->assertSame( 5, $todas[0]['id'] );
+
+		$muertas = Mail_Queue::listar( 'muerto', 10 );
+		$this->assertCount( 1, $muertas );
+
+		// Un estado inventado no filtra: cae en «todas», que es lo seguro (no esconde filas).
+		$this->assertCount( 1, Mail_Queue::listar( 'estado-que-no-existe', 10 ) );
+	}
+
+	/**
+	 * Contar con un estado que no existe devuelve 0 en vez de consultar a lo tonto.
+	 */
+	public function test_contar_ignora_estados_inventados(): void {
+		$this->assertSame( 0, Mail_Queue::contar( 'inventado' ) );
+		$this->assertSame( 0, Mail_Queue::contar( '' ) );
+	}
+
+	/**
+	 * Reintentar o descartar sin id no toca la base.
+	 */
+	public function test_sin_id_no_se_toca_nada(): void {
+		$this->assertFalse( Mail_Queue::reintentar( 0 ) );
+		$this->assertFalse( Mail_Queue::descartar( 0 ) );
+		$this->assertSame( array(), $GLOBALS['_wp_stores']['db_updates'] );
+	}
+
+	/**
+	 * La pantalla se pinta entera: filtros, cabecera, la fila y sus botones.
+	 *
+	 * Es lo que se abre desde el aviso del panel, así que tiene que salir sin depender de nada más.
+	 */
+	public function test_la_pantalla_pinta_la_fila_con_sus_botones(): void {
+		$GLOBALS['_wp_stores']['results'] = array( $this->fila( 21, 6, 'muerto' ) );
+
+		$_GET = array( 'estado' => 'muerto' );
+
+		ob_start();
+		\Convoca\Core\Admin\Cola_De_Correo::render();
+		$html = (string) ob_get_clean();
+
+		unset( $_GET );
+
+		$this->assertStringContainsString( 'Cola de correo', $html );
+		$this->assertStringContainsString( 'socia@example.test', $html, 'los destinatarios, legibles' );
+		$this->assertStringContainsString( 'Alta de socia', $html );
+		$this->assertStringContainsString( 'Reintentar ahora', $html, 'una fila muerta se puede revivir' );
+		$this->assertStringNotContainsString( 'Descartar', $html, 'y no se ofrece descartar lo ya muerto' );
+	}
+
+	/**
+	 * Sin filas, la pantalla lo dice en vez de dejar una tabla vacía.
+	 */
+	public function test_la_pantalla_sin_filas_avisa(): void {
+		$GLOBALS['_wp_stores']['results'] = array();
+
+		ob_start();
+		\Convoca\Core\Admin\Cola_De_Correo::render();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'No hay correos en este estado', $html );
 	}
 }
