@@ -20,7 +20,9 @@ class EmailLinksTest extends TestCase {
 
 	/** Crea una página en el almacén de pruebas. */
 	private function pagina( int $id, string $slug, string $titulo, string $contenido = '', string $estado = 'publish' ): void {
-		$p              = new \stdClass();
+		// WP_Post y no stdClass: la firma de pagina_con_shortcode() es `?WP_Post` y el arnés
+		// devuelve lo que se guarda tal cual (core#153).
+		$p              = new \WP_Post();
 		$p->ID          = $id;
 		$p->post_type   = 'page';
 		$p->post_name   = $slug;
@@ -33,7 +35,8 @@ class EmailLinksTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$GLOBALS['_wp_stores']['posts'] = array();
+		$GLOBALS['_wp_stores']['posts']      = array();
+		$GLOBALS['_wp_stores']['transients'] = array();
 	}
 
 	public function test_el_area_de_socio_se_resuelve_por_su_shortcode_no_por_la_ruta(): void {

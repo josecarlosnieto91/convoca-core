@@ -20,7 +20,9 @@ class CapabilitiesTest extends TestCase
      */
     protected function tearDown(): void
     {
-        unset( $GLOBALS['_test_user_id'], $GLOBALS['_wp_stores']['users'] );
+        // También los posts y usuarios falsos: el id 10 se colaba en EmailLinksTest con
+        // `--order-by=random` y allí un post sin `post_status` rompía la firma `?WP_Post` (core#153).
+        unset( $GLOBALS['_test_user_id'], $GLOBALS['_test_users'], $GLOBALS['_test_posts'], $GLOBALS['_wp_stores']['users'] );
     }
 
     public function test_un_monitor_no_edita_ni_borra_entradas(): void

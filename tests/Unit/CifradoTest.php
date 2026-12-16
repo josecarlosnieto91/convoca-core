@@ -27,6 +27,19 @@ final class CifradoTest extends TestCase {
 	}
 
 	/**
+	 * Quita la llave inyectada por los casos con filtro.
+	 *
+	 * `test_sin_llave_no_cifra_y_falla` lanza una excepción a propósito: las líneas que limpiaban el
+	 * filtro después del `try` no se ejecutaban y la llave vacía se le pegaba al test siguiente
+	 * con `--order-by=random` (core#153).
+	 */
+	protected function tearDown(): void {
+		remove_all_filters( 'convoca_cifrado_clave' );
+
+		parent::tearDown();
+	}
+
+	/**
 	 * Ida y vuelta con un DNI real de ejemplo.
 	 */
 	public function test_ida_y_vuelta(): void {

@@ -2426,3 +2426,72 @@ if ( ! function_exists( 'register_uninstall_hook' ) ) {
 		unset( $file, $callback );
 	}
 }
+
+/*
+ * Arnés limpio entre pruebas (core#153).
+ *
+ * Los dobles del arnés guardan su estado en `$GLOBALS`, así que una prueba heredaba lo que otra
+ * había dejado: con `--order-by=random` fallaban `CifradoTest` (filtro de la llave vacía),
+ * `EmailLinksTest` (un post falso en `_test_posts`) o `EntradaManipuladaTest` (nonces viejos)
+ * según la semilla. Antes de cada prueba se devuelve al valor inicial el ESTADO (almacenes,
+ * banderas, superglobales). Los REGISTROS (shortcodes, ganchos, rutas, roles) se dejan quietos:
+ * se declaran al cargar cada fichero con `require_once` y no se pueden volver a declarar.
+ */
+final class Convoca_Arnes_Limpio implements \PHPUnit\Event\Test\PreparationStartedSubscriber {
+
+	/** Estado suelto que se devuelve a su valor inicial. */
+	private const ESTADO = array(
+		'_wp_stores', '_wp_cron', '_wp_cache', '_wp_http_posts', '_wp_redirects', '_wp_json',
+		'_wp_enqueue', '_wp_die_llamado', '_wp_die_lanza', '_wp_logged_in', '_wp_insert_id',
+		'_wp_stub_next_id', '_wp_create_fail', '_wp_insert_devuelve_cero', '_wp_insert_devuelve_error',
+		'_wp_site', 'post', 'pagenow',
+	);
+
+	/** Prefijos de estado que se borran si la prueba los creó. */
+	private const PREFIJOS = array( '_test_', '_roles_', 'convoca_test_' );
+
+	/** @var array<string, mixed> Valor de cada global al terminar de montar el arnés. */
+	private $inicial = array();
+
+	/** @var array<string, mixed> Superglobales tal como estaban al arrancar. */
+	private $super = array();
+
+	private static function vigilado( string $nombre ): bool {
+		if ( in_array( $nombre, self::ESTADO, true ) ) {
+			return true;
+		}
+		foreach ( self::PREFIJOS as $prefijo ) {
+			if ( 0 === strpos( $nombre, $prefijo ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public function __construct() {
+		foreach ( array_keys( $GLOBALS ) as $nombre ) {
+			if ( self::vigilado( (string) $nombre ) ) {
+				$this->inicial[ $nombre ] = $GLOBALS[ $nombre ];
+			}
+		}
+		foreach ( array( '_GET', '_POST', '_REQUEST', '_COOKIE' ) as $clave ) {
+			$this->super[ $clave ] = $GLOBALS[ $clave ];
+		}
+	}
+
+	public function notify( \PHPUnit\Event\Test\PreparationStarted $evento ): void {
+		foreach ( array_keys( $GLOBALS ) as $nombre ) {
+			if ( self::vigilado( (string) $nombre ) && ! array_key_exists( $nombre, $this->inicial ) ) {
+				unset( $GLOBALS[ $nombre ] );
+			}
+		}
+		foreach ( $this->inicial as $nombre => $valor ) {
+			$GLOBALS[ $nombre ] = $valor;
+		}
+		foreach ( $this->super as $clave => $valor ) {
+			$GLOBALS[ $clave ] = $valor;
+		}
+	}
+}
+
+\PHPUnit\Event\Facade::instance()->registerSubscribers( new Convoca_Arnes_Limpio() );
