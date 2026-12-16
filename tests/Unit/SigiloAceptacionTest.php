@@ -162,6 +162,10 @@ final class SigiloAceptacionTest extends TestCase {
 	 * Sin permiso de escritura no hay sello: el PDF no puede darse por firmado.
 	 */
 	public function test_sin_permiso_de_escritura_no_hay_sello(): void {
+		// Como root (contenedor del runner) chmod 0555 no impide escribir.
+		if ( function_exists( 'posix_geteuid' ) && 0 === posix_geteuid() ) {
+			$this->markTestSkipped( 'chmod no impide escribir como root; hace falta un usuario sin privilegios' );
+		}
 		$pdf = $this->dir . '/sin-permiso.pdf';
 		file_put_contents( $pdf, '%PDF-1.4' );
 		chmod( $this->dir, 0555 );
