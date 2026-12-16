@@ -813,14 +813,24 @@ final class AdminBackupTest extends TestCase {
 			'secret_key'    => 'clave-secreta',
 		);
 
+		$ruta = tempnam( sys_get_temp_dir(), 'cz' );
+		$this->assertNotFalse( $ruta, 'hay que poder crear el fichero temporal del ZIP' );
+
 		$zip = new \ZipArchive();
-		$zip->open( tempnam( sys_get_temp_dir(), 'cz' ), \ZipArchive::CREATE | \ZipArchive::OVERWRITE );
+		$this->assertTrue( $zip->open( $ruta, \ZipArchive::CREATE | \ZipArchive::OVERWRITE ), 'el ZIP temporal se abre para escribir' );
 
 		$metodo = new \ReflectionMethod( Admin_Backup::class, 'anadir_ajustes' );
 		$metodo->invoke( new Admin_Backup(), $zip );
 
-		$json = (string) $zip->getFromName( 'settings.json' );
+		// El contenido se lee del ZIP cerrado y reabierto: leerlo abierto, recién anadido el fichero,
+		// depende del volcado interno de libzip y en el runner devolvia cadena vacia (core#153).
 		$zip->close();
+
+		$lectura = new \ZipArchive();
+		$this->assertTrue( $lectura->open( $ruta ), 'el ZIP recien creado se puede abrir para leer' );
+		$json = (string) $lectura->getFromName( 'settings.json' );
+		$lectura->close();
+		@unlink( $ruta );
 
 		$this->assertStringNotContainsString( 'clave-secreta', $json, 'la clave de firma no sale del sitio' );
 		$this->assertStringContainsString( '123456789', $json, 'el código de comercio sí' );
