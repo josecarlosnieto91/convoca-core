@@ -1,3 +1,18 @@
+## [2.6.7] — 2026-12-22
+
+### Corregido
+
+- **H-212** — Documentos, memorias e importaciones con datos personales son descargables por URL en producción
+- **H-005** — El IBAN se borra al guardar ajustes si falta o cambia CONVOCA_ENCRYPTION_KEY: la preservación no recibe el valor anterior
+- **H-007** — Los reintentos de webhook se detienen tras el primer fallo: nunca se programa el siguiente evento ni el cron horario
+- **H-008** — Los PDFs firmados y sus .sig quedan descargables por URL en nginx y en instalaciones actualizadas con el .htaccess antiguo
+- **H-009** — La exportación de copia de seguridad guarda el IBAN descifrado en settings.json
+- **H-047** — Plazas::confirmar() comprueba el aforo fuera del cerrojo y puede sobrevender en una confirmación concurrente
+- **H-048** — La importación de una copia nueva calcula mal el índice ciego del DNI porque exporta el DNI cifrado
+- **H-049** — El asistente de configuración se queda sin botón «Siguiente» en el paso 2 si falta una página o shortcode opcional
+- **H-050** — La desinstalación deja opciones *_backups con secretos/IBAN, convoca_license_challenge y confunde una opción con una tabla
+- **H-051** — El campo «Redes sociales» de Convoca → Sitio no alimenta [convoca_socials]
+
 ## [2.6.6] — 2026-12-12
 
 ### Cambiado
