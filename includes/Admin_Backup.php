@@ -973,12 +973,35 @@ class Admin_Backup {
 			return;
 		}
 
-		update_post_meta( $id, '_convoca_dni', Cifrado::cifrar( $dni ) );
+		$claro = $dni;
 
-		$indice = Cifrado::indice_ciego( $dni );
+		if ( Cifrado::es_cifrado( $dni ) ) {
+			// La copia trae el DNI ya cifrado. Para recalcular el índice ciego hace falta el DNI en
+			// claro: si no se puede descifrar (falta la llave o es otra), no se inventa un índice
+			// sobre el texto cifrado (H-048).
+			$claro = Cifrado::descifrar( $dni );
+
+			if ( '' === $claro ) {
+				update_post_meta( $id, '_convoca_dni', $dni );
+				delete_post_meta( $id, '_convoca_dni_idx' );
+				Logger::warning(
+					sprintf( 'No se pudo descifrar el DNI importado de la ficha %d: el índice ciego no se recalcula.', $id ),
+					'Common/Backup'
+				);
+				return;
+			}
+
+			update_post_meta( $id, '_convoca_dni', $dni );
+		} else {
+			update_post_meta( $id, '_convoca_dni', Cifrado::cifrar( $dni ) );
+		}
+
+		$indice = Cifrado::indice_ciego( $claro );
 
 		if ( '' !== $indice ) {
 			update_post_meta( $id, '_convoca_dni_idx', $indice );
+		} else {
+			delete_post_meta( $id, '_convoca_dni_idx' );
 		}
 	}
 

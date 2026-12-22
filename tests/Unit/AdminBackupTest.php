@@ -121,6 +121,37 @@ final class AdminBackupTest extends TestCase {
 	}
 
 	/**
+	 * Importar un DNI que ya viene cifrado recalcula el índice ciego sobre el DNI en claro (H-048).
+	 */
+	public function test_importar_dni_cifrado_calcula_el_indice_sobre_el_claro(): void {
+		$claro   = '00000000T';
+		$cifrado = \Convoca\Core\Cifrado::cifrar( $claro );
+
+		$this->privado( 'apply_meta', 'miembros', 808, array( '808', 'Ada', 'ada@example.test', $cifrado, 'base', 'activo', '2027-01-01' ) );
+
+		$meta = (array) ( $GLOBALS['_wp_stores']['post_meta'][808] ?? array() );
+		$this->assertSame( $cifrado, $meta['_convoca_dni'], 'el DNI sigue guardado cifrado' );
+		$this->assertSame( \Convoca\Core\Cifrado::indice_ciego( $claro ), $meta['_convoca_dni_idx'] ?? '', 'el índice es del DNI en claro' );
+		$this->assertNotSame( \Convoca\Core\Cifrado::indice_ciego( $cifrado ), $meta['_convoca_dni_idx'] ?? '', 'no del texto cifrado' );
+	}
+
+	/**
+	 * Si no se puede descifrar el DNI importado, no se escribe un índice falso (H-048).
+	 */
+	public function test_importar_dni_cifrado_sin_poder_descifrarlo_no_escribe_indice(): void {
+		$cifrado = \Convoca\Core\Cifrado::cifrar( '00000000T' );
+
+		remove_all_filters( 'convoca_cifrado_clave' );
+		add_filter( 'convoca_cifrado_clave', static fn(): string => base64_encode( str_repeat( 'm', 32 ) ) );
+
+		$this->privado( 'apply_meta', 'miembros', 809, array( '809', 'Ada', 'ada@example.test', $cifrado, 'base', 'activo', '2027-01-01' ) );
+
+		$meta = (array) ( $GLOBALS['_wp_stores']['post_meta'][809] ?? array() );
+		$this->assertSame( $cifrado, $meta['_convoca_dni'], 'se conserva el DNI cifrado tal cual' );
+		$this->assertArrayNotHasKey( '_convoca_dni_idx', $meta, 'sin descifrar no hay índice válido' );
+	}
+
+	/**
 	 * Un socio importado escribe sus seis campos, con el correo saneado y estado por defecto `activo`.
 	 */
 	public function test_importar_un_socio(): void {
