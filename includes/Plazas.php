@@ -342,12 +342,10 @@ class Plazas {
 			return new \WP_Error( 'no_existe', __( 'Esa plaza no existe.', 'convoca-core' ) );
 		}
 
-		if ( 'confirmada' === $fila['estado'] ) {
-			return true;
-		}
+		$previo = self::revisar_confirmacion( $fila );
 
-		if ( ! in_array( $fila['estado'], array( 'reservada', 'en_espera' ), true ) ) {
-			return new \WP_Error( 'estado_no_valido', __( 'Esa plaza ya no se puede confirmar.', 'convoca-core' ) );
+		if ( null !== $previo ) {
+			return $previo;
 		}
 
 		$tipo   = (string) $fila['objeto_tipo'];
@@ -365,28 +363,45 @@ class Plazas {
 
 		try {
 			// Otra petición pudo cambiarla antes de que tuviéramos el cerrojo: se relee.
-			$fila = self::estado( $plaza );
+			$previo = self::revisar_confirmacion( self::estado( $plaza ), $tipo, $objeto );
 
-			if ( null === $fila ) {
-				return new \WP_Error( 'no_existe', __( 'Esa plaza no existe.', 'convoca-core' ) );
-			}
-
-			if ( 'confirmada' === $fila['estado'] ) {
-				return true;
-			}
-
-			if ( ! in_array( $fila['estado'], array( 'reservada', 'en_espera' ), true ) ) {
-				return new \WP_Error( 'estado_no_valido', __( 'Esa plaza ya no se puede confirmar.', 'convoca-core' ) );
-			}
-
-			if ( 'en_espera' === $fila['estado'] && ! self::ilimitado( $tipo, $objeto ) && self::libres( $tipo, $objeto ) <= 0 ) {
-				return new \WP_Error( 'sin_plazas', __( 'No quedan plazas para confirmar esta reserva.', 'convoca-core' ) );
+			if ( null !== $previo ) {
+				return $previo;
 			}
 
 			return self::cambiar_estado( $plaza, 'confirmada', null );
 		} finally {
 			Utils::release_lock( $llave, (string) $dueno );
 		}
+	}
+
+	/**
+	 * Decide si una plaza se puede confirmar: true si ya lo está, `WP_Error` si no procede y
+	 * null si hay que seguir. Con `$tipo` y `$objeto` comprueba además el aforo de la espera.
+	 *
+	 * @param array<string, mixed>|null $fila   Fila de la plaza.
+	 * @param string                     $tipo   Tipo de objeto de la plaza (vacío para no mirar aforo).
+	 * @param int                        $objeto Id del objeto.
+	 * @return true|\WP_Error|null
+	 */
+	private static function revisar_confirmacion( $fila, string $tipo = '', int $objeto = 0 ) {
+		if ( null === $fila ) {
+			return new \WP_Error( 'no_existe', __( 'Esa plaza no existe.', 'convoca-core' ) );
+		}
+
+		if ( 'confirmada' === $fila['estado'] ) {
+			return true;
+		}
+
+		if ( ! in_array( $fila['estado'], array( 'reservada', 'en_espera' ), true ) ) {
+			return new \WP_Error( 'estado_no_valido', __( 'Esa plaza ya no se puede confirmar.', 'convoca-core' ) );
+		}
+
+		if ( '' !== $tipo && 'en_espera' === $fila['estado'] && ! self::ilimitado( $tipo, $objeto ) && self::libres( $tipo, $objeto ) <= 0 ) {
+			return new \WP_Error( 'sin_plazas', __( 'No quedan plazas para confirmar esta reserva.', 'convoca-core' ) );
+		}
+
+		return null;
 	}
 
 	/**

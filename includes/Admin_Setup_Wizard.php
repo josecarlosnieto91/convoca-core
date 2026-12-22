@@ -429,36 +429,15 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 		$all_mand       = true;
 		$hay_pendientes = false;
 		foreach ( $pages as $slug => $info ) {
-			$state = self::page_state( self::buscar_pagina_del_sistema( $slug, $info['sc'] ), $info['sc'] );
-			$tag   = trim( $info['sc'], '[]' );
-			$notes = array();
-			$req   = ! empty( $info['req'] );
-			if ( 'ok' !== $state ) {
+			$state                     = self::page_state( self::buscar_pagina_del_sistema( $slug, $info['sc'] ), $info['sc'] );
+			$tag                       = trim( $info['sc'], '[]' );
+			$req                       = ! empty( $info['req'] );
+			list( $notes, $pendiente ) = $this->notas_pagina( $tag, $info, $state );
+			if ( 'ok' !== $state || $pendiente ) {
 				$hay_pendientes = true;
 				if ( $req ) {
 					$all_mand = false;
 				}
-			}
-			if ( 'missing' === $state ) {
-				$notes[] = __( 'No existe la página.', 'convoca-core' );
-			} elseif ( 'no_shortcode' === $state ) {
-				$notes[] = sprintf(
-					/* translators: %s: shortcode esperado en la página */
-					__( 'Existe, pero su contenido no incluye %s.', 'convoca-core' ),
-					$info['sc']
-				);
-			}
-			if ( ! shortcode_exists( $tag ) ) {
-				$hay_pendientes = true;
-				if ( $req ) {
-					$all_mand = false;
-				}
-				$notes[] = sprintf(
-					/* translators: 1: module name, 2: shortcode */
-					__( 'Falta %1$s: ningún plugin activo registra %2$s.', 'convoca-core' ),
-					( self::MODULOS_SHORTCODE[ $tag ] ?? 'el módulo correspondiente' ),
-					$info['sc']
-				);
 			}
 			echo '<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:15px 0;"><strong>' . esc_html( $info['title'] ) . '</strong>';
 			if ( $notes ) {
@@ -474,6 +453,38 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 		echo '</form>';
 
 		$this->step_nav( 2, $all_mand );
+	}
+
+	/**
+	 * Notas de una página del sistema y si sigue pendiente.
+	 *
+	 * @param string $tag   Shortcode sin corchetes.
+	 * @param array<string, mixed> $info  Datos de la página del sistema.
+	 * @param string               $state Estado devuelto por `page_state()`.
+	 * @return array{0:array<int,string>,1:bool}
+	 */
+	private function notas_pagina( string $tag, array $info, string $state ): array {
+		$notes     = array();
+		$pendiente = false;
+		if ( 'missing' === $state ) {
+			$notes[] = __( 'No existe la página.', 'convoca-core' );
+		} elseif ( 'no_shortcode' === $state ) {
+			$notes[] = sprintf(
+				/* translators: %s: shortcode esperado en la página */
+				__( 'Existe, pero su contenido no incluye %s.', 'convoca-core' ),
+				$info['sc']
+			);
+		}
+		if ( ! shortcode_exists( $tag ) ) {
+			$pendiente = true;
+			$notes[]   = sprintf(
+				/* translators: 1: module name, 2: shortcode */
+				__( 'Falta %1$s: ningún plugin activo registra %2$s.', 'convoca-core' ),
+				( self::MODULOS_SHORTCODE[ $tag ] ?? 'el módulo correspondiente' ),
+				$info['sc']
+			);
+		}
+		return array( $notes, $pendiente );
 	}
 
 	/**

@@ -97,23 +97,9 @@ final class Upload_Protection {
 
 		$htaccess_file = trailingslashit( $dir ) . '.htaccess';
 		$index_file    = trailingslashit( $dir ) . 'index.php';
-		$actual        = null;
 
-		if ( file_exists( $htaccess_file ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- lectura de un fichero propio del plugin.
-			$actual = file_get_contents( $htaccess_file );
-			if ( false === $actual ) {
-				return false;
-			}
-		}
-
-		$debe_escribir = null === $actual || ( trim( $actual ) !== trim( self::REGLAS ) && self::es_propio( (string) $actual ) );
-
-		if ( $debe_escribir ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- protección de un directorio propio.
-			if ( false === file_put_contents( $htaccess_file, self::REGLAS ) ) {
-				return false;
-			}
+		if ( ! self::asegurar_htaccess( $htaccess_file ) ) {
+			return false;
 		}
 
 		if ( ! file_exists( $index_file ) ) {
@@ -124,6 +110,32 @@ final class Upload_Protection {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Deja el `.htaccess` del directorio con las reglas propias, respetando el ajeno.
+	 *
+	 * @param string $htaccess_file Ruta del `.htaccess`.
+	 * @return bool
+	 */
+	private static function asegurar_htaccess( string $htaccess_file ): bool {
+		$actual = null;
+
+		if ( file_exists( $htaccess_file ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- lectura de un fichero propio del plugin.
+			$actual = file_get_contents( $htaccess_file );
+			if ( false === $actual ) {
+				return false;
+			}
+		}
+
+		$debe_escribir = null === $actual || ( trim( $actual ) !== trim( self::REGLAS ) && self::es_propio( (string) $actual ) );
+		if ( ! $debe_escribir ) {
+			return true;
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- protección de un directorio propio.
+		return false !== file_put_contents( $htaccess_file, self::REGLAS );
 	}
 
 	/**
