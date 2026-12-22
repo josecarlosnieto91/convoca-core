@@ -304,28 +304,15 @@ class Signature {
 	 * @return mixed
 	 */
 	public function ensure_upload_protection( $dir ) {
-		$htaccess_file = trailingslashit( $dir ) . '.htaccess';
-		$index_file    = trailingslashit( $dir ) . 'index.php';
+		$dir = trailingslashit( (string) $dir );
 
-		if ( ! file_exists( $htaccess_file ) ) {
-			// Nada de excepciones: los acuerdos firmados llevan nombre, DNI, IP y sello, y se
-			// sirven por el manejador de descarga con permiso, no por la URL del fichero. La regla
-			// anterior dejaba `pdf` y `sig` descargables a cualquiera que supiera la ruta
-			// (auditoría 2026-12, core#105).
-			$rules = "Options -ExecCGI\nphp_flag engine off\nOrder deny,allow\nDeny from all\n";
-			if ( file_put_contents( $htaccess_file, $rules ) === false ) {
-				/* translators: %s: directory path */
-				$this->last_error = sprintf( __( 'No se pudo crear el archivo de protección .htaccess en %s.', 'convoca-core' ), $dir );
-				return false;
-			}
-		}
-
-		if ( ! file_exists( $index_file ) ) {
-			if ( file_put_contents( $index_file, "<?php\n// Silence is golden.\n" ) === false ) {
-				/* translators: %s: directory path */
-				$this->last_error = sprintf( __( 'No se pudo crear el archivo de protección index.php en %s.', 'convoca-core' ), $dir );
-				return false;
-			}
+		// Apache no es el único servidor: nginx ignora .htaccess y la regla de servidor viaja en
+		// deploy/nginx/convoca-uploads.conf. Aquí se mantiene el .htaccess al día (migrando el
+		// antiguo que permitía pdf/sig con Allow from all) y se deja el índice vacío (H-008).
+		if ( ! Upload_Protection::asegurar( $dir ) ) {
+			/* translators: %s: directory path */
+			$this->last_error = sprintf( __( 'No se pudo crear el archivo de protección .htaccess en %s.', 'convoca-core' ), $dir );
+			return false;
 		}
 
 		return true;
