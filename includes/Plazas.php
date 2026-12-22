@@ -437,6 +437,9 @@ class Plazas {
 			return 0;
 		}
 
+		$promovidas     = 0;
+		$ids_promovidas = array();
+
 		try {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$ids = $wpdb->get_col(
@@ -450,32 +453,37 @@ class Plazas {
 				)
 			);
 
-			$promovidas = 0;
-
 			foreach ( (array) $ids as $id ) {
 				if ( true === self::cambiar_estado( (int) $id, 'reservada', gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ) ) ) {
 					++$promovidas;
-
-					/**
-					 * Una plaza ha salido de la lista de espera.
-					 *
-					 * Core mueve la plaza, pero no sabe si detrás hay una inscripción, una matrícula o un
-					 * turno: quien la creó escucha esto y actualiza su propia entidad (en `enroll`, el
-					 * estado de la inscripción y el aviso a la persona). Sin esto, alguien promovido se
-					 * quedaba «en lista de espera» con plaza reservada.
-					 *
-					 * @param int    $plaza  Id de la plaza promovida.
-					 * @param string $tipo   Tipo de objeto.
-					 * @param int    $objeto Id del objeto.
-					 */
-					do_action( 'convoca_plaza_promovida', (int) $id, $tipo, $objeto );
+					$ids_promovidas[] = (int) $id;
 				}
 			}
-
-			return $promovidas;
 		} finally {
 			Utils::release_lock( $llave, (string) $dueno );
 		}
+
+		// Los avisos se disparan FUERA del cerrojo: quien los escucha (enroll) puede volver a
+		// llamar a Plazas::confirmar() para dejar la plaza de la promoción en `confirmada`, y
+		// con el cerrojo aún tomado en esta misma petición esa confirmación devolvía `ocupado`
+		// y la plaza se quedaba en `reservada` (medido en la QA de la Fase A).
+		foreach ( $ids_promovidas as $id_promovida ) {
+			/**
+			 * Una plaza ha salido de la lista de espera.
+			 *
+			 * Core mueve la plaza, pero no sabe si detrás hay una inscripción, una matrícula o un
+			 * turno: quien la creó escucha esto y actualiza su propia entidad (en `enroll`, el
+			 * estado de la inscripción y el aviso a la persona). Sin esto, alguien promovido se
+			 * quedaba «en lista de espera» con plaza reservada.
+			 *
+			 * @param int    $plaza  Id de la plaza promovida.
+			 * @param string $tipo   Tipo de objeto.
+			 * @param int    $objeto Id del objeto.
+			 */
+			do_action( 'convoca_plaza_promovida', (int) $id_promovida, $tipo, $objeto );
+		}
+
+		return $promovidas;
 	}
 
 	/**

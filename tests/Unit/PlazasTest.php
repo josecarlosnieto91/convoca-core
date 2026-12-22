@@ -265,4 +265,26 @@ class PlazasTest extends TestCase {
 	public function test_sin_reservas_vencidas_el_barrido_no_hace_nada(): void {
 		$this->assertSame( 0, Plazas::caducar_vencidas(), 'sin vencidas no toca la base' );
 	}
+
+	public function test_promover_avisa_con_el_cerrojo_ya_suelto(): void {
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => 2,
+			'COUNT(*)'     => 0,
+		);
+		$GLOBALS['_wp_stores']['col']          = array( 9 );
+
+		$llave = 'convoca_lock_plazas_' . md5( 'actividad|7' );
+		$visto = null;
+		$cb    = static function () use ( &$visto, $llave ): void {
+			$visto = $GLOBALS['_wp_stores']['locks'][ $llave ] ?? null;
+		};
+		add_action( 'convoca_plaza_promovida', $cb, 10, 0 );
+
+		$n = Plazas::promover( 'actividad', 7 );
+
+		remove_action( 'convoca_plaza_promovida', $cb, 10 );
+
+		$this->assertSame( 1, $n );
+		$this->assertNull( $visto, 'el aviso de promoción se dispara con el cerrojo ya liberado (quien lo escucha puede confirmar la plaza)' );
+	}
 }
