@@ -485,12 +485,7 @@ class Admin_Backup {
 		$import_dir = $upload_dir['basedir'] . '/' . self::IMPORT_DIR;
 		wp_mkdir_p( $import_dir );
 		// El directorio de importaciones no se sirve nunca: ni listado ni descarga directa.
-		if ( ! file_exists( $import_dir . '/.htaccess' ) ) {
-			file_put_contents( $import_dir . '/.htaccess', "Deny from all\n" );
-		}
-		if ( ! file_exists( $import_dir . '/index.php' ) ) {
-			file_put_contents( $import_dir . '/index.php', "<?php\n// Silence is golden.\n" );
-		}
+		Upload_Protection::asegurar( $import_dir );
 
 		$token  = wp_generate_password( 24, false );
 		$target = $import_dir . '/import-' . $token . '.zip';

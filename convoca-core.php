@@ -149,6 +149,7 @@ register_activation_hook(
 	__FILE__,
 	function (): void {
 		Installer::db_init();
+		Upload_Protection::reparar_directorios();
 		add_option( 'convoca_common_db_version', CONVOCA_COMMON_DB_VERSION, '', false );
 
 		// Ensure new granular capabilities are assigned to admin role.
@@ -205,6 +206,11 @@ add_action(
 	},
 	20
 );
+
+// Repara los .htaccess antiguos de los directorios de subidas en cada actualización y al entrar
+// al panel (H-212): nginx ignora .htaccess, así que la regla de servidor va en deploy/nginx/.
+add_action( 'admin_init', array( '\Convoca\Core\Upload_Protection', 'reparar_directorios' ) );
+add_action( 'upgrader_process_complete', array( '\Convoca\Core\Upload_Protection', 'reparar_directorios' ), 10, 0 );
 
 // Endurecimiento de la API REST: sin sesión no se enumeran usuarios (ni por ruta ni por ?rest_route=).
 add_action(
