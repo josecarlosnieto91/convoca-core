@@ -73,7 +73,8 @@ if (!function_exists('get_option')) {
         // nada que ver, porque este doble se define una sola vez y `get_option` se llama en todas. `get_option` no
         // muta nada, así que la referencia no hacía falta (core#28).
         $s = $GLOBALS['_wp_stores']['options'] ?? array();
-        return is_array($s) && array_key_exists($key, $s) ? $s[$key] : $default;
+        if (!is_array($s) || !array_key_exists($key, $s)) { return $default; }
+        return apply_filters("option_{$key}", $s[$key], $key);
     }
     function update_option($key, $value, $autoload = null) {
         // Como WordPress: el valor anterior pasa por `option_{$option}` (Opciones_Cifradas puede

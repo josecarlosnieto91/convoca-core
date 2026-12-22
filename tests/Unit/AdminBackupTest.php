@@ -25,6 +25,7 @@ require_once dirname( __DIR__, 2 ) . '/includes/Logger.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Backups.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Admin_Backup.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Cifrado.php';
+require_once dirname( __DIR__, 2 ) . '/includes/Opciones_Cifradas.php';
 
 if ( ! defined( 'CONVOCA_IMAGES_URL' ) ) {
 	define( 'CONVOCA_IMAGES_URL', 'https://example.test/img/' );
@@ -394,6 +395,53 @@ final class AdminBackupTest extends TestCase {
 		$GLOBALS['_wp_stores'] = $this->previo;
 		remove_all_filters( 'convoca_cifrado_clave' );
 		unset( $GLOBALS['_wp_logged_in'], $GLOBALS['_test_user_id'], $GLOBALS['_wp_json'], $GLOBALS['_wp_die_lanza'] );
+	}
+
+	/**
+	 * `settings.json` no lleva el IBAN descifrado: usa el valor en bruto de la base (H-009).
+	 */
+	public function test_settings_json_no_lleva_el_iban_en_claro(): void {
+		$iban    = 'ES91 2100 0418 4502 0005 1332';
+		$cifrado = \Convoca\Core\Cifrado::cifrar( $iban );
+
+		$GLOBALS['_test_caps'] = array( 'manage_options' => true );
+		$GLOBALS['_wp_stores']['options']['convoca_gateway_settings'] = array(
+			'iban'          => $cifrado,
+			'merchant_code' => '999',
+			'secret_key'    => 'secreto-de-prueba',
+		);
+		$GLOBALS['_wp_stores']['options']['convoca_members_settings'] = array( 'iban' => $cifrado );
+
+		\Convoca\Core\Opciones_Cifradas::init();
+
+		$ruta = ( getenv( 'TMPDIR' ) ?: sys_get_temp_dir() ) . '/convoca-settings-test-' . getmypid() . '.zip';
+		@unlink( $ruta );
+		$zip = new \ZipArchive();
+		$this->assertTrue( $zip->open( $ruta, \ZipArchive::CREATE | \ZipArchive::OVERWRITE ) );
+
+		try {
+			$this->privado( 'anadir_ajustes', $zip );
+		} finally {
+			$zip->close();
+			foreach ( array( 'convoca_gateway_settings', 'convoca_members_settings' ) as $opcion ) {
+				remove_filter( 'option_' . $opcion, array( \Convoca\Core\Opciones_Cifradas::class, 'leer' ) );
+				remove_filter( 'pre_update_option_' . $opcion, array( \Convoca\Core\Opciones_Cifradas::class, 'escribir' ) );
+			}
+		}
+
+		$lector = new \ZipArchive();
+		$lector->open( $ruta );
+		$json = (string) $lector->getFromName( 'settings.json' );
+		$lector->close();
+		@unlink( $ruta );
+
+		$datos = json_decode( $json, true );
+		$this->assertIsArray( $datos );
+		$this->assertSame( $cifrado, $datos['convoca_gateway_settings']['iban'], 'el IBAN viaja tal cual está cifrado' );
+		$this->assertSame( $cifrado, $datos['convoca_members_settings']['iban'], 'también en los ajustes de socios' );
+		$this->assertStringNotContainsString( $iban, $json, 'no aparece el IBAN legible' );
+		$this->assertArrayNotHasKey( 'secret_key', $datos['convoca_gateway_settings'], 'los secretos de pasarela siguen fuera' );
+		$this->assertSame( '999', $datos['convoca_gateway_settings']['merchant_code'] );
 	}
 
 	/**

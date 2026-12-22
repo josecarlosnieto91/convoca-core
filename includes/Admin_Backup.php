@@ -249,7 +249,9 @@ class Admin_Backup {
 
 		$settings = array();
 		foreach ( self::AJUSTES_RESPALDABLES as $k ) {
-			$settings[ $k ] = get_option( $k );
+			// Valor tal cual está en la base: `get_option()` descifra el IBAN al leerlo y la copia
+			// lo dejaba en claro fuera del cifrado (H-009).
+			$settings[ $k ] = Opciones_Cifradas::crudo( $k );
 		}
 
 		// Los secretos de la pasarela no salen de aquí: el ZIP es una copia de datos, no un volcado
