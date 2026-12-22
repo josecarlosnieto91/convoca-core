@@ -137,6 +137,8 @@ class Site_Settings {
 			'convoca_theme_site_links'       => 'site_links',
 			'convoca_theme_link_labels'      => 'link_labels',
 			'convoca_event_meta_legacy_keys' => 'legacy_keys',
+			// Alimenta `[convoca_socials]` y los tokens del pie (H-051).
+			'convoca_social_links'           => 'social_links',
 		);
 
 		foreach ( $mapas as $gancho => $clave ) {

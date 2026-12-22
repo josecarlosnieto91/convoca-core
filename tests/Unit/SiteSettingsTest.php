@@ -78,6 +78,21 @@ final class SiteSettingsTest extends TestCase {
 	}
 
 	/**
+	 * El campo «Redes sociales» de Convoca → Sitio alimenta `[convoca_socials]` (H-051).
+	 */
+	public function test_social_links_alimenta_el_shortcode(): void {
+		require_once dirname( __DIR__, 2 ) . '/includes/front-shortcodes.php';
+		$GLOBALS['_wp_stores']['options']['convoca_site_settings'] = array(
+			'social_links' => array( 'instagram' => 'https://ejemplo.test/ig' ),
+		);
+
+		$html = \Convoca\Core\shortcode_socials();
+
+		$this->assertStringContainsString( '"service":"instagram"', $html );
+		$this->assertStringContainsString( 'https://ejemplo.test/ig', $html );
+	}
+
+	/**
 	 * Sin opción, el filtro no pisa lo que traía: el tema sigue con sus valores por defecto.
 	 */
 	public function test_sin_opcion_el_filtro_no_pisa_el_valor(): void {
