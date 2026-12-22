@@ -123,11 +123,35 @@ class OpcionesSeBorranAlDesinstalarTest extends TestCase {
 			'convoca_intentos',
 			// `convoca_member_sequence` NO está aquí a propósito: la escribe `convoca-members` y es donde
 			// vive el número de socio (core#212). Ver SecuenciaDeSociosTest.
-			// Se quedaba atrás: guarda copias de plantillas PDF del sitio (core#132).
-			'convoca_pdf_templates_corruptas_backups',
 		) as $tabla ) {
 			$this->assertStringContainsString( "'" . $tabla . "'", $desinstalador, "falta la tabla {$tabla}" );
 		}
+	}
+
+	/**
+	 * Las copias `*_backups`, el token de licencia y la marca de migración se borran; la copia
+	 * de plantillas corruptas es una opción, no una tabla (H-050).
+	 */
+	public function test_las_copias_y_opciones_nuevas_se_borran(): void {
+		$desinstalador = (string) file_get_contents( $this->raiz() . '/uninstall.php' );
+
+		foreach (
+			array(
+				"'convoca_license_challenge'",
+				"'convoca_migracion_prefijo_verificada'",
+				"LIKE 'convoca_%_backups'",
+				"'convoca_pdf_templates_corruptas_backups'",
+			) as $esperado
+		) {
+			$this->assertStringContainsString( $esperado, $desinstalador, "falta borrar {$esperado}" );
+		}
+
+		$this->assertSame( 1, preg_match( '/\$tables_convoca\s*=\s*array\((.*?)\);/s', $desinstalador, $bloque ) );
+		$this->assertStringNotContainsString(
+			"'convoca_pdf_templates_corruptas_backups'",
+			$bloque[1],
+			'no se hace DROP TABLE sobre una opción'
+		);
 	}
 
 	/**
