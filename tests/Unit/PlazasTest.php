@@ -202,7 +202,41 @@ class PlazasTest extends TestCase {
 
 		$this->assertInstanceOf( \WP_Error::class, $r );
 		$this->assertSame( 'sin_plazas', $r->get_error_code() );
-		$this->assertSame( array(), $GLOBALS['_wp_stores']['queries'], 'no se escribe nada' );
+		$escrituras_plaza = array_filter(
+			(array) $GLOBALS['_wp_stores']['queries'],
+			static fn( $q ): bool => false !== strpos( (string) $q, 'wp_convoca_plazas' )
+		);
+		$this->assertSame( array(), $escrituras_plaza, 'no se escribe la plaza' );
+	}
+
+	/**
+	 * Confirmar toma el cerrojo del objeto: con la carrera en marcha no se lee el aforo fuera de él (H-047).
+	 */
+	public function test_confirmar_respeta_el_cerrojo_del_objeto(): void {
+		$llave = 'convoca_lock_plazas_' . md5( 'actividad|7' );
+		$GLOBALS['_wp_stores']['locks'][ $llave ] = time() + 30;
+		$GLOBALS['_wp_stores']['get_row_mapa']   = array(
+			'WHERE id' => array(
+				'id'          => 9,
+				'objeto_tipo' => 'actividad',
+				'objeto_id'   => 7,
+				'estado'      => 'en_espera',
+			),
+		);
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => 1,
+			'COUNT(*)'     => 0,
+		);
+
+		$r = Plazas::confirmar( 9 );
+
+		$this->assertInstanceOf( \WP_Error::class, $r, 'sin el cerrojo no se confirma' );
+		$this->assertSame( 'ocupado', $r->get_error_code() );
+		$actualizaciones = array_filter(
+			(array) ( $GLOBALS['_wp_stores']['queries'] ?? array() ),
+			static fn( $q ): bool => false !== strpos( (string) $q, 'UPDATE wp_convoca_plazas' )
+		);
+		$this->assertSame( array(), $actualizaciones, 'no se escribe la plaza fuera del cerrojo' );
 	}
 
 	public function test_no_se_confirma_una_plaza_liberada(): void {

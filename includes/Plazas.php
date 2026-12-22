@@ -350,16 +350,43 @@ class Plazas {
 			return new \WP_Error( 'estado_no_valido', __( 'Esa plaza ya no se puede confirmar.', 'convoca-core' ) );
 		}
 
-		// Desde la cola se confirma solo si de verdad hay hueco: cambiar el estado a `confirmada` sin mirar
-		// el aforo sería exactamente el sobreaforo que esta clase existe para evitar.
 		$tipo   = (string) $fila['objeto_tipo'];
 		$objeto = (int) $fila['objeto_id'];
 
-		if ( 'en_espera' === $fila['estado'] && ! self::ilimitado( $tipo, $objeto ) && self::libres( $tipo, $objeto ) <= 0 ) {
-			return new \WP_Error( 'sin_plazas', __( 'No quedan plazas para confirmar esta reserva.', 'convoca-core' ) );
+		// El aforo se comprueba y se cambia el estado dentro del mismo cerrojo que usan reservar()
+		// y promover(): fuera de él, dos confirmaciones simultáneas leían el mismo hueco y las dos
+		// pasaban a `confirmada` (H-047).
+		$llave = 'plazas_' . md5( $tipo . '|' . $objeto );
+		$dueno = Utils::acquire_lock( $llave, 10 );
+
+		if ( false === $dueno ) {
+			return new \WP_Error( 'ocupado', __( 'Se está confirmando otra plaza en este momento. Inténtalo en unos segundos.', 'convoca-core' ) );
 		}
 
-		return self::cambiar_estado( $plaza, 'confirmada', null );
+		try {
+			// Otra petición pudo cambiarla antes de que tuviéramos el cerrojo: se relee.
+			$fila = self::estado( $plaza );
+
+			if ( null === $fila ) {
+				return new \WP_Error( 'no_existe', __( 'Esa plaza no existe.', 'convoca-core' ) );
+			}
+
+			if ( 'confirmada' === $fila['estado'] ) {
+				return true;
+			}
+
+			if ( ! in_array( $fila['estado'], array( 'reservada', 'en_espera' ), true ) ) {
+				return new \WP_Error( 'estado_no_valido', __( 'Esa plaza ya no se puede confirmar.', 'convoca-core' ) );
+			}
+
+			if ( 'en_espera' === $fila['estado'] && ! self::ilimitado( $tipo, $objeto ) && self::libres( $tipo, $objeto ) <= 0 ) {
+				return new \WP_Error( 'sin_plazas', __( 'No quedan plazas para confirmar esta reserva.', 'convoca-core' ) );
+			}
+
+			return self::cambiar_estado( $plaza, 'confirmada', null );
+		} finally {
+			Utils::release_lock( $llave, (string) $dueno );
+		}
 	}
 
 	/**
