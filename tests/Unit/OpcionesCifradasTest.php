@@ -117,6 +117,95 @@ final class OpcionesCifradasTest extends TestCase {
 	}
 
 	/**
+	 * Quita los filtros de opciones que registra `init()`.
+	 */
+	private function quitar_filtros_de_opciones(): void {
+		foreach ( array( 'convoca_members_settings', 'convoca_gateway_settings' ) as $opcion ) {
+			remove_filter( 'option_' . $opcion, array( Opciones_Cifradas::class, 'leer' ) );
+			remove_filter( 'pre_update_option_' . $opcion, array( Opciones_Cifradas::class, 'escribir' ) );
+		}
+	}
+
+	/**
+	 * `update_option()` real sin llave: el IBAN cifrado no se borra (H-005).
+	 *
+	 * WordPress lee el valor anterior con `get_option()`, que ya pasó por `option_{$option}` y
+	 * devuelve vacío si no hay llave. El filtro de escritura tiene que mirar el valor en bruto
+	 * de la base, no ese segundo argumento.
+	 */
+	public function test_update_option_real_sin_llave_conserva_el_iban(): void {
+		$cifrado = Cifrado::cifrar( 'ES91 2100 0418 4502 0005 1332' );
+		$GLOBALS['_wp_stores']['options']['convoca_gateway_settings'] = array(
+			'iban'          => $cifrado,
+			'merchant_code' => '111',
+		);
+
+		Opciones_Cifradas::init();
+		remove_filter( 'convoca_cifrado_clave', $this->filtro );
+		$sin_llave = static fn(): string => '';
+		add_filter( 'convoca_cifrado_clave', $sin_llave );
+
+		try {
+			update_option(
+				'convoca_gateway_settings',
+				array(
+					'iban'          => '',
+					'merchant_code' => '222',
+				)
+			);
+
+			$guardado = $GLOBALS['_wp_stores']['options']['convoca_gateway_settings'];
+			$this->assertSame( $cifrado, $guardado['iban'], 'el IBAN cifrado sigue en la base' );
+			$this->assertSame( '222', $guardado['merchant_code'], 'el resto del ajuste sí se guarda' );
+		} finally {
+			$this->quitar_filtros_de_opciones();
+			remove_filter( 'convoca_cifrado_clave', $sin_llave );
+			add_filter( 'convoca_cifrado_clave', $this->filtro );
+		}
+	}
+
+	/**
+	 * Con clave equivocada pasa lo mismo: `disponible()` es true pero el descifrado falla (H-005).
+	 */
+	public function test_update_option_real_con_llave_equivocada_conserva_el_iban(): void {
+		$cifrado = Cifrado::cifrar( 'ES91 2100 0418 4502 0005 1332' );
+		$GLOBALS['_wp_stores']['options']['convoca_members_settings'] = array( 'iban' => $cifrado );
+
+		Opciones_Cifradas::init();
+		remove_filter( 'convoca_cifrado_clave', $this->filtro );
+		$otra_llave = static fn(): string => base64_encode( str_repeat( 'm', 32 ) );
+		add_filter( 'convoca_cifrado_clave', $otra_llave );
+
+		try {
+			update_option( 'convoca_members_settings', array( 'iban' => '' ) );
+
+			$guardado = $GLOBALS['_wp_stores']['options']['convoca_members_settings'];
+			$this->assertSame( $cifrado, $guardado['iban'], 'no se pierde lo que no se puede descifrar' );
+		} finally {
+			$this->quitar_filtros_de_opciones();
+			remove_filter( 'convoca_cifrado_clave', $otra_llave );
+			add_filter( 'convoca_cifrado_clave', $this->filtro );
+		}
+	}
+
+	/**
+	 * El filtro de escritura se registra con los argumentos que le dan el nombre de la opción (H-005).
+	 */
+	public function test_el_filtro_de_escritura_recibe_la_opcion(): void {
+		$GLOBALS['_wp_filters']      = array();
+		$GLOBALS['_wp_filter_args'] = array();
+
+		Opciones_Cifradas::init();
+
+		try {
+			$args = $GLOBALS['_wp_filter_args']['pre_update_option_convoca_gateway_settings'][10][0] ?? 1;
+			$this->assertGreaterThanOrEqual( 3, $args, 'valor, anterior y nombre de la opción' );
+		} finally {
+			$this->quitar_filtros_de_opciones();
+		}
+	}
+
+	/**
 	 * Al leer, el IBAN vuelve en claro.
 	 */
 	public function test_leer_descifra_el_iban(): void {

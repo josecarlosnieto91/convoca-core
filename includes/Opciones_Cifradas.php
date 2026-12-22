@@ -37,7 +37,7 @@ final class Opciones_Cifradas {
 	public static function init(): void {
 		foreach ( self::OPCIONES as $opcion ) {
 			add_filter( 'option_' . $opcion, array( self::class, 'leer' ) );
-			add_filter( 'pre_update_option_' . $opcion, array( self::class, 'escribir' ) );
+			add_filter( 'pre_update_option_' . $opcion, array( self::class, 'escribir' ), 10, 3 );
 		}
 	}
 
@@ -101,31 +101,48 @@ final class Opciones_Cifradas {
 	 * @return bool
 	 */
 	private static function no_se_puede_leer( string $crudo ): bool {
-		return '' !== $crudo && Cifrado::es_cifrado( $crudo ) && ! Cifrado::disponible();
+		if ( '' === $crudo || ! Cifrado::es_cifrado( $crudo ) ) {
+			return false;
+		}
+
+		// Sin llave o con una llave distinta, `disponible()` puede ser true y el descifrado
+		// devolver vacío: eso también es «no se puede leer» (H-005).
+		return ! Cifrado::disponible() || '' === Cifrado::descifrar( $crudo );
 	}
 
 	/**
 	 * Cifra el IBAN al guardar la opción.
 	 *
-	 * @param mixed $valor     Valor nuevo.
-	 * @param mixed $old_value Valor anterior, para no perderlo si no se puede cifrar.
+	 * @param mixed  $valor     Valor nuevo.
+	 * @param mixed  $old_value Valor anterior (ya filtrado por `get_option()`).
+	 * @param string $opcion    Nombre de la opción, para leer el valor en bruto de la base.
 	 * @return mixed
 	 */
-	public static function escribir( $valor, $old_value = null ) {
+	public static function escribir( $valor, $old_value = null, $opcion = '' ) {
 		if ( ! is_array( $valor ) || ! isset( $valor['iban'] ) || ! is_string( $valor['iban'] ) ) {
 			return $valor;
 		}
 
+		$crudo_guardado = '';
+
+		if ( '' !== $opcion ) {
+			$actual = self::crudo( $opcion );
+			if ( is_array( $actual ) && isset( $actual['iban'] ) && is_string( $actual['iban'] ) ) {
+				$crudo_guardado = $actual['iban'];
+			}
+		}
+
+		if ( '' === $crudo_guardado && is_array( $old_value ) && isset( $old_value['iban'] ) && is_string( $old_value['iban'] ) ) {
+			$crudo_guardado = $old_value['iban'];
+		}
+
 		if ( '' === $valor['iban'] ) {
 			// Sin IBAN en el formulario puede significar dos cosas: que se ha borrado a mano o
-			// que la lectura no pudo descifrarlo (falta la clave, o es otra). Si lo guardado
-			// está cifrado y no hay clave para descifrarlo, se conserva: antes el guardado de
-			// cualquier otro ajuste escribía `''` encima y el IBAN se perdía para siempre
-			// (auditoría 2026-12, core#101).
-			$crudo = is_array( $old_value ) ? (string) ( $old_value['iban'] ?? '' ) : '';
-
-			if ( self::no_se_puede_leer( $crudo ) ) {
-				$valor['iban'] = $crudo;
+			// que la lectura no pudo descifrarlo (falta la clave, o es otra). Se mira el valor
+			// en bruto de la base: `$old_value` llega de `get_option()`, que ya pasó por `leer()`
+			// y viene vacío justo cuando no se puede leer (H-005).
+			if ( self::no_se_puede_leer( $crudo_guardado ) ) {
+				$valor['iban'] = $crudo_guardado;
 			}
 
 			return $valor;
@@ -138,6 +155,12 @@ final class Opciones_Cifradas {
 				add_settings_error( 'convoca_cifrado', 'sin_clave', $e->getMessage(), 'error' );
 			}
 			Logger::error( $e->getMessage(), 'Core/Cifrado' );
+
+			if ( self::no_se_puede_leer( $crudo_guardado ) ) {
+				$valor['iban'] = $crudo_guardado;
+				return $valor;
+			}
+
 			// No se guarda en claro: la opción se queda como estaba.
 			return $old_value;
 		}
