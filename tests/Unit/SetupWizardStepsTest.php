@@ -111,6 +111,34 @@ final class SetupWizardStepsTest extends TestCase {
 	}
 
 	/**
+	 * Una página opcional ausente o su módulo sin instalar no oculta «Siguiente» (H-049).
+	 */
+	public function test_las_areas_opcionales_ausentes_no_bloquean_el_paso(): void {
+		foreach ( array( 'convoca_alta_socio', 'convoca_mi_area', 'convoca_pago' ) as $tag ) {
+			$GLOBALS['_wp_stores']['shortcodes'][ $tag ] = '__return_empty';
+		}
+		$paginas = array(
+			1 => array( 'alta-socios', '[convoca_alta_socio]' ),
+			2 => array( 'panel-socio', '[convoca_mi_area]' ),
+			3 => array( 'pago', '[convoca_pago]' ),
+		);
+		foreach ( $paginas as $id => $datos ) {
+			$p               = new \WP_Post();
+			$p->ID           = $id;
+			$p->post_type    = 'page';
+			$p->post_status  = 'publish';
+			$p->post_name    = $datos[0];
+			$p->post_content = $datos[1];
+			$GLOBALS['_wp_stores']['posts'][ $id ] = $p;
+		}
+
+		$html = $this->paso( 'step_pages' );
+
+		$this->assertStringContainsString( 'Siguiente', $html, 'las obligatorias están bien: se puede continuar' );
+		$this->assertStringContainsString( 'Falta Convoca Courses', $html, 'pero se avisa de que falta el módulo opcional' );
+	}
+
+	/**
 	 * Cuando las páginas ya están, dejan de marcarse como ausentes.
 	 */
 	public function test_el_paso_de_paginas_cuando_estan(): void {
