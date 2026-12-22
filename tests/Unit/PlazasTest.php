@@ -202,7 +202,41 @@ class PlazasTest extends TestCase {
 
 		$this->assertInstanceOf( \WP_Error::class, $r );
 		$this->assertSame( 'sin_plazas', $r->get_error_code() );
-		$this->assertSame( array(), $GLOBALS['_wp_stores']['queries'], 'no se escribe nada' );
+		$escrituras_plaza = array_filter(
+			(array) $GLOBALS['_wp_stores']['queries'],
+			static fn( $q ): bool => false !== strpos( (string) $q, 'wp_convoca_plazas' )
+		);
+		$this->assertSame( array(), $escrituras_plaza, 'no se escribe la plaza' );
+	}
+
+	/**
+	 * Confirmar toma el cerrojo del objeto: con la carrera en marcha no se lee el aforo fuera de él (H-047).
+	 */
+	public function test_confirmar_respeta_el_cerrojo_del_objeto(): void {
+		$llave = 'convoca_lock_plazas_' . md5( 'actividad|7' );
+		$GLOBALS['_wp_stores']['locks'][ $llave ] = time() + 30;
+		$GLOBALS['_wp_stores']['get_row_mapa']   = array(
+			'WHERE id' => array(
+				'id'          => 9,
+				'objeto_tipo' => 'actividad',
+				'objeto_id'   => 7,
+				'estado'      => 'en_espera',
+			),
+		);
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => 1,
+			'COUNT(*)'     => 0,
+		);
+
+		$r = Plazas::confirmar( 9 );
+
+		$this->assertInstanceOf( \WP_Error::class, $r, 'sin el cerrojo no se confirma' );
+		$this->assertSame( 'ocupado', $r->get_error_code() );
+		$actualizaciones = array_filter(
+			(array) ( $GLOBALS['_wp_stores']['queries'] ?? array() ),
+			static fn( $q ): bool => false !== strpos( (string) $q, 'UPDATE wp_convoca_plazas' )
+		);
+		$this->assertSame( array(), $actualizaciones, 'no se escribe la plaza fuera del cerrojo' );
 	}
 
 	public function test_no_se_confirma_una_plaza_liberada(): void {
@@ -230,5 +264,27 @@ class PlazasTest extends TestCase {
 
 	public function test_sin_reservas_vencidas_el_barrido_no_hace_nada(): void {
 		$this->assertSame( 0, Plazas::caducar_vencidas(), 'sin vencidas no toca la base' );
+	}
+
+	public function test_promover_avisa_con_el_cerrojo_ya_suelto(): void {
+		$GLOBALS['_wp_stores']['get_var_mapa'] = array(
+			'SELECT aforo' => 2,
+			'COUNT(*)'     => 0,
+		);
+		$GLOBALS['_wp_stores']['col']          = array( 9 );
+
+		$llave = 'convoca_lock_plazas_' . md5( 'actividad|7' );
+		$visto = null;
+		$cb    = static function () use ( &$visto, $llave ): void {
+			$visto = $GLOBALS['_wp_stores']['locks'][ $llave ] ?? null;
+		};
+		add_action( 'convoca_plaza_promovida', $cb, 10, 0 );
+
+		$n = Plazas::promover( 'actividad', 7 );
+
+		remove_action( 'convoca_plaza_promovida', $cb, 10 );
+
+		$this->assertSame( 1, $n );
+		$this->assertNull( $visto, 'el aviso de promoción se dispara con el cerrojo ya liberado (quien lo escucha puede confirmar la plaza)' );
 	}
 }

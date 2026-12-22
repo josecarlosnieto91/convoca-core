@@ -249,7 +249,9 @@ class Admin_Backup {
 
 		$settings = array();
 		foreach ( self::AJUSTES_RESPALDABLES as $k ) {
-			$settings[ $k ] = get_option( $k );
+			// Valor tal cual está en la base: `get_option()` descifra el IBAN al leerlo y la copia
+			// lo dejaba en claro fuera del cifrado (H-009).
+			$settings[ $k ] = Opciones_Cifradas::crudo( $k );
 		}
 
 		// Los secretos de la pasarela no salen de aquí: el ZIP es una copia de datos, no un volcado
@@ -485,12 +487,7 @@ class Admin_Backup {
 		$import_dir = $upload_dir['basedir'] . '/' . self::IMPORT_DIR;
 		wp_mkdir_p( $import_dir );
 		// El directorio de importaciones no se sirve nunca: ni listado ni descarga directa.
-		if ( ! file_exists( $import_dir . '/.htaccess' ) ) {
-			file_put_contents( $import_dir . '/.htaccess', "Deny from all\n" );
-		}
-		if ( ! file_exists( $import_dir . '/index.php' ) ) {
-			file_put_contents( $import_dir . '/index.php', "<?php\n// Silence is golden.\n" );
-		}
+		Upload_Protection::asegurar( $import_dir );
 
 		$token  = wp_generate_password( 24, false );
 		$target = $import_dir . '/import-' . $token . '.zip';
@@ -976,12 +973,35 @@ class Admin_Backup {
 			return;
 		}
 
-		update_post_meta( $id, '_convoca_dni', Cifrado::cifrar( $dni ) );
+		$claro = $dni;
 
-		$indice = Cifrado::indice_ciego( $dni );
+		if ( Cifrado::es_cifrado( $dni ) ) {
+			// La copia trae el DNI ya cifrado. Para recalcular el índice ciego hace falta el DNI en
+			// claro: si no se puede descifrar (falta la llave o es otra), no se inventa un índice
+			// sobre el texto cifrado (H-048).
+			$claro = Cifrado::descifrar( $dni );
+
+			if ( '' === $claro ) {
+				update_post_meta( $id, '_convoca_dni', $dni );
+				delete_post_meta( $id, '_convoca_dni_idx' );
+				Logger::warning(
+					sprintf( 'No se pudo descifrar el DNI importado de la ficha %d: el índice ciego no se recalcula.', $id ),
+					'Common/Backup'
+				);
+				return;
+			}
+
+			update_post_meta( $id, '_convoca_dni', $dni );
+		} else {
+			update_post_meta( $id, '_convoca_dni', Cifrado::cifrar( $dni ) );
+		}
+
+		$indice = Cifrado::indice_ciego( $claro );
 
 		if ( '' !== $indice ) {
 			update_post_meta( $id, '_convoca_dni_idx', $indice );
+		} else {
+			delete_post_meta( $id, '_convoca_dni_idx' );
 		}
 	}
 

@@ -81,13 +81,9 @@ class Memory_Report {
 			}
 
 			// La carpeta no se sirve nunca y el nombre lleva un token: era una URL predecible con
-			// ingresos y socios del mes (core#115).
-			if ( ! file_exists( $dir . '/.htaccess' ) ) {
-				file_put_contents( $dir . '/.htaccess', "Deny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-			}
-			if ( ! file_exists( $dir . '/index.php' ) ) {
-				file_put_contents( $dir . '/index.php', "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-			}
+			// ingresos y socios del mes (core#115). La protección se comparte con el resto de
+			// directorios de subidas (H-212).
+			Upload_Protection::asegurar( $dir );
 
 			$path = $dir . '/memoria-' . sanitize_file_name( (string) $label ) . '-' . wp_generate_password( 12, false ) . '.pdf';
 			file_put_contents( $path, $pdf ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents

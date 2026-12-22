@@ -66,7 +66,13 @@ $options = array(
 	'convoca_pdf_templates',
 	'convoca_pdf_templates_versions',
 	'convoca_pdf_templates_corruptas',
+	// Copias de plantillas corruptas: `Admin_Templates::backup_corrupted()` las guarda con
+	// `Backups::anadir()`, así que es una opción y no una tabla (H-050).
+	'convoca_pdf_templates_corruptas_backups',
 	'convoca_core_entrada',
+	// Tokens y marcas que también quedaban en la base (H-050).
+	'convoca_license_challenge',
+	'convoca_migracion_prefijo_verificada',
 	'convoca_setup_wizard_completed',
 	'convoca_setup_wizard_dismissed',
 	'convoca_setup_wizard_progress',
@@ -116,6 +122,10 @@ delete_option( 'convoca_security_digest_sent' );
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'convoca_rl_%'" );
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'convoca_webhook_log_%'" );
 
+// Copias con retención de `Backups::anadir()` (ajustes y plantillas corruptas): guardan el valor
+// en bruto de los ajustes, incluidos secretos de pasarela e IBAN cifrado (H-050).
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'convoca_%_backups'" );
+
 // Clean up custom tables.
 $tables_convoca = array(
 	'convoca_logs',
@@ -125,7 +135,7 @@ $tables_convoca = array(
 	// Aquí estaban las copias de plantillas PDF corruptas: son plantillas del sitio (core#132).
 	// La secuencia de socios NO está en esta lista: la escribe `convoca-members` y es donde vive el
 	// número de socio; desinstalar core no puede llevársela (core#212).
-	'convoca_pdf_templates_corruptas_backups',
+	// `convoca_pdf_templates_corruptas_backups` es una opción de `Backups`, no una tabla (H-050).
 	// Las tres que faltaban (medido en un WordPress limpio el 12/12/2026): la cola de correo de
 	// core#151 y las dos de plazas, que escribe `Plazas` y son datos del sitio.
 	'convoca_mail_queue',

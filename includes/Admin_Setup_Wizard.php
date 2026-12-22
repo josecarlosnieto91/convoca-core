@@ -426,13 +426,18 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 		wp_nonce_field( 'convoca_wizard_create_pages' );
 		echo '<input type="hidden" name="action" value="convoca_wizard_create_pages">';
 		echo '<table style="width:100%;margin-bottom:20px;">';
-		$all_mand = true;
+		$all_mand       = true;
+		$hay_pendientes = false;
 		foreach ( $pages as $slug => $info ) {
 			$state = self::page_state( self::buscar_pagina_del_sistema( $slug, $info['sc'] ), $info['sc'] );
 			$tag   = trim( $info['sc'], '[]' );
 			$notes = array();
+			$req   = ! empty( $info['req'] );
 			if ( 'ok' !== $state ) {
-				$all_mand = false;
+				$hay_pendientes = true;
+				if ( $req ) {
+					$all_mand = false;
+				}
 			}
 			if ( 'missing' === $state ) {
 				$notes[] = __( 'No existe la página.', 'convoca-core' );
@@ -444,8 +449,11 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 				);
 			}
 			if ( ! shortcode_exists( $tag ) ) {
-				$all_mand = false;
-				$notes[]  = sprintf(
+				$hay_pendientes = true;
+				if ( $req ) {
+					$all_mand = false;
+				}
+				$notes[] = sprintf(
 					/* translators: 1: module name, 2: shortcode */
 					__( 'Falta %1$s: ningún plugin activo registra %2$s.', 'convoca-core' ),
 					( self::MODULOS_SHORTCODE[ $tag ] ?? 'el módulo correspondiente' ),
@@ -460,7 +468,7 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 			echo '<td style="text-align:right;">' . ( 'ok' === $state ? '✅' : '⚠' ) . '</td></tr>';
 		}
 		echo '</table>';
-		if ( ! $all_mand ) {
+		if ( $hay_pendientes ) {
 			submit_button( __( 'Crear o reparar páginas', 'convoca-core' ), 'primary', '', false );
 		}
 		echo '</form>';

@@ -315,6 +315,78 @@ final class WebhookCrudTest extends TestCase {
 	}
 
 	/**
+	 * Al arrancar, el gestor deja programado el repaso horario (H-007).
+	 */
+	public function test_el_gestor_programa_el_repaso_horario(): void {
+		$GLOBALS['_wp_cron'] = array( 'programados' => array(), 'agendados' => array(), 'limpiados' => array(), 'consultados' => array() );
+
+		new Webhook_Manager();
+
+		$horarios = array_values(
+			array_filter(
+				(array) $GLOBALS['_wp_cron']['agendados'],
+				static fn( array $e ): bool => 'convoca_webhook_retry' === $e['hook'] && 'hourly' === $e['recurrencia']
+			)
+		);
+		$this->assertNotEmpty( $horarios, 'el evento recurrente no puede quedar tapado por un evento único' );
+	}
+
+	/**
+	 * Tras un fallo reintentable, queda un evento único futuro y el horario sigue programado (H-007).
+	 */
+	public function test_un_fallo_reprograma_el_siguiente_intento_y_mantiene_el_horario(): void {
+		$tabla = 'wp_convoca_webhook_retries';
+		$GLOBALS['_wp_cron'] = array( 'programados' => array(), 'agendados' => array(), 'limpiados' => array(), 'consultados' => array() );
+		$GLOBALS['_wp_stores']['http_response'] = array(
+			'response' => array( 'code' => 500 ),
+			'body'     => 'error',
+		);
+		$GLOBALS['_wp_stores']['results'] = array(
+			(object) array(
+				'id'             => 2,
+				'webhook_id'     => 'wh-2',
+				'webhook_url'    => 'https://destino.example.test/2',
+				'webhook_secret' => '',
+				'payload'        => (string) wp_json_encode( array( 'event' => 'member.created' ) ),
+				'attempt'        => 1,
+			),
+		);
+
+		new Webhook_Manager();
+		$antes = time();
+		Webhook_Manager::process_retries();
+
+		$singles = array_values(
+			array_filter(
+				(array) $GLOBALS['_wp_cron']['agendados'],
+				static fn( array $e ): bool => 'convoca_webhook_retry' === $e['hook'] && 'single' === $e['recurrencia']
+			)
+		);
+		$this->assertNotEmpty( $singles, 'se programa el siguiente intento' );
+		$this->assertGreaterThanOrEqual( $antes + 55, (int) $singles[0]['ts'], 'para cuando toca el backoff' );
+		$this->assertLessThanOrEqual( $antes + 120, (int) $singles[0]['ts'] );
+
+		$horarios = array_values(
+			array_filter(
+				(array) $GLOBALS['_wp_cron']['agendados'],
+				static fn( array $e ): bool => 'convoca_webhook_retry' === $e['hook'] && 'hourly' === $e['recurrencia']
+			)
+		);
+		$this->assertNotEmpty( $horarios, 'el horario sigue como red de seguridad' );
+
+		$updates = array_values(
+			array_filter( $GLOBALS['_wp_stores']['db_updates'], static fn( array $d ): bool => ( $d['table'] ?? '' ) === $tabla )
+		);
+		$reprogramado = array_values(
+			array_filter(
+				$updates,
+				static fn( array $d ): bool => 2 === (int) ( $d['where']['id'] ?? 0 ) && 'pending' === ( $d['data']['status'] ?? '' )
+			)
+		);
+		$this->assertNotEmpty( $reprogramado, 'la fila vuelve a pendiente' );
+	}
+
+	/**
 	 * Sin nada vencido no se toca la red ni la tabla.
 	 */
 	public function test_la_cola_vacia(): void {

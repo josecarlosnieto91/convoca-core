@@ -223,4 +223,28 @@ final class SigiloAceptacionTest extends TestCase {
 			'y no se le añade lo de serie encima: si ya estaba protegido, se respeta'
 		);
 	}
+
+	/**
+	 * Los `.htaccess` antiguos que creó este plugin se migran en cuanto se toca el directorio (H-008).
+	 */
+	public function test_migra_los_htaccess_antiguos_permisivos(): void {
+		$antiguos = array(
+			'firma'  => "Options -ExecCGI\nphp_flag engine off\n<FilesMatch \"\\.(pdf|sig)$\">\n    Order allow,deny\n    Allow from all\n    Satisfy any\n</FilesMatch>\nOrder deny,allow\nDeny from all\n",
+			'simple' => "Deny from all\n",
+		);
+
+		foreach ( $antiguos as $nombre => $contenido ) {
+			$uploads = $this->dir . '/uploads-antiguo-' . $nombre;
+			mkdir( $uploads );
+			file_put_contents( $uploads . '/.htaccess', $contenido );
+
+			$this->assertTrue( $this->firma->ensure_upload_protection( $uploads ), $nombre );
+
+			$htaccess = (string) file_get_contents( $uploads . '/.htaccess' );
+			$this->assertStringNotContainsString( 'Allow from all', $htaccess, 'sin descarga directa de pdf/sig' );
+			$this->assertStringContainsString( 'Deny from all', $htaccess );
+			$this->assertStringContainsString( 'php_flag engine off', $htaccess, 'el PHP no se ejecuta ahí' );
+			$this->assertSame( \Convoca\Core\Upload_Protection::REGLAS, $htaccess, 'queda la regla actual' );
+		}
+	}
 }

@@ -73,10 +73,17 @@ if (!function_exists('get_option')) {
         // nada que ver, porque este doble se define una sola vez y `get_option` se llama en todas. `get_option` no
         // muta nada, así que la referencia no hacía falta (core#28).
         $s = $GLOBALS['_wp_stores']['options'] ?? array();
-        return is_array($s) && array_key_exists($key, $s) ? $s[$key] : $default;
+        if (!is_array($s) || !array_key_exists($key, $s)) { return $default; }
+        return apply_filters("option_{$key}", $s[$key], $key);
     }
     function update_option($key, $value, $autoload = null) {
-        $GLOBALS['_wp_stores']['options'][$key] = $value; return true;
+        // Como WordPress: el valor anterior pasa por `option_{$option}` (Opciones_Cifradas puede
+        // devolver vacío si falta la llave) y el nuevo por `pre_update_option_{$option}`.
+        $existe = array_key_exists($key, $GLOBALS['_wp_stores']['options'] ?? array());
+        $old    = $existe ? apply_filters("option_{$key}", $GLOBALS['_wp_stores']['options'][$key], $key) : false;
+        $value  = apply_filters("pre_update_option_{$key}", $value, $old, $key);
+        $GLOBALS['_wp_stores']['options'][$key] = $value;
+        return true;
     }
     function delete_option($key) {
         unset($GLOBALS['_wp_stores']['options'][$key]); return true;
@@ -406,9 +413,11 @@ if (!function_exists('wp_unslash')) { function wp_unslash($s) { return is_string
 // cualquier contrato basado en filtros pasaba sin comprobar nada (y `add_filter`
 // era un no-op). Un check que no puede fallar no es un check.
 if (!isset($GLOBALS['_wp_filters'])) { $GLOBALS['_wp_filters'] = array(); }
+if (!isset($GLOBALS['_wp_filter_args'])) { $GLOBALS['_wp_filter_args'] = array(); }
 if (!function_exists('add_filter')) {
     function add_filter($t, $c, $p = 10, $a = 1) {
         $GLOBALS['_wp_filters'][$t][(int) $p][] = $c;
+        $GLOBALS['_wp_filter_args'][$t][(int) $p][] = (int) $a;
         return true;
     }
 }
@@ -426,6 +435,7 @@ if (!function_exists('remove_filter')) {
             return false;
         }
         unset($GLOBALS['_wp_filters'][$t][(int) $p][$i]);
+        unset($GLOBALS['_wp_filter_args'][$t][(int) $p][$i]);
         return true;
     }
 }
@@ -442,7 +452,7 @@ if (!function_exists('apply_filters')) {
     }
 }
 if (!function_exists('remove_all_filters')) {
-    function remove_all_filters($t) { unset($GLOBALS['_wp_filters'][$t]); return true; }
+    function remove_all_filters($t) { unset($GLOBALS['_wp_filters'][$t], $GLOBALS['_wp_filter_args'][$t]); return true; }
 }
 
 if (!function_exists('maybe_unserialize')) {
@@ -1301,6 +1311,17 @@ if (!function_exists('wp_schedule_event')) {
         $GLOBALS['_wp_cron']['programados'][$h] = $ts;
         $GLOBALS['_wp_cron']['agendados'][] = ['hook' => $h, 'ts' => $ts, 'recurrencia' => $r];
         return true;
+    }
+}
+if (!function_exists('wp_get_schedule')) {
+    /** Como WordPress: nombre de la recurrencia de un evento, o false si no hay recurrente. */
+    function wp_get_schedule($h, $a = []) {
+        foreach (array_reverse((array) ($GLOBALS['_wp_cron']['agendados'] ?? [])) as $evento) {
+            if (($evento['hook'] ?? '') === $h && 'single' !== ($evento['recurrencia'] ?? '')) {
+                return $evento['recurrencia'];
+            }
+        }
+        return false;
     }
 }
 if (!function_exists('wp_clear_scheduled_hook')) {
@@ -2444,7 +2465,7 @@ final class Convoca_Arnes_Limpio implements \PHPUnit\Event\Test\PreparationStart
 		'_wp_stores', '_wp_cron', '_wp_cache', '_wp_http_posts', '_wp_redirects', '_wp_json',
 		'_wp_enqueue', '_wp_die_llamado', '_wp_die_lanza', '_wp_logged_in', '_wp_insert_id',
 		'_wp_stub_next_id', '_wp_create_fail', '_wp_insert_devuelve_cero', '_wp_insert_devuelve_error',
-		'_wp_site', 'post', 'pagenow',
+		'_wp_site', '_wp_filter_args', 'post', 'pagenow',
 	);
 
 	/** Prefijos de estado que se borran si la prueba los creó. */

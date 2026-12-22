@@ -130,9 +130,31 @@ class Webhook_Manager {
 
 		// Register cron hook for webhook retries.
 		add_action( 'convoca_webhook_retry', array( __CLASS__, 'process_retries' ) );
+		self::asegurar_recurrente();
 		// Se mantiene para los eventos que ya estuvieran programados con argumentos en la opción `cron`
 		// de antes de core#124: se entregarán una última vez y no se volverán a crear.
 		add_action( 'convoca_webhook_dispatch', array( $this, 'dispatch_now' ), 10, 2 );
+	}
+
+	/**
+	 * Deja programado el repaso horario si no existe ya.
+	 *
+	 * No basta `wp_next_scheduled()`: un evento único futuro también devuelve verdadero y tapaba
+	 * la creación del recurrente (H-007).
+	 */
+	private static function asegurar_recurrente(): void {
+		if ( function_exists( 'wp_get_schedule' ) ) {
+			if ( 'hourly' === wp_get_schedule( 'convoca_webhook_retry' ) ) {
+				return;
+			}
+
+			wp_schedule_event( time(), 'hourly', 'convoca_webhook_retry' );
+			return;
+		}
+
+		if ( ! wp_next_scheduled( 'convoca_webhook_retry' ) ) {
+			wp_schedule_event( time(), 'hourly', 'convoca_webhook_retry' );
+		}
 	}
 
 	/**
@@ -579,12 +601,8 @@ class Webhook_Manager {
 		);
 
 		// El primer reintento no espera al cron horario: se programa para cuando toca (core#47).
+		self::asegurar_recurrente();
 		wp_schedule_single_event( time() + $delay, 'convoca_webhook_retry' );
-
-		// El horario queda como red de seguridad para los reintentos que se reprogramen.
-		if ( ! wp_next_scheduled( 'convoca_webhook_retry' ) ) {
-			wp_schedule_event( time(), 'hourly', 'convoca_webhook_retry' );
-		}
 
 		Logger::info( sprintf( 'Webhook retry scheduled: intento %d en %ds para %s', $attempt, $delay, $webhook['url'] ), 'Common/Webhook' );
 	}
@@ -683,6 +701,11 @@ class Webhook_Manager {
 						),
 						array( 'id' => $retry->id )
 					);
+
+					// Despertar al cron cuando toca el siguiente intento: sin esto la fila quedaba
+					// pendiente indefinidamente hasta que otro webhook programara el evento (H-007).
+					self::asegurar_recurrente();
+					wp_schedule_single_event( time() + $delay, 'convoca_webhook_retry' );
 				}
 			}
 		} finally {
