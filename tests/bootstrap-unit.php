@@ -1312,6 +1312,17 @@ if (!function_exists('wp_schedule_event')) {
         return true;
     }
 }
+if (!function_exists('wp_get_schedule')) {
+    /** Como WordPress: nombre de la recurrencia de un evento, o false si no hay recurrente. */
+    function wp_get_schedule($h, $a = []) {
+        foreach (array_reverse((array) ($GLOBALS['_wp_cron']['agendados'] ?? [])) as $evento) {
+            if (($evento['hook'] ?? '') === $h && 'single' !== ($evento['recurrencia'] ?? '')) {
+                return $evento['recurrencia'];
+            }
+        }
+        return false;
+    }
+}
 if (!function_exists('wp_clear_scheduled_hook')) {
     function wp_clear_scheduled_hook($h, $a = []) {
         $GLOBALS['_wp_cron']['limpiados'][] = $h;
