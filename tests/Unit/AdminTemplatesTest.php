@@ -315,4 +315,58 @@ final class AdminTemplatesTest extends TestCase {
 		$this->assertStringContainsString( 'Hola', $guardado );
 		$this->assertStringNotContainsString( '<script', $guardado, 'el script no se guarda' );
 	}
+
+	/**
+	 * Pestañas con patrón ARIA, etiquetas por plantilla, pestaña conservada y ayuda completa
+	 * (issue #170).
+	 */
+	public function test_las_pestanas_son_accesibles_y_la_ayuda_esta_completa(): void {
+		if ( ! defined( 'CONVOCA_IMAGES_URL' ) ) {
+			define( 'CONVOCA_IMAGES_URL', 'https://example.test/img/' );
+		}
+		$GLOBALS['_test_caps'] = array( 'manage_convoca_templates' => true );
+
+		ob_start();
+		Admin_Templates::render_page();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'role="tablist"', $html );
+		$this->assertStringContainsString( 'role="tab"', $html );
+		$this->assertStringContainsString( 'aria-selected="true"', $html );
+		$this->assertStringContainsString( 'aria-controls="tab-', $html );
+		$this->assertStringContainsString( 'role="tabpanel"', $html );
+		$this->assertStringContainsString( 'aria-labelledby="tab-link-', $html );
+		$this->assertStringContainsString( 'Código HTML de ', $html, 'etiqueta específica por plantilla' );
+		$this->assertStringContainsString( 'name="convoca_active_tab"', $html, 'la pestaña activa viaja en el envío' );
+		$this->assertStringContainsString( 'ArrowRight', $html, 'navegación por flechas' );
+
+		foreach ( array( '{{nombre}}', '{{dni}}', '{{fecha}}', '{{fecha_incorporacion}}', '{{declaracion}}', '{{funciones}}', '{{obligaciones}}', '{{actividad}}', '{{fecha_inicio}}', '{{fecha_fin}}', '{{site_name}}', '{{dynamic_fields}}' ) as $marcador ) {
+			$this->assertStringContainsString( $marcador, $html, "la ayuda nombra {$marcador}" );
+		}
+
+		// La pestaña activa se conserva tras guardar.
+		$_POST['convoca_active_tab'] = 'anexo_voluntariado';
+		ob_start();
+		Admin_Templates::render_page();
+		$html = (string) ob_get_clean();
+		unset( $_POST['convoca_active_tab'] );
+		$this->assertStringContainsString( 'id="tab-link-anexo_voluntariado" data-tab="anexo_voluntariado"' . "\n							aria-selected=\"true\"", $html, 'la pestaña enviada queda activa' );
+	}
+
+	/**
+	 * Guardar sin cambios avisa (issue #170).
+	 */
+	public function test_guardar_sin_cambios_avisa(): void {
+		Admin_Templates::get_templates();
+		$actuales = (array) ( $GLOBALS['_wp_stores']['options']['convoca_pdf_templates'] ?? array() );
+		$_GET['page']                    = 'conv-pdf-templates';
+		$_POST['convoca_save_templates'] = '1';
+		$_POST['template']               = array( 'certificado' => (string) ( $actuales['certificado']['content'] ?? '' ) );
+		$GLOBALS['_test_caps']           = array( 'manage_convoca_templates' => true );
+
+		Admin_Templates::handle_actions();
+
+		$avisos = wp_json_encode( $GLOBALS['_wp_stores']['transients']['convoca_notice_1'] ?? array() );
+		$this->assertStringContainsString( 'No hay cambios que guardar.', $avisos );
+	}
 }

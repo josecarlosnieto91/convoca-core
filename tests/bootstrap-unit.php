@@ -252,6 +252,7 @@ if (!function_exists('_x')) { function _x($t, $c, $d = 'default') { return $t; }
 if (!function_exists('esc_html')) { function esc_html($t) { return htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8'); } }
 if (!function_exists('esc_attr')) { function esc_attr($t) { return htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8'); } }
 if (!function_exists('esc_url')) { function esc_url($u) { return filter_var($u, FILTER_SANITIZE_URL); } }
+if (!function_exists('esc_textarea')) { function esc_textarea($t) { return htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8'); } }
 if (!function_exists('_n')) { function _n($s, $p, $n, $d = 'default') { return 1 === (int) $n ? $s : $p; } }
 if (!function_exists('esc_html__')) { function esc_html__($t, $d = 'default') { return $t; } }
 if (!function_exists('esc_attr__')) { function esc_attr__($t, $d = 'default') { return $t; } }

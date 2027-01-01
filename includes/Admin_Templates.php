@@ -119,6 +119,8 @@ class Admin_Templates {
 				self::create_versioned_backup();
 				update_option( self::$option_name, $templates );
 				\Convoca\Core\Utils::set_admin_notice( __( 'Plantillas actualizadas correctamente.', 'convoca-core' ), 'success' );
+			} else {
+				\Convoca\Core\Utils::set_admin_notice( __( 'No hay cambios que guardar.', 'convoca-core' ), 'info' );
 			}
 		}
 	}
@@ -538,41 +540,41 @@ class Admin_Templates {
 			<p><?php echo esc_html__( 'Aquí puedes modificar el diseño HTML de los documentos generados por el sistema de firmas (Convoca Core).', 'convoca-core' ); ?></p>
 			<p>
 			<?php
-			/* translators: %1$s, %2$s y %3$s son ejemplos de marcadores de plantilla, del estilo {{nombre}}, {{dni}} o {{fecha}}. */
-			printf( esc_html__( 'Utiliza etiquetas como %1$s, %2$s, %3$s para que se rellenen automáticamente según el contexto.', 'convoca-core' ), '<code>{{nombre}}</code>', '<code>{{dni}}</code>', '<code>{{fecha}}</code>' );
+			/* translators: %s: lista de marcadores disponibles. */
+			printf( esc_html__( 'Utiliza etiquetas como %s para que se rellenen automáticamente según el contexto.', 'convoca-core' ), '<code>{{nombre}}</code>, <code>{{dni}}</code>, <code>{{fecha}}</code>, <code>{{fecha_incorporacion}}</code>, <code>{{declaracion}}</code>, <code>{{funciones}}</code>, <code>{{obligaciones}}</code>, <code>{{actividad}}</code>, <code>{{fecha_inicio}}</code>, <code>{{fecha_fin}}</code>, <code>{{site_name}}</code>, <code>{{dynamic_fields}}</code>' );
 			?>
 			</p>
 
 			<form method="post" action="">
 				<?php wp_nonce_field( 'convoca_save_templates_nonce' ); ?>
+				<?php
+				// Pestaña activa: se conserva tras guardar (issue #170).
+				$convoca_activa = isset( $_POST['convoca_active_tab'] ) ? sanitize_key( wp_unslash( (string) $_POST['convoca_active_tab'] ) ) : '';
+				if ( '' === $convoca_activa || ! isset( $templates[ $convoca_activa ] ) ) {
+					$convoca_activa = (string) array_key_first( $templates );
+				}
+				?>
+				<input type="hidden" name="convoca_active_tab" id="convoca-active-tab" value="<?php echo esc_attr( $convoca_activa ); ?>">
 
-				<h2 class="nav-tab-wrapper">
-					<?php
-					$first = true;
-					foreach ( $templates as $key => $data ) :
-						?>
-						<a href="#tab-<?php echo esc_attr( $key ); ?>" class="nav-tab <?php echo $first ? 'nav-tab-active' : ''; ?>" onclick="convSwitchTab(event, '<?php echo esc_attr( $key ); ?>')">
+				<div class="nav-tab-wrapper" role="tablist" aria-label="<?php esc_attr_e( 'Plantillas de documentos', 'convoca-core' ); ?>">
+					<?php foreach ( $templates as $key => $data ) : ?>
+						<button type="button" role="tab" id="tab-link-<?php echo esc_attr( $key ); ?>" data-tab="<?php echo esc_attr( $key ); ?>"
+							aria-selected="<?php echo $key === $convoca_activa ? 'true' : 'false'; ?>"
+							aria-controls="tab-<?php echo esc_attr( $key ); ?>"
+							tabindex="<?php echo $key === $convoca_activa ? '0' : '-1'; ?>"
+							class="nav-tab <?php echo $key === $convoca_activa ? 'nav-tab-active' : ''; ?>">
 							<?php echo esc_html( $data['name'] ); ?>
-						</a>
-						<?php
-						$first = false;
-					endforeach;
-					?>
-				</h2>
+						</button>
+					<?php endforeach; ?>
+				</div>
 
 				<div class="template-tabs">
-					<?php
-					$first = true;
-					foreach ( $templates as $key => $data ) :
-						?>
-						<div id="tab-<?php echo esc_attr( $key ); ?>" class="conv-tab-content" style="<?php echo $first ? '' : 'display:none;'; ?> margin-top:20px;">
-							<label for="template_<?php echo esc_attr( $key ); ?>"><strong><?php echo esc_html__( 'Código HTML:', 'convoca-core' ); ?></strong></label><br><br>
+					<?php foreach ( $templates as $key => $data ) : ?>
+						<div id="tab-<?php echo esc_attr( $key ); ?>" role="tabpanel" aria-labelledby="tab-link-<?php echo esc_attr( $key ); ?>" tabindex="0" class="conv-tab-content" style="<?php echo $key === $convoca_activa ? '' : 'display:none;'; ?> margin-top:20px;">
+							<label for="template_<?php echo esc_attr( $key ); ?>"><strong><?php echo esc_html( sprintf( /* translators: %s: template name. */ __( 'Código HTML de %s', 'convoca-core' ), $data['name'] ) ); ?></strong></label><br><br>
 							<textarea id="template_<?php echo esc_attr( $key ); ?>" name="template[<?php echo esc_attr( $key ); ?>]" rows="25" class="large-text code" style="font-family: monospace; background: #fcfcfc;"><?php echo esc_textarea( $data['content'] ); ?></textarea>
 						</div>
-						<?php
-						$first = false;
-					endforeach;
-					?>
+					<?php endforeach; ?>
 				</div>
 
 				<p class="submit">
@@ -591,25 +593,51 @@ class Admin_Templates {
 		</div>
 
 		<script>
-			function convSwitchTab(event, tabId) {
-				event.preventDefault();
-
-				// Hide all contents.
+			function convSwitchTab(tabId, enfocar) {
 				var contents = document.querySelectorAll('.conv-tab-content');
 				contents.forEach(function(content) {
 					content.style.display = 'none';
 				});
 
-				// Remove active class from all tabs.
-				var tabs = document.querySelectorAll('.nav-tab');
+				var tabs = document.querySelectorAll('[role="tab"]');
 				tabs.forEach(function(tab) {
 					tab.classList.remove('nav-tab-active');
+					tab.setAttribute('aria-selected', 'false');
+					tab.setAttribute('tabindex', '-1');
 				});
 
-				// Show selected content.
-				document.getElementById('tab-' + tabId).style.display = 'block';
-				event.target.classList.add('nav-tab-active');
+				var panel = document.getElementById('tab-' + tabId);
+				var tab = document.getElementById('tab-link-' + tabId);
+				if (panel) { panel.style.display = 'block'; }
+				if (tab) {
+					tab.classList.add('nav-tab-active');
+					tab.setAttribute('aria-selected', 'true');
+					tab.setAttribute('tabindex', '0');
+					if (enfocar) { tab.focus(); }
+				}
+				var oculta = document.getElementById('convoca-active-tab');
+				if (oculta) { oculta.value = tabId; }
 			}
+
+			(function() {
+				var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+				tabs.forEach(function(tab, indice) {
+					tab.addEventListener('click', function() {
+						convSwitchTab(tab.getAttribute('data-tab'), false);
+					});
+					tab.addEventListener('keydown', function(e) {
+						var siguiente = null;
+						if (e.key === 'ArrowRight') { siguiente = tabs[(indice + 1) % tabs.length]; }
+						if (e.key === 'ArrowLeft') { siguiente = tabs[(indice - 1 + tabs.length) % tabs.length]; }
+						if (e.key === 'Home') { siguiente = tabs[0]; }
+						if (e.key === 'End') { siguiente = tabs[tabs.length - 1]; }
+						if (siguiente) {
+							e.preventDefault();
+							convSwitchTab(siguiente.getAttribute('data-tab'), true);
+						}
+					});
+				});
+			})();
 		</script>
 		<?php
 	}
