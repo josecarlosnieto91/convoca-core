@@ -99,7 +99,7 @@ final class EntradaManipuladaTest extends TestCase {
 		// El formulario que envuelve la tabla: se mira hacia atrás desde el display.
 		$antes = substr( $vista, max( 0, $desde - 1200 ), 1200 );
 
-		$this->assertStringContainsString( '<form method="post">', $antes, 'el formulario tiene que ser POST' );
+		$this->assertStringContainsString( '<form method="post"', $antes, 'el formulario tiene que ser POST' );
 		$this->assertStringContainsString( "wp_nonce_field( 'bulk-logs' )", $antes, 'y llevar el nonce del borrado' );
 	}
 
