@@ -60,6 +60,56 @@ function well_known_registrar(): void {
 	);
 
 	add_action( 'template_redirect', __NAMESPACE__ . '\\well_known_servir', 0 );
+
+	// Y el volcado de reglas al cambiar de versión (issue #157): WordPress no regenera solo la
+	// opción `rewrite_rules`, así que un sitio que actualiza no tenía la regla hasta guardar los
+	// enlaces permanentes. Va después del `init` que añade la regla (prioridad 1).
+	add_action( 'init', __NAMESPACE__ . '\\well_known_volcar_si_hace_falta', 99 );
+}
+
+/**
+ * Añade la regla y vuelca las reglas de reescritura (issue #157).
+ *
+ * `flush_rewrite_rules( false )` no reescribe el `.htaccess`: solo regenera la opción
+ * `rewrite_rules`, que es donde WordPress busca la ruta.
+ *
+ * @return void
+ */
+function well_known_volcar_reglas(): void {
+	global $wp_rewrite;
+
+	if ( $wp_rewrite instanceof \WP_Rewrite ) {
+		add_rewrite_rule( '^' . preg_quote( CONVOCA_WELL_KNOWN_RUTA, '/' ) . '$', 'index.php?convoca_well_known=1', 'top' );
+	}
+
+	if ( function_exists( 'flush_rewrite_rules' ) ) {
+		flush_rewrite_rules( false );
+	}
+
+	// Marca de versión volcada: el volcado de `init` corre una vez por versión y no en cada petición.
+	if ( defined( 'CONVOCA_COMMON_VERSION' ) && '' !== (string) CONVOCA_COMMON_VERSION ) {
+		update_option( 'convoca_rewrite_version', (string) CONVOCA_COMMON_VERSION );
+	}
+}
+
+/**
+ * Vuelca las reglas solo si esta versión del plugin aún no lo ha hecho.
+ *
+ * Cubre las actualizaciones (el gancho de activación no corre al actualizar) y las instalaciones
+ * que venían de una versión anterior a `Well_Known`.
+ *
+ * @return void
+ */
+function well_known_volcar_si_hace_falta(): void {
+	if ( ! defined( 'CONVOCA_COMMON_VERSION' ) ) {
+		return;
+	}
+
+	if ( (string) CONVOCA_COMMON_VERSION === (string) get_option( 'convoca_rewrite_version', '' ) ) {
+		return;
+	}
+
+	well_known_volcar_reglas();
 }
 
 /**

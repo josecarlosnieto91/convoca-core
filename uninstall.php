@@ -82,6 +82,8 @@ $options = array(
 	// `Email_Layout` al elegir idioma de plantilla.
 	'convoca_email_templates_locale',
 	'convoca_email_templates_version',
+	// Marca de la versión que volcó las reglas de reescritura (issue #157).
+	'convoca_rewrite_version',
 );
 
 foreach ( $options as $option ) {

@@ -162,6 +162,12 @@ register_activation_hook(
 				$admin_role->add_cap( 'manage_convoca_logs' );
 			}
 		}
+
+		// Regla de `/.well-known/convoca-license.txt`: en la activación `init` ya pasó con el plugin
+		// inactivo, así que se añade aquí y se vuelca (issue #157).
+		if ( convoca_core_require( 'Well_Known.php' ) ) {
+			\Convoca\Core\well_known_volcar_reglas();
+		}
 	}
 );
 
