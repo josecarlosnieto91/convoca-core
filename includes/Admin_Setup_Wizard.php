@@ -205,7 +205,7 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 			</div>
 
 			<div style="text-align:center;margin-top:30px;">
-				<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_wizard_skip' ), 'convoca_wizard_skip' ) ); ?>" style="color:#94a3b8;text-decoration:none;font-size:13px;font-weight:500;">
+				<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_wizard_skip' ), 'convoca_wizard_skip' ) ); ?>" style="color:#475569;text-decoration:underline;font-size:13px;font-weight:500;">
 					<?php esc_html_e( 'Omitir asistente y configurar manualmente', 'convoca-core' ); ?>
 				</a>
 			</div>
@@ -232,16 +232,23 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 			$color     = $done ? '#10b981' : ( $active ? '#3b82f6' : '#94a3b8' );
 			$opacity   = ( $done || $active ) ? '1' : '0.5';
 			$cursor    = $reachable && ! $active ? 'cursor:pointer;' : 'cursor:default;';
-			$tag_open  = $reachable && ! $active ? '<a href="' . esc_url( $base_url . '&step=' . $i ) . '" style="text-decoration:none;display:block;" title="' . esc_attr__( 'Volver a este paso', 'convoca-core' ) . '">' : '<div style="display:block;">';
-			$tag_close = $reachable && ! $active ? '</a>' : '</div>';
+			// Estado textual para lector de pantalla, además del color y el número (issue #179).
+			$estado_texto = $done
+				? __( 'completado', 'convoca-core' )
+				: ( $active ? __( 'paso actual', 'convoca-core' ) : __( 'pendiente', 'convoca-core' ) );
+			$aria_actual  = $active ? ' aria-current="step"' : '';
+			$tag_open     = $reachable && ! $active ? '<a href="' . esc_url( $base_url . '&step=' . $i ) . '" style="text-decoration:none;display:block;" title="' . esc_attr__( 'Volver a este paso', 'convoca-core' ) . '">' : '<div style="display:block;"' . $aria_actual . '>';
+			$tag_close    = $reachable && ! $active ? '</a>' : '</div>';
 			echo '<div style="text-align:center;flex:1;position:relative;opacity:' . esc_attr( $opacity ) . ';">';
 			if ( $i < 7 ) {
 				echo '<div style="position:absolute;top:16px;left:50%;width:100%;height:2px;background:' . ( $done ? '#10b981' : '#e2e8f0' ) . ';z-index:0;"></div>';
 			}
 			// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML construido con esc_url()/esc_attr(); cierre literal seguro.
 			echo $tag_open;
-			echo '<div style="background:' . esc_attr( $color ) . ';color:#fff;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;margin-bottom:8px;position:relative;z-index:1;box-shadow:0 0 0 4px #fff;' . esc_attr( $cursor ) . '">' . esc_html( $done ? '✓' : (string) $i ) . '</div>';
-			echo '<div style="font-size:12px;color:' . ( $active ? '#1e293b' : '#64748b' ) . ';font-weight:' . ( $active ? '700' : '500' ) . ';">' . esc_html( $labels[ $i ] ) . '</div>';
+			echo '<div aria-hidden="true" style="background:' . esc_attr( $color ) . ';color:#fff;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;margin-bottom:8px;position:relative;z-index:1;box-shadow:0 0 0 4px #fff;' . esc_attr( $cursor ) . '">' . esc_html( $done ? '✓' : (string) $i ) . '</div>';
+			echo '<div aria-hidden="true" style="font-size:12px;color:' . ( $active ? '#1e293b' : '#64748b' ) . ';font-weight:' . ( $active ? '700' : '500' ) . ';">' . esc_html( $labels[ $i ] ) . '</div>';
+			/* translators: 1: step name, 2: step state (completado, paso actual, pendiente). */
+			echo '<span class="screen-reader-text">' . esc_html( sprintf( __( 'Paso %1$s: %2$s', 'convoca-core' ), $labels[ $i ], $estado_texto ) ) . '</span>';
 			echo $tag_close;
 			// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '</div>';

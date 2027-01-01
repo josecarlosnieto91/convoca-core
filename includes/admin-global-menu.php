@@ -227,20 +227,24 @@ function convoca_notifications_page(): void {
 		<h1><?php esc_html_e( 'Notificaciones', 'convoca-core' ); ?></h1>
 		<p><?php printf( /* translators: %d: total number of notifications. */ esc_html__( 'Total: %d notificaciones', 'convoca-core' ), (int) $total ); ?></p>
 		<table class="wp-list-table widefat fixed striped">
-			<thead><tr><th><?php esc_html_e( 'Tipo', 'convoca-core' ); ?></th><th><?php esc_html_e( 'Mensaje', 'convoca-core' ); ?></th><th><?php esc_html_e( 'Fecha', 'convoca-core' ); ?></th><th><?php esc_html_e( 'Estado', 'convoca-core' ); ?></th></tr></thead>
+			<thead><tr><th scope="col"><?php esc_html_e( 'Tipo', 'convoca-core' ); ?></th><th scope="col"><?php esc_html_e( 'Mensaje', 'convoca-core' ); ?></th><th scope="col"><?php esc_html_e( 'Fecha', 'convoca-core' ); ?></th><th scope="col"><?php esc_html_e( 'Estado', 'convoca-core' ); ?></th></tr></thead>
 			<tbody>
 				<?php if ( empty( $items ) ) : ?>
 				<tr><td colspan="4"><?php esc_html_e( 'No hay notificaciones.', 'convoca-core' ); ?></td></tr>
 					<?php
 				else :
 					foreach ( $items as $n ) :
-						$icon = match ( $n['type'] ?? 'info' ) {
-							'success' => '✅', 'warning' => '⚠️', 'error' => '❌', default => 'ℹ️' };
+						$tipo = match ( $n['type'] ?? 'info' ) {
+							'success' => array( '✅', __( 'Éxito', 'convoca-core' ) ),
+							'warning' => array( '⚠️', __( 'Aviso', 'convoca-core' ) ),
+							'error'   => array( '❌', __( 'Error', 'convoca-core' ) ),
+							default   => array( 'ℹ️', __( 'Información', 'convoca-core' ) ),
+						};
 						?>
 				<tr>
-					<td><?php echo esc_html( $icon ); ?></td>
-					<td><a href="<?php echo esc_url( $n['url'] ); ?>"><?php echo esc_html( $n['title'] ); ?></a></td>
-					<td><?php echo esc_html( $n['time'] ); ?></td>
+					<td><span aria-hidden="true"><?php echo esc_html( $tipo[0] ); ?></span> <?php echo esc_html( $tipo[1] ); ?></td>
+					<td><a href="<?php echo esc_url( (string) ( $n['url'] ?? '' ) ); ?>"><?php echo esc_html( (string) ( $n['title'] ?? '' ) ); ?></a></td>
+					<td><?php echo esc_html( (string) ( $n['time'] ?? '' ) ); ?></td>
 					<td><?php echo empty( $n['read'] ) ? '<span style="color:#d63638;font-weight:bold;">' . esc_html__( 'No leída', 'convoca-core' ) . '</span>' : '<span style="color:#46b450;">' . esc_html__( 'Leída', 'convoca-core' ) . '</span>'; ?></td>
 				</tr>
 									<?php

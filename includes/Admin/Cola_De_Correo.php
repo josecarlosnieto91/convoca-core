@@ -82,9 +82,11 @@ final class Cola_De_Correo {
 		wp_safe_redirect(
 			add_query_arg(
 				array(
-					'page'   => self::SLUG,
-					'estado' => sanitize_key( (string) ( $_REQUEST['estado'] ?? '' ) ),
-					'hecho'  => $hecho ? '1' : '0',
+					'page'      => self::SLUG,
+					'estado'    => sanitize_key( (string) ( $_REQUEST['estado'] ?? '' ) ),
+					'hecho'     => $hecho ? '1' : '0',
+					'operacion' => $operacion,
+					'fila'      => $id,
 				),
 				admin_url( 'admin.php' )
 			)
@@ -141,15 +143,35 @@ final class Cola_De_Correo {
 
 	/**
 	 * Aviso de «hecho» o de «no se pudo», si se viene de una acción.
+	 *
+	 * Dice qué correo y qué ocurrió (issue #179): «Hecho.» a secas no sirve para saber
+	 * si se reintentó o se descartó, ni cuál de las filas.
 	 */
 	private static function aviso_de_accion(): void {
 		if ( ! isset( $_GET['hecho'] ) ) {
 			return;
 		}
 
-		$bien  = '1' === (string) $_GET['hecho'];
-		$clase = $bien ? 'notice-success' : 'notice-error';
-		$texto = $bien ? __( 'Hecho.', 'convoca-core' ) : __( 'No se pudo completar la acción.', 'convoca-core' );
+		$bien      = '1' === (string) $_GET['hecho'];
+		$operacion = isset( $_GET['operacion'] ) ? sanitize_key( wp_unslash( $_GET['operacion'] ) ) : '';
+		$fila      = isset( $_GET['fila'] ) ? absint( wp_unslash( $_GET['fila'] ) ) : 0;
+		$clase     = $bien ? 'notice-success' : 'notice-error';
+
+		if ( 'reintentar' === $operacion && $fila > 0 ) {
+			$texto = $bien
+				/* translators: %d: mail queue row id. */
+				? sprintf( __( 'Correo #%d devuelto a la cola para reintentarlo.', 'convoca-core' ), $fila )
+				/* translators: %d: mail queue row id. */
+				: sprintf( __( 'No se pudo reintentar el correo #%d.', 'convoca-core' ), $fila );
+		} elseif ( 'descartar' === $operacion && $fila > 0 ) {
+			$texto = $bien
+				/* translators: %d: mail queue row id. */
+				? sprintf( __( 'Correo #%d descartado: queda marcado como muerto y no se reintenta.', 'convoca-core' ), $fila )
+				/* translators: %d: mail queue row id. */
+				: sprintf( __( 'No se pudo descartar el correo #%d.', 'convoca-core' ), $fila );
+		} else {
+			$texto = $bien ? __( 'Acción completada.', 'convoca-core' ) : __( 'No se pudo completar la acción.', 'convoca-core' );
+		}
 
 		echo '<div class="notice ' . esc_attr( $clase ) . ' is-dismissible"><p>' . esc_html( $texto ) . '</p></div>';
 	}
@@ -201,9 +223,26 @@ final class Cola_De_Correo {
 
 		echo '<thead><tr>';
 		foreach ( $titulos as $titulo ) {
-			echo '<th>' . esc_html( $titulo ) . '</th>';
+			echo '<th scope="col">' . esc_html( $titulo ) . '</th>';
 		}
 		echo '</tr></thead>';
+	}
+
+	/**
+	 * Nombre del estado tal como lo ven las pestañas (issue #179).
+	 *
+	 * Los valores de la base siguen en inglés; la tabla no los pinta crudos.
+	 *
+	 * @param string $estado Estado almacenado.
+	 * @return string
+	 */
+	private static function etiqueta_estado( string $estado ): string {
+		return match ( $estado ) {
+			'pendiente' => __( 'Pendiente', 'convoca-core' ),
+			'muerto'    => __( 'Con error', 'convoca-core' ),
+			'enviando'  => __( 'En curso', 'convoca-core' ),
+			default     => $estado,
+		};
 	}
 
 	/**
@@ -225,7 +264,7 @@ final class Cola_De_Correo {
 		echo '<td>' . esc_html( (string) ( $fila['subject'] ?? '' ) ) . '</td>';
 		echo '<td>' . esc_html( trim( (string) ( $fila['plugin'] ?? '' ) . '/' . (string) ( $fila['template'] ?? '' ), '/' ) ) . '</td>';
 		echo '<td>' . (int) ( $fila['attempts'] ?? 0 ) . '</td>';
-		echo '<td>' . esc_html( (string) ( $fila['status'] ?? '' ) ) . '</td>';
+		echo '<td>' . esc_html( self::etiqueta_estado( (string) ( $fila['status'] ?? '' ) ) ) . '</td>';
 		echo '<td>' . esc_html( '' !== $proximo ? self::local( $proximo ) : '—' ) . '</td>';
 		echo '<td>' . esc_html( (string) ( $fila['last_error'] ?? '' ) ) . '</td>';
 		echo '<td>' . self::botones( $id, (string) ( $fila['status'] ?? '' ), $estado ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- lo construye `botones()` con todo escapado.
@@ -268,14 +307,17 @@ final class Cola_De_Correo {
 	 * @return string HTML.
 	 */
 	private static function formulario( int $id, string $operacion, string $etiqueta, string $filtro ): string {
-		$html  = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline;margin-right:6px;">';
-		$html .= wp_nonce_field( self::ACCION . '_' . $id, '_wpnonce', true, false );
-		$html .= '<input type="hidden" name="action" value="' . esc_attr( self::ACCION ) . '">';
-		$html .= '<input type="hidden" name="fila" value="' . (int) $id . '">';
-		$html .= '<input type="hidden" name="operacion" value="' . esc_attr( $operacion ) . '">';
-		$html .= '<input type="hidden" name="estado" value="' . esc_attr( $filtro ) . '">';
-		$html .= '<button type="submit" class="button button-small">' . esc_html( $etiqueta ) . '</button>';
-		$html .= '</form>';
+		$confirmar = 'descartar' === $operacion
+			? ' onclick="return confirm(\'' . esc_js( __( '¿Descartar este correo? Queda marcado como muerto y no se volverá a intentar.', 'convoca-core' ) ) . '\');"'
+			: '';
+		$html      = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline;margin-right:6px;">';
+		$html     .= wp_nonce_field( self::ACCION . '_' . $id, '_wpnonce', true, false );
+		$html     .= '<input type="hidden" name="action" value="' . esc_attr( self::ACCION ) . '">';
+		$html     .= '<input type="hidden" name="fila" value="' . (int) $id . '">';
+		$html     .= '<input type="hidden" name="operacion" value="' . esc_attr( $operacion ) . '">';
+		$html     .= '<input type="hidden" name="estado" value="' . esc_attr( $filtro ) . '">';
+		$html     .= '<button type="submit" class="button button-small"' . $confirmar . '>' . esc_html( $etiqueta ) . '</button>';
+		$html     .= '</form>';
 
 		return $html;
 	}

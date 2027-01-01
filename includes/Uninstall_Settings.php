@@ -56,6 +56,8 @@ function convoca_maybe_save_uninstall_settings(): void {
 
 	$conservar = isset( $_POST['convoca_uninstall_keep_data'] ) ? 1 : 0;
 	update_option( CONVOCA_KEEP_DATA_OPTION, $conservar );
+	// Aviso de guardado (issue #179): el formulario recarga y hay que decir que se ha guardado.
+	set_transient( 'convoca_uninstall_saved_' . get_current_user_id(), 1, 30 );
 }
 add_action( 'admin_init', 'Convoca\Core\convoca_maybe_save_uninstall_settings' );
 
@@ -69,9 +71,19 @@ function convoca_uninstall_settings_page(): void {
 
 	$conservar     = 1 === (int) get_option( CONVOCA_KEEP_DATA_OPTION, 0 );
 	$por_constante = defined( 'CONVOCA_KEEP_DATA_ON_UNINSTALL' ) && CONVOCA_KEEP_DATA_ON_UNINSTALL;
+	$guardado      = (bool) get_transient( 'convoca_uninstall_saved_' . get_current_user_id() );
+	if ( $guardado ) {
+		delete_transient( 'convoca_uninstall_saved_' . get_current_user_id() );
+	}
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Desinstalación de Convoca', 'convoca-core' ); ?></h1>
+
+		<?php if ( $guardado ) : ?>
+			<div class="notice notice-success is-dismissible">
+				<p><?php esc_html_e( 'Ajuste de desinstalación guardado.', 'convoca-core' ); ?></p>
+			</div>
+		<?php endif; ?>
 
 		<p>
 			<?php esc_html_e( 'Qué debe pasar con los datos cuando se desinstale un plugin de Convoca.', 'convoca-core' ); ?>

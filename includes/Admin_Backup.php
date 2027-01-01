@@ -106,7 +106,8 @@ class Admin_Backup {
 						<?php wp_nonce_field( 'convoca_import_backup' ); ?>
 						<input type="hidden" name="action" value="convoca_import_backup">
 						<div class="convoca-field">
-							<input type="file" name="backup_zip" accept=".zip" required style="width:100%;">
+							<label for="convoca-backup-zip"><?php esc_html_e( 'Archivo ZIP de copia', 'convoca-core' ); ?></label>
+							<input type="file" id="convoca-backup-zip" name="backup_zip" accept=".zip" required style="width:100%;">
 						</div>
 						<button type="submit" class="convoca-btn convoca-btn-primary">🔍 <?php esc_html_e( 'Validar archivo y previsualizar', 'convoca-core' ); ?></button>
 					</form>
@@ -127,11 +128,11 @@ class Admin_Backup {
 
 					<h3 style="margin-bottom:15px;"><?php esc_html_e( 'Contenido Detectado', 'convoca-core' ); ?></h3>
 					<table class="wp-list-table widefat fixed striped" style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
-						<thead><tr><th style="width:40px;padding:12px;text-align:center;"><input type="checkbox" id="select-all-entities" checked></th><th style="padding:12px;"><?php esc_html_e( 'Entidad', 'convoca-core' ); ?></th><th style="padding:12px;"><?php esc_html_e( 'Registros', 'convoca-core' ); ?></th></tr></thead>
+						<thead><tr><th scope="col" style="width:40px;padding:12px;text-align:center;"><input type="checkbox" id="select-all-entities" aria-label="<?php esc_attr_e( 'Seleccionar todas las entidades', 'convoca-core' ); ?>" checked></th><th scope="col" style="padding:12px;"><?php esc_html_e( 'Entidad', 'convoca-core' ); ?></th><th scope="col" style="padding:12px;"><?php esc_html_e( 'Registros', 'convoca-core' ); ?></th></tr></thead>
 						<tbody>
 							<?php foreach ( $preview['entities'] as $key => $info ) : ?>
 							<tr>
-								<td style="padding:12px;text-align:center;"><input type="checkbox" name="entities[]" value="<?php echo esc_attr( $key ); ?>" checked></td>
+								<td style="padding:12px;text-align:center;"><input type="checkbox" name="entities[]" value="<?php echo esc_attr( $key ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: entity name. */ __( 'Incluir %s', 'convoca-core' ), $info['label'] ) ); ?>" checked></td>
 								<td style="padding:12px;"><strong><?php echo esc_html( $info['label'] ); ?></strong></td>
 								<td style="padding:12px;"><?php echo (int) $info['count']; ?> registros</td>
 							</tr>
