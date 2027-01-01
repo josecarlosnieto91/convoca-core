@@ -174,6 +174,10 @@ register_activation_hook(
 register_deactivation_hook(
 	__FILE__,
 	function (): void {
+		// Misma lista que `uninstall.php` (issue #158): al desactivar no debe quedar ningún evento
+		// `convoca_*` programado. Faltaban `convoca_mail_retry`, `convoca_plazas_caducadas`,
+		// `convoca_webhook_retry`, `convoca_webhook_dispatch`, `convoca_intentos_purgar` y
+		// `convoca_license_validate`; lo vigila `GanchosProgramadosSeLimpianTest`.
 		wp_clear_scheduled_hook( 'convoca_log_cleanup' );
 		wp_clear_scheduled_hook( 'convoca_log_purge' );
 		wp_clear_scheduled_hook( 'convoca_rate_limit_purge' );
@@ -181,6 +185,12 @@ register_deactivation_hook(
 		wp_clear_scheduled_hook( 'convoca_weekly_event' );
 		wp_clear_scheduled_hook( 'convoca_continue_access_codes' );
 		wp_clear_scheduled_hook( 'convoca_security_digest' );
+		wp_clear_scheduled_hook( 'convoca_intentos_purgar' );
+		wp_clear_scheduled_hook( 'convoca_webhook_retry' );
+		wp_clear_scheduled_hook( 'convoca_webhook_dispatch' );
+		wp_clear_scheduled_hook( 'convoca_license_validate' );
+		wp_clear_scheduled_hook( 'convoca_mail_retry' );
+		wp_clear_scheduled_hook( 'convoca_plazas_caducadas' );
 	}
 );
 
