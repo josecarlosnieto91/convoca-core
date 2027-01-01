@@ -283,13 +283,13 @@
        a la fuerza les rompía el contraste. */
     background: var(--conv-accent-strong);
     color: var(--conv-bg);
-    border-color: var(--conv-accent-strong));
+    border-color: var(--conv-accent-strong);
 }
 .convoca-btn-primary:hover {
     /* Mismo criterio en el hover: un paso más oscuro donde la paleta lo declare
        (blanco encima = 7.01:1), y el naranja intenso de siempre donde no. */
     background: var(--conv-accent-strong);
-    border-color: var(--conv-accent-strong));
+    border-color: var(--conv-accent-strong);
     color: var(--conv-bg);
 }
 
@@ -314,6 +314,13 @@
     background: var(--conv-accent-strong);
     border-color: var(--conv-accent-strong);
     color: var(--conv-bg);
+}
+
+.convoca-btn:focus-visible {
+    /* Foco visible con teclado (issue #173, WCAG 2.4.7): anillo azul oscuro, contraste ≥ 3:1 sobre blanco. */
+    outline: 2px solid #135e96;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #fff;
 }
 
 .convoca-btn:disabled {
