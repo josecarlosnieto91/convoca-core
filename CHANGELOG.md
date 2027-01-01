@@ -1,3 +1,9 @@
+## [2.6.8] — 2027-01-02
+
+### Corregido
+
+- **Correcciones del banco Convoca 2027 (25 issues de QA, UX y accesibilidad)**
+
 ## [2.6.7] — 2026-12-22
 
 ### Corregido

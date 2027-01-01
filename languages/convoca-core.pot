@@ -2,38 +2,37 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Content-Transfer-Encoding: 8bit\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"MIME-Version: 1.0\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T15:05:37+00:00\n"
-"Project-Id-Version: Convoca Core 2.6.7\n"
+"Project-Id-Version: Convoca Core 2.6.8\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2027-01-01T23:29:24+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: convoca-core\n"
-"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: convoca-core.php:3
+#: convoca-core.php
 #: includes/Admin_Setup_Wizard.php:266
 msgid "Convoca Core"
 msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: convoca-core.php:4
-#: convoca-core.php:11
+#: convoca-core.php
 msgid "https://getconvoca.app"
 msgstr ""
 
 #. Description of the plugin
-#: convoca-core.php:5
+#: convoca-core.php
 msgid "Common functions, validation, logging, and shared infrastructure."
 msgstr ""
 
 #. Author of the plugin
-#: convoca-core.php:10
+#: convoca-core.php
 msgid "Jose Carlos Nieto Ramos"
 msgstr ""
 
@@ -470,21 +469,25 @@ msgstr ""
 msgid "No se pudo completar la acción."
 msgstr ""
 
+#. translators: %d: mail queue row id.
 #: includes/Admin/Cola_De_Correo.php:180
 #, php-format
 msgid "Correo #%d devuelto a la cola para reintentarlo."
 msgstr ""
 
+#. translators: %d: mail queue row id.
 #: includes/Admin/Cola_De_Correo.php:182
 #, php-format
 msgid "No se pudo reintentar el correo #%d."
 msgstr ""
 
+#. translators: %d: mail queue row id.
 #: includes/Admin/Cola_De_Correo.php:187
 #, php-format
 msgid "Correo #%d descartado: queda marcado como muerto y no se reintenta."
 msgstr ""
 
+#. translators: %d: mail queue row id.
 #: includes/Admin/Cola_De_Correo.php:189
 #, php-format
 msgid "No se pudo descartar el correo #%d."
@@ -998,10 +1001,12 @@ msgstr ""
 msgid "Activa Convoca Core."
 msgstr ""
 
+#. translators: %s: database table name
 #: includes/Admin_Setup_Wizard.php:272
 msgid "Correcto."
 msgstr ""
 
+#. translators: %s: database table name
 #: includes/Admin_Setup_Wizard.php:272
 msgid "No encontrada."
 msgstr ""
@@ -1318,6 +1323,7 @@ msgstr ""
 msgid "Los 6 módulos están instalados y activos."
 msgstr ""
 
+#. translators: %d: número de módulos activos de 6
 #: includes/Admin_Setup_Wizard.php:1026
 #, php-format
 msgid "%d de 6 módulos activos."
@@ -1802,6 +1808,7 @@ msgstr ""
 msgid "El servidor de licencias no ha confirmado la desactivación. Se reintentará solo; si quieres desactivarla aquí igualmente, vuelve a intentarlo con «Desactivar de todas formas»."
 msgstr ""
 
+#. translators: %d: HTTP status code of the license server.
 #: includes/License_Manager.php:409
 #, php-format
 msgid "Licencia desactivada en este sitio. El servidor no respondió (HTTP %d), así que la plaza puede seguir ocupada allí: se reintentará al reactivarla."
