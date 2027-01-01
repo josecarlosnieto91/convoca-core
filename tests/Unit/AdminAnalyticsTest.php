@@ -369,4 +369,37 @@ final class AdminAnalyticsTest extends TestCase {
 		$this->assertStringNotContainsString( 'pagos pendientes', $html, 'cero pendientes no es un aviso' );
 		$this->assertSame( 1, substr_count( $html, '<li' ), 'un solo aviso' );
 	}
+
+	/**
+	 * Los enlaces de «Pendiente de acción» tienen objetivo de 24 px de alto (issue #182).
+	 *
+	 * En la demo medían 172×16 y 162×16 px: axe los marcaba como `target-size` serious y
+	 * bloqueaba el cierre de #166.
+	 */
+	public function test_los_enlaces_de_pendientes_tienen_objetivo_de_24_px(): void {
+		$proveedor = static function ( array $items ): array {
+			$items['pagos'] = array(
+				'texto'  => 'pagos pendientes de cobro',
+				'cuenta' => 14,
+				'url'    => 'https://example.test/pagos?estado=pendiente',
+			);
+
+			return $items;
+		};
+
+		add_filter( 'convoca_dashboard_pendientes', $proveedor );
+		$html = \Convoca\Core\Admin_Analytics::render_pendientes();
+		remove_filter( 'convoca_dashboard_pendientes', $proveedor );
+
+		$this->assertSame(
+			1,
+			preg_match( '/<a href="[^"]+" style="([^"]*)"/', $html, $estilos ),
+			'el enlace de pendientes lleva estilos propios'
+		);
+		$css = $estilos[1];
+		$this->assertStringContainsString( 'display:inline-block', $css, 'el alto se puede medir en el enlace' );
+		$this->assertStringContainsString( 'min-height:24px', $css, 'objetivo de al menos 24 px de alto' );
+		$this->assertStringContainsString( 'max-width:100%', $css, 'y encoge en vez de desbordar a 320' );
+		$this->assertMatchesRegularExpression( '/<li style="margin:6px 0;">/', $html, 'separación vertical entre enlaces' );
+	}
 }

@@ -666,8 +666,10 @@ class Admin_Analytics {
 		$out .= '<ul style="margin:0;padding-left:18px;">';
 
 		foreach ( $items as $item ) {
-			$out .= '<li style="margin:4px 0;">';
-			$out .= '<a href="' . esc_url( $item['url'] ) . '">';
+			$out .= '<li style="margin:6px 0;">';
+			// Objetivo de 24×24 px (WCAG 2.5.8, core#182): el enlace tiene altura de línea de 24 px
+			// y sigue partiendo en varias líneas a 320 px gracias a `max-width:100%`.
+			$out .= '<a href="' . esc_url( $item['url'] ) . '" style="display:inline-block;min-height:24px;line-height:24px;max-width:100%;">';
 			$out .= '<strong>' . esc_html( (string) $item['cuenta'] ) . '</strong> ' . esc_html( $item['texto'] );
 			$out .= '</a>';
 			$out .= '</li>';
