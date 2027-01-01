@@ -5,7 +5,7 @@ Plugin base del ecosistema Convoca. Proporciona utilidades compartidas, logging 
 ## Requirements
 
 - WordPress 6.4+
-- PHP 8.1+
+- PHP 8.2+
 
 ## Main Features
 
@@ -19,6 +19,10 @@ Plugin base del ecosistema Convoca. Proporciona utilidades compartidas, logging 
 - Setup Wizard (Convoca > Asistente)
 - Backup/Restore (Convoca > Backup)
 - System Health (Convoca > Salud)
+- Mail queue with retries (Convoca > Sistema > Cola de correo)
+- Shared capacity (plazas): reserve/confirm/expire with lock per object
+- `/.well-known/convoca-license.txt` domain verification route
+- Uninstall settings screen (Convoca > Desinstalación)
 - Upgrade Manager
 - REST API
 
@@ -31,7 +35,7 @@ La documentación completa (manual de usuario, API REST, hooks, instalación) vi
 
 ## Dependencies
 
-WordPress 6.4+, PHP 8.1+
+WordPress 6.4+, PHP 8.2+
 
 ## Webhook Manager
 
@@ -69,11 +73,13 @@ if (hash_equals($computed, $_SERVER['HTTP_X_CONVOCA_SIGNATURE'])) {
 
 ### Delivery
 
-- Blocking mode, 15s timeout.
+- Asynchronous by default: each event is queued with `wp_schedule_single_event()` and delivered by the `convoca_webhook_retry` cron (filter `convoca_webhook_async` to disable it).
+- Requests use `wp_safe_remote_post()` with a 5s timeout (internal destinations are rejected).
 - Deduplication via transient (10s TTL, md5 payload hash).
 - Each delivery gets a unique `X-Convoca-Delivery` UUID.
 - Retries with exponential backoff: 60s, 120s, 240s (max 3 attempts).
 - Delivery logs: last 50 entries per webhook.
+- Failed emails use their own retry queue (Convoca > Sistema > Cola de correo), with up to 6 attempts.
 
 ### Testing
 
@@ -118,25 +124,11 @@ PDF. Se solicita confirmación antes de proceder.
 
 ## Changelog
 
-### 2.1.1
-- **Fix:** Webhook retries ya no se acumulan infinitamente (respeta MAX_RETRIES).
-- **Fix:** Fatal error en visor de logs al renderizar en WP-CLI y contextos sin admin screen.
+El histórico completo, versión a versión, vive en [`CHANGELOG.md`](CHANGELOG.md).
 
-### 2.1.0
-- Added atomic lock system and rate limiter
-- Added Setup Wizard and Backup/Restore modules
-- Added System Health dashboard
-- API breaking: Webhook_Manager dispatch signature changed
-
-### 2.0.0
-- Major refactor to namespaced classes
-- New centralized Logger with DB rotation
-- New Webhook Manager with retry + dedup
-- REST API endpoints for logs and health
-
-### 1.4.0
-- Added BDV_Signature for PDF generation
-- Added backward-compat hooks (do_action/apply_filters dual dispatch)
+### 2.6.7 (resumen)
+- Correcciones de la auditoría fase A (seguridad y limpieza de la desinstalación).
+- Plazas: aviso de promoción fuera del cerrojo.
 ## 🧪 Demo
 
 Prueba Convoca sin instalar nada:
