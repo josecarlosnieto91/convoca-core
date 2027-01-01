@@ -527,10 +527,10 @@ class Admin_Templates {
 		?>
 		<div class="wrap conv-common-settings-wrap">
 			<div class="conv-admin-header" style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
-				<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" style="width: 80px; height: 80px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+				<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="" style="width: 80px; height: 80px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
 				<div>
 					<h1 style="margin: 0; padding: 0;"><?php echo esc_html__( 'Plantillas de Documentos (PDF)', 'convoca-core' ); ?></h1>
-					<p style="margin: 5px 0 0; color: #666; font-size: 1.1em;"><?php echo esc_html__( 'Utilidades comunes e infraestructura de documentos', 'convoca-core' ); ?></p>
+					<p style="margin: 5px 0 0; color: #666; font-size: 1.1em;"><?php echo esc_html__( 'Edita el diseño HTML de los documentos PDF o restaura los valores por defecto.', 'convoca-core' ); ?></p>
 				</div>
 			</div>
 			<?php \Convoca\Core\Utils::render_stored_notices(); ?>

@@ -74,7 +74,7 @@ class Admin_Backup {
 		?>
 		<div class="wrap" style="max-width:900px;">
 			<div class="conv-admin-header" style="display:flex;align-items:center;gap:20px;margin-bottom:20px;">
-				<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" style="width:70px;height:70px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,0.1);">
+				<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="" style="width:70px;height:70px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,0.1);">
 				<div>
 					<h1 style="margin:0;"><?php esc_html_e( 'Copia de Seguridad y Mantenimiento', 'convoca-core' ); ?></h1>
 					<p style="margin:5px 0 0;color:#64748b;"><?php esc_html_e( 'Gestión de datos masivos e infraestructura.', 'convoca-core' ); ?></p>
