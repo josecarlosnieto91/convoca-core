@@ -1197,7 +1197,7 @@ class Utils {
 					<?php echo esc_html( $icon ); ?>
 				</div>
 				<div class="convoca-diagnostic-summary">
-					<h3><?php echo esc_html( $title ); ?></h3>
+					<h2><?php echo esc_html( $title ); ?></h2>
 					<p><?php echo esc_html( $text ); ?></p>
 				</div>
 			</div>
@@ -1211,13 +1211,21 @@ class Utils {
 					<div class="convoca-diagnostic-content">
 						<strong><?php echo esc_html( $check['title'] ); ?></strong>
 						<span class="convoca-diagnostic-message"><?php echo esc_html( $check['message'] ); ?></span>
-						<?php if ( ! empty( $check['fix'] ) ) : ?>
+						<?php
+						// Un aviso o un error sin acción recomendada no dice qué hacer (issue #171):
+						// el detalle técnico queda como texto secundario y se añade qué revisar.
+						$convoca_fix = ! empty( $check['fix'] ) ? (string) $check['fix'] : '';
+						if ( '' === $convoca_fix && in_array( (string) ( $check['status'] ?? 'ok' ), array( 'warning', 'error' ), true ) ) {
+							$convoca_fix = __( 'Revisa la configuración del módulo que lo señala y vuelve a lanzar la comprobación.', 'convoca-core' );
+						}
+						?>
+						<?php if ( '' !== $convoca_fix ) : ?>
 							<?php if ( ! empty( $check['fix_url'] ) ) : ?>
-								<span class="convoca-diagnostic-fix">💡 <?php echo esc_html( $check['fix'] ); ?>
+								<span class="convoca-diagnostic-fix">💡 <?php echo esc_html( $convoca_fix ); ?>
 									<a class="button button-small convoca-diagnostic-fix-btn" href="<?php echo esc_url( $check['fix_url'] ); ?>"><?php esc_html_e( 'Reparar', 'convoca-core' ); ?> →</a>
 								</span>
 							<?php else : ?>
-								<span class="convoca-diagnostic-fix">💡 <?php echo esc_html( $check['fix'] ); ?></span>
+								<span class="convoca-diagnostic-fix">💡 <?php echo esc_html( $convoca_fix ); ?></span>
 							<?php endif; ?>
 						<?php endif; ?>
 					</div>

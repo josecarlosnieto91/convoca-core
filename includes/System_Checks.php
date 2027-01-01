@@ -101,7 +101,54 @@ class System_Checks {
 			);
 		}
 
-		return $checks;
+		return self::deduplicar( $checks );
+	}
+
+	/**
+	 * Quita filas repetidas por título (issue #171).
+	 *
+	 * Varios módulos aportan la misma comprobación con el mismo título («Plugin: Convoca Core»
+	 * salía dos veces). Se conserva una fila por título, con el estado más grave y el mensaje
+	 * más largo, para no perder detalle.
+	 *
+	 * @param array<int, array<string, string>> $checks Comprobaciones normalizadas.
+	 * @return array<int, array<string, string>>
+	 */
+	private static function deduplicar( array $checks ): array {
+		$gravedad   = array(
+			'ok'      => 0,
+			'warning' => 1,
+			'error'   => 2,
+		);
+		$por_titulo = array();
+		$orden      = array();
+
+		foreach ( $checks as $check ) {
+			$titulo = trim( (string) ( $check['title'] ?? '' ) );
+			if ( ! isset( $por_titulo[ $titulo ] ) ) {
+				$por_titulo[ $titulo ] = $check;
+				$orden[]               = $titulo;
+				continue;
+			}
+
+			$previo = $por_titulo[ $titulo ];
+			$peor   = ( $gravedad[ $check['status'] ?? 'ok' ] ?? 0 ) > ( $gravedad[ $previo['status'] ?? 'ok' ] ?? 0 );
+			if ( $peor ) {
+				$por_titulo[ $titulo ] = $check;
+			} elseif ( strlen( (string) ( $check['message'] ?? '' ) ) > strlen( (string) ( $previo['message'] ?? '' ) ) ) {
+				$por_titulo[ $titulo ]['message'] = $check['message'];
+			}
+			if ( empty( $por_titulo[ $titulo ]['fix'] ) && ! empty( $check['fix'] ) ) {
+				$por_titulo[ $titulo ]['fix'] = $check['fix'];
+			}
+		}
+
+		$salida = array();
+		foreach ( $orden as $titulo ) {
+			$salida[] = $por_titulo[ $titulo ];
+		}
+
+		return $salida;
 	}
 
 	/**

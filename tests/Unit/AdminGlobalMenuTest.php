@@ -196,6 +196,39 @@ final class AdminGlobalMenuTest extends TestCase {
 	}
 
 	/**
+	 * La salud no repite títulos, salta de H1 a H2 (no a H3) y los avisos dicen qué revisar
+	 * (issue #171).
+	 */
+	public function test_la_salud_no_repite_titulos_y_tiene_h2(): void {
+		$GLOBALS['_test_caps'] = array( 'manage_options' => true );
+		add_filter(
+			'convoca_system_checks',
+			static function (): array {
+				$ok = array(
+					array( 'title' => 'Plugin: Convoca Core', 'status' => 'ok', 'message' => 'v1' ),
+					array( 'title' => 'Plugin: Convoca Core', 'status' => 'warning', 'message' => 'aviso de ejemplo' ),
+					array( 'title' => 'Plugin: Convoca Enroll', 'status' => 'ok', 'message' => 'ok' ),
+					array( 'title' => 'Plugin: Convoca Gateway', 'status' => 'ok', 'message' => 'ok' ),
+					array( 'title' => 'Plugin: Convoca Gateway', 'status' => 'ok', 'message' => 'ok' ),
+					array( 'title' => 'Plugin: Convoca Shifts', 'status' => 'ok', 'message' => 'ok' ),
+				);
+
+				return array( 'members' => $ok );
+			}
+		);
+		$_GET['force'] = '1';
+
+		$html = $this->pinta( 'Convoca\\Core\\convoca_health_page' );
+		unset( $_GET['force'] );
+
+		$this->assertSame( 1, substr_count( $html, 'Plugin: Convoca Core' ), 'sin títulos repetidos' );
+		$this->assertSame( 1, substr_count( $html, 'Plugin: Convoca Gateway' ), 'sin títulos repetidos' );
+		$this->assertStringContainsString( '<h2>Diagnóstico completo del ecosistema</h2>', $html, 'H2 tras el H1' );
+		$this->assertStringNotContainsString( '<h3', $html, 'sin salto a H3' );
+		$this->assertStringContainsString( 'Revisa la configuración del módulo', $html, 'el aviso dice qué revisar' );
+	}
+
+	/**
 	 * Los textos del JS dicen qué hacer y están todos.
 	 */
 	public function test_los_textos_del_js(): void {
