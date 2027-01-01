@@ -23,6 +23,9 @@ use PHPUnit\Framework\TestCase;
 if ( ! defined( 'CONVOCA_COMMON_DIR' ) ) {
 	define( 'CONVOCA_COMMON_DIR', dirname( __DIR__, 2 ) . '/' );
 }
+if ( ! defined( 'CONVOCA_COMMON_VERSION' ) ) {
+	define( 'CONVOCA_COMMON_VERSION', '2.6.7' );
+}
 
 require_once dirname( __DIR__, 2 ) . '/includes/Utils.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Logger.php';
@@ -75,6 +78,7 @@ final class AdminTemplatesTest extends TestCase {
 
 		$this->assertContains( array( 'Convoca\Core\Admin_Templates', 'add_menu_page' ), (array) ( $GLOBALS['_wp_hooks']['admin_menu'] ?? array() ) );
 		$this->assertContains( array( 'Convoca\Core\Admin_Templates', 'handle_actions' ), (array) ( $GLOBALS['_wp_hooks']['admin_init'] ?? array() ) );
+		$this->assertContains( array( 'Convoca\Core\Admin_Templates', 'maybe_upgrade_templates' ), (array) ( $GLOBALS['_wp_hooks']['init'] ?? array() ), 'la migración corre al cambiar de versión' );
 	}
 
 	/**
@@ -368,5 +372,59 @@ final class AdminTemplatesTest extends TestCase {
 
 		$avisos = wp_json_encode( $GLOBALS['_wp_stores']['transients']['convoca_notice_1'] ?? array() );
 		$this->assertStringContainsString( 'No hay cambios que guardar.', $avisos );
+	}
+
+	/**
+	 * Plantillas de fábrica guardadas: al cambiar de versión se actualizan sin pisar ediciones
+	 * de la persona (issue #178).
+	 *
+	 * En la demo las cuatro plantillas guardadas seguían siendo las antiguas: sin `lang="es"` y
+	 * con el comentario `BDV_Signature`. Se simulan con los ficheros anteriores y con saltos CRLF,
+	 * como estaban en la base. Las que no se reconocen como fábrica se conservan tal cual.
+	 */
+	public function test_las_plantillas_de_fabrica_guardadas_se_actualizan_sin_pisar_ediciones(): void {
+		$base    = dirname( __DIR__ ) . '/fixtures/templates-legado/';
+		$claves  = array( 'acuerdo_incorporacion', 'anexo_voluntariado', 'certificado', 'desvinculacion' );
+		$previas = array();
+		foreach ( $claves as $clave ) {
+			$contenido            = (string) file_get_contents( $base . $clave . '.html' );
+			$previas[ $clave ]    = array(
+				'name'    => 'Nombre editable ' . $clave,
+				'content' => str_replace( "\n", "\r\n", $contenido ),
+			);
+		}
+		// Una de ellas con una edición de la persona: no debe tocarse.
+		$previas['desvinculacion']['content'] = '<html><body>Mi versión personalizada</body></html>';
+
+		$GLOBALS['_wp_stores']['options']['convoca_pdf_templates']         = $previas;
+		$GLOBALS['_wp_stores']['options']['convoca_pdf_templates_version'] = '2.5.0';
+
+		$guardadas = Admin_Templates::get_templates();
+
+		foreach ( array( 'acuerdo_incorporacion', 'anexo_voluntariado', 'certificado' ) as $clave ) {
+			$this->assertStringContainsString( '<html lang="es">', (string) $guardadas[ $clave ]['content'], "{$clave}: se actualiza a la plantilla actual" );
+			$this->assertStringNotContainsString( 'BDV_Signature', (string) $guardadas[ $clave ]['content'], "{$clave}: sin restos internos" );
+			$this->assertSame( 'Nombre editable ' . $clave, $guardadas[ $clave ]['name'], "{$clave}: el nombre personalizado no se pisa" );
+		}
+		$this->assertSame(
+			'<html><body>Mi versión personalizada</body></html>',
+			$guardadas['desvinculacion']['content'],
+			'un contenido editado por la persona se conserva'
+		);
+		$this->assertSame(
+			(string) CONVOCA_COMMON_VERSION,
+			(string) $GLOBALS['_wp_stores']['options']['convoca_pdf_templates_version'],
+			'la marca de versión queda al día'
+		);
+
+		// Segunda pasada: ya migrado, no vuelve a tocar nada.
+		$GLOBALS['_wp_stores']['options']['convoca_pdf_templates']['desvinculacion']['content'] = '<p>Otra edición</p>';
+		$GLOBALS['_wp_stores']['options']['convoca_pdf_templates_version']                    = (string) CONVOCA_COMMON_VERSION;
+		Admin_Templates::maybe_upgrade_templates();
+		$this->assertSame(
+			'<p>Otra edición</p>',
+			$GLOBALS['_wp_stores']['options']['convoca_pdf_templates']['desvinculacion']['content'],
+			'con la marca al día no se re-migra'
+		);
 	}
 }

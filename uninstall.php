@@ -64,6 +64,7 @@ $options = array(
 	'convoca_ntfy_config',
 	'convoca_license',
 	'convoca_pdf_templates',
+	'convoca_pdf_templates_version',
 	'convoca_pdf_templates_versions',
 	'convoca_pdf_templates_corruptas',
 	// Copias de plantillas corruptas: `Admin_Templates::backup_corrupted()` las guarda con

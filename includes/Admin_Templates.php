@@ -39,6 +39,39 @@ class Admin_Templates {
 	private static $option_name = 'convoca_pdf_templates';
 
 	/**
+	 * Opción con la versión de plugin que migró por última vez las plantillas guardadas.
+	 *
+	 * @var string
+	 */
+	private const VERSION_OPTION = 'convoca_pdf_templates_version';
+
+	/**
+	 * Huellas normalizadas de plantillas de fábrica anteriores (issue #178).
+	 *
+	 * `convoca_pdf_templates` guarda copias hechas con la versión del plugin de entonces; al
+	 * actualizar, las copias que siguen siendo de fábrica se sustituyen por las actuales (con
+	 * `lang="es"` y sin comentarios internos). Solo si la huella coincide con una de estas se
+	 * toca: si una persona editó la plantilla, se conserva su contenido.
+	 *
+	 * @var array<string, array<int, string>>
+	 */
+	private const LEGACY_FACTORY_HASHES = array(
+		'acuerdo_incorporacion' => array( '95ab7a9b38d0ee13175b7304597fbecab55b41a34306953eb41ce9eeee7ccf7e' ),
+		'anexo_voluntariado'    => array(
+			'55d8b9a88fc8b66bd412f604c34bd659ae3bb38dfeae59956d37dbd3966a9e81',
+			'b4888e04f1feac78fdd32407078e3c03ac175ef51795d543cc53d6995f7ba732',
+		),
+		'certificado'           => array(
+			'951d4e0c38edff1ebe502bef9a654e4cdc59ef3847936299b1299edc4a6f3b39',
+			'0e1df2a81918abf591f4bacdff0d913f5e4034fc458ee4c43f222fa0fd6911cf',
+		),
+		'desvinculacion'        => array(
+			'39f72219198bdeb6342fc94c3900850504b47ebd87861ba9ee71c8f4c105d9ed',
+			'1a7af1643788a36c5ceacafbe5339ac0af03cbfda6541f43999b61ed445ce5c5',
+		),
+	);
+
+	/**
 	 * Arranca el módulo.
 	 *
 	 * @return void
@@ -46,6 +79,7 @@ class Admin_Templates {
 	public static function init() {
 		add_action( 'admin_menu', array( self::class, 'add_menu_page' ) );
 		add_action( 'admin_init', array( self::class, 'handle_actions' ) );
+		add_action( 'init', array( self::class, 'maybe_upgrade_templates' ) );
 	}
 
 	/**
@@ -417,6 +451,7 @@ class Admin_Templates {
 	 * @return mixed
 	 */
 	public static function get_templates() {
+		self::maybe_upgrade_templates();
 		$raw = get_option( self::$option_name, null );
 
 		// Option doesn't exist → first run, create defaults.
@@ -480,11 +515,11 @@ class Admin_Templates {
 	}
 
 	/**
-	 * Restaura las plantillas de fábrica.
+	 * Devuelve las plantillas de fábrica actuales.
 	 *
-	 * @return void
+	 * @return array<string, array{name: string, content: string}>
 	 */
-	public static function restore_default_templates() {
+	private static function plantillas_de_fabrica(): array {
 		$default_keys = array(
 			'acuerdo_incorporacion' => __( 'Acuerdo de Incorporación', 'convoca-core' ),
 			'anexo_voluntariado'    => __( 'Anexo de Voluntariado', 'convoca-core' ),
@@ -512,7 +547,96 @@ class Admin_Templates {
 			);
 		}
 
-		update_option( self::$option_name, $templates );
+		return $templates;
+	}
+
+	/**
+	 * Huella del contenido normalizado: saltos de línea, espacios al final y líneas vacías.
+	 *
+	 * @param string $contenido HTML de la plantilla.
+	 * @return string sha256 en hexadecimal.
+	 */
+	private static function huella_plantilla( string $contenido ): string {
+		$normalizado = str_replace( array( "\r\n", "\r" ), "\n", $contenido );
+		$lineas      = array_map( 'rtrim', explode( "\n", $normalizado ) );
+
+		return hash( 'sha256', rtrim( implode( "\n", $lineas ), "\n" ) . "\n" );
+	}
+
+	/**
+	 * Actualiza las plantillas de fábrica guardadas al cambiar de versión (issue #178).
+	 *
+	 * Las instalaciones existentes guardan en `convoca_pdf_templates` la versión anterior de las
+	 * plantillas (sin `lang="es"` y con el comentario de `BDV_Signature`). Solo se sustituye lo que
+	 * coincide con una plantilla de fábrica anterior: lo editado por una persona se conserva. La
+	 * marca de versión evita repetirlo en cada petición.
+	 *
+	 * @return void
+	 */
+	public static function maybe_upgrade_templates(): void {
+		if ( ! defined( 'CONVOCA_COMMON_VERSION' ) ) {
+			return;
+		}
+
+		$version = (string) get_option( self::VERSION_OPTION, '' );
+		if ( CONVOCA_COMMON_VERSION === $version ) {
+			return;
+		}
+
+		$guardadas = get_option( self::$option_name, null );
+		if ( is_array( $guardadas ) && array() !== $guardadas ) {
+			$cambiado = self::actualizar_plantillas_de_fabrica( $guardadas );
+			if ( null !== $cambiado ) {
+				update_option( self::$option_name, $cambiado );
+			}
+		}
+
+		update_option( self::VERSION_OPTION, (string) CONVOCA_COMMON_VERSION );
+	}
+
+	/**
+	 * Sustituye en la opción las plantillas que siguen siendo las de fábrica por las actuales.
+	 *
+	 * @param array<string, mixed> $guardadas Plantillas guardadas.
+	 * @return array<string, mixed>|null Plantillas nuevas, o null si no hay cambios.
+	 */
+	private static function actualizar_plantillas_de_fabrica( array $guardadas ): ?array {
+		$cambiado = false;
+
+		foreach ( self::plantillas_de_fabrica() as $key => $fabrica ) {
+			$guardada = $guardadas[ $key ] ?? null;
+
+			// Falta o corrupta: `get_templates()` ya tiene su propio camino para restaurarla.
+			if ( ! is_array( $guardada ) || ! isset( $guardada['name'] ) ) {
+				continue;
+			}
+
+			$huella = self::huella_plantilla( (string) ( $guardada['content'] ?? '' ) );
+
+			if ( $huella === self::huella_plantilla( $fabrica['content'] ) ) {
+				continue;
+			}
+
+			if ( in_array( $huella, self::LEGACY_FACTORY_HASHES[ $key ] ?? array(), true ) ) {
+				$guardadas[ $key ]['content'] = $fabrica['content'];
+				$cambiado                     = true;
+			}
+		}
+
+		return $cambiado ? $guardadas : null;
+	}
+
+	/**
+	 * Restaura las plantillas de fábrica.
+	 *
+	 * @return void
+	 */
+	public static function restore_default_templates() {
+		update_option( self::$option_name, self::plantillas_de_fabrica() );
+
+		if ( defined( 'CONVOCA_COMMON_VERSION' ) ) {
+			update_option( self::VERSION_OPTION, (string) CONVOCA_COMMON_VERSION );
+		}
 	}
 
 	/**
