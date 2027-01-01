@@ -69,13 +69,21 @@ final class FrontShortcodesTest extends TestCase {
 	 * Las cifras del sitio: publicaciones, las de este año y los años de trabajo.
 	 */
 	public function test_las_cifras_del_sitio(): void {
-		$this->sembrar_entradas( array( '2022-03-01 10:00:00', '2026-01-10 10:00:00', '2026-06-05 10:00:00' ) );
+		// El año se calcula con el reloj, no se fija a mano: un año literal pone la suite en rojo al cambiarlo.
+		$year = (int) gmdate( 'Y' );
+		$this->sembrar_entradas(
+			array(
+				( $year - 4 ) . '-03-01 10:00:00',
+				$year . '-01-10 10:00:00',
+				$year . '-06-05 10:00:00',
+			)
+		);
 
 		$stats = \Convoca\Core\site_stats();
 
 		$this->assertSame( '+3', $stats['publicaciones']['value'], 'las publicaciones, con su signo' );
 		$this->assertSame( '2', $stats['este_ano']['value'], 'las de este año' );
-		$this->assertStringContainsString( '2026', $stats['este_ano']['label'] );
+		$this->assertStringContainsString( (string) $year, $stats['este_ano']['label'] );
 		$this->assertSame( '4', $stats['anos']['value'], 'los años desde la más antigua' );
 	}
 
@@ -148,7 +156,8 @@ final class FrontShortcodesTest extends TestCase {
 	 * con «Actividades en 2026» en la misma lista (core#145).
 	 */
 	public function test_las_etiquetas_estan_en_castellano(): void {
-		$this->sembrar_entradas( array( '2022-03-01 10:00:00', '2026-01-10 10:00:00' ) );
+		$year = (int) gmdate( 'Y' );
+		$this->sembrar_entradas( array( ( $year - 4 ) . '-03-01 10:00:00', $year . '-01-10 10:00:00' ) );
 
 		$stats = \Convoca\Core\site_stats();
 
