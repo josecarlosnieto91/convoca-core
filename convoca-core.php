@@ -366,16 +366,7 @@ add_action(
 			'/admin/metrics',
 			array(
 				'methods'             => 'GET',
-				'callback'            => function () {
-					return new \WP_REST_Response(
-						array(
-							'timestamp'   => current_time( 'mysql' ),
-							'php_version' => PHP_VERSION,
-							'wp_version'  => get_bloginfo( 'version' ),
-						),
-						200
-					);
-				},
+				'callback'            => 'Convoca\\Core\\convoca_rest_metrics',
 				'permission_callback' => function () {
 					return current_user_can( 'manage_options' );
 				},
@@ -385,27 +376,20 @@ add_action(
 );
 
 /**
- * Build metrics data for REST response.
+ * Métricas del endpoint `/convoca/v1/admin/metrics` (issue #161: una sola implementación).
  *
- * @return array<string, mixed>
+ * Sin caché: `timestamp` es «ahora» y un transient de 30 s servía una hora vieja; el resto
+ * (`PHP_VERSION`, versión de WordPress) son dos lecturas ya en memoria.
+ *
+ * @return \WP_REST_Response
  */
-function assoc_build_metrics(): array {
-	$metrics = array(
-		'timestamp'   => current_time( 'mysql' ),
-		'php_version' => PHP_VERSION,
-		'wp_version'  => get_bloginfo( 'version' ),
-	);
-	return $metrics;
-}
-
 function convoca_rest_metrics(): \WP_REST_Response {
-	$cache_key = 'convoca_rest_metrics';
-	$data      = get_transient( $cache_key );
-
-	if ( ! $data ) {
-		$data = assoc_build_metrics();
-		set_transient( $cache_key, $data, 30 );
-	}
-
-	return new \WP_REST_Response( $data, 200 );
+	return new \WP_REST_Response(
+		array(
+			'timestamp'   => current_time( 'mysql' ),
+			'php_version' => PHP_VERSION,
+			'wp_version'  => get_bloginfo( 'version' ),
+		),
+		200
+	);
 }
