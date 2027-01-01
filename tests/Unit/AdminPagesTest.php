@@ -278,6 +278,27 @@ final class AdminPagesTest extends TestCase {
 	}
 
 	/**
+	 * El modal de detalle es un diálogo modal con nombre, cierre con Escape, foco atrapado y
+	 * devuelto al disparador (issue #165).
+	 */
+	public function test_el_modal_de_detalle_es_un_dialogo_accesible(): void {
+		$GLOBALS['_test_caps'] = array( 'manage_convoca_logs' => true );
+
+		$html = $this->pintar( 'Convoca\\Core\\convoca_logs_page' );
+
+		$this->assertStringContainsString( 'role="dialog"', $html );
+		$this->assertStringContainsString( 'aria-modal="true"', $html );
+		$this->assertStringContainsString( 'aria-labelledby="conv-log-modal-title"', $html );
+		$this->assertStringContainsString( 'id="conv-log-modal-title"', $html, 'el nombre accesible apunta al título' );
+		$this->assertStringContainsString( 'id="conv-log-modal-close"', $html );
+		// El manejador de teclado: Escape cierra, Tab atrapa el foco y se devuelve al disparador.
+		$this->assertStringContainsString( "e.key === 'Escape'", $html );
+		$this->assertStringContainsString( "e.key === 'Tab'", $html );
+		$this->assertStringContainsString( 'disparador.focus()', $html );
+		$this->assertStringNotContainsString( 'onclick="this.style.display=\'none\'"', $html, 'sin onclick inline en el fondo' );
+	}
+
+	/**
 	 * Enviar «Filtrar» (formulario POST) redirige a la misma pantalla con los filtros en la URL
 	 * (issue #163): sin eso la paginación y la exportación CSV los perdían.
 	 */

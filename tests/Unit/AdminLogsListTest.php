@@ -124,9 +124,11 @@ final class AdminLogsListTest extends TestCase {
 
 		$this->assertStringContainsString( 'ver más', $salida, 'ofrece el resto' );
 		$this->assertStringContainsString( 'data-log-message="' . $largo . '"', $salida, 'y lleva el texto completo' );
+		$this->assertStringContainsString( '<button type="button"', $salida, 'es un botón enfocable, no un span (issue #165)' );
+		$this->assertStringNotContainsString( '<span class="view-log-detail"', $salida );
 		$this->assertSame(
 			200,
-			mb_strlen( trim( html_entity_decode( wp_strip_all_tags( explode( '<span', $salida )[0] ) ) ) ),
+			mb_strlen( trim( html_entity_decode( wp_strip_all_tags( explode( '<button', $salida )[0] ) ) ) ),
 			'sin el corte, la tabla se desmadra'
 		);
 	}

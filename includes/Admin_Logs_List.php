@@ -135,12 +135,15 @@ class Admin_Logs_List extends \WP_List_Table {
 	/**
 	 * Mensaje de la entrada.
 	 *
+	 * El «ver más» es un `<button type="button">` (issue #165): un enlace o botón real entra en el
+	 * orden de Tab y se activa con Intro/Espacio; antes era un `<span>` que solo respondía al ratón.
+	 *
 	 * @param mixed $item
 	 */
 	protected function column_message( $item ): string {
 		$msg = esc_html( mb_substr( $item->message, 0, 200 ) );
 		if ( mb_strlen( $item->message ) > 200 ) {
-			$msg .= ' <span class="view-log-detail" data-log-message="' . esc_attr( $item->message ) . '">[' . esc_html__( 'ver más', 'convoca-core' ) . ']</span>';
+			$msg .= ' <button type="button" class="view-log-detail convoca-link-button" data-log-message="' . esc_attr( $item->message ) . '">' . esc_html__( 'ver más', 'convoca-core' ) . '</button>';
 		}
 		return $msg;
 	}

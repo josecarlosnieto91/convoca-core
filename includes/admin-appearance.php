@@ -550,25 +550,71 @@ function convoca_logs_page(): void {
 			?>
 		</form>
 	</div>
-	<div id="conv-log-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100000;align-items:center;justify-content:center;" onclick="this.style.display='none'">
-		<div style="background:#fff;border-radius:8px;max-width:600px;width:90%;max-height:80vh;overflow:auto;padding:24px;box-shadow:0 4px 24px rgba(0,0,0,0.2);" onclick="event.stopPropagation()">
-			<h3 style="margin-top:0;"><?php esc_html_e( 'Detalle del Log', 'convoca-core' ); ?></h3>
+	<div id="conv-log-modal-backdrop" class="conv-log-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100000;align-items:center;justify-content:center;">
+		<div id="conv-log-modal" role="dialog" aria-modal="true" aria-labelledby="conv-log-modal-title" tabindex="-1" style="background:#fff;border-radius:8px;max-width:600px;width:90%;max-height:80vh;overflow:auto;padding:24px;box-shadow:0 4px 24px rgba(0,0,0,0.2);">
+			<h3 id="conv-log-modal-title" style="margin-top:0;"><?php esc_html_e( 'Detalle del Log', 'convoca-core' ); ?></h3>
 			<pre id="conv-log-message-content" style="white-space:pre-wrap;word-break:break-word;background:#f8fafc;padding:12px;border-radius:4px;font-size:13px;line-height:1.5;"></pre>
-			<button style="margin-top:12px;" class="button" onclick="document.getElementById('conv-log-modal').style.display='none'"><?php esc_html_e( 'Cerrar', 'convoca-core' ); ?></button>
+			<button type="button" id="conv-log-modal-close" style="margin-top:12px;" class="button"><?php esc_html_e( 'Cerrar', 'convoca-core' ); ?></button>
 		</div>
 	</div>
 	<script>
 	(function(){
+		var backdrop = document.getElementById('conv-log-modal-backdrop');
 		var modal = document.getElementById('conv-log-modal');
 		var content = document.getElementById('conv-log-message-content');
+		var cerrar = document.getElementById('conv-log-modal-close');
+		var disparador = null;
+
+		function enfocables(){
+			return Array.prototype.slice.call(modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(function(el){
+				return !el.disabled && el.offsetParent !== null;
+			});
+		}
+
+		function abrir(btn){
+			disparador = btn;
+			content.textContent = btn.getAttribute('data-log-message');
+			backdrop.style.display = 'flex';
+			cerrar.focus();
+		}
+
+		function cerrarModal(){
+			backdrop.style.display = 'none';
+			if (disparador) { disparador.focus(); }
+		}
+
 		document.querySelectorAll('.view-log-detail').forEach(function(el){
-			el.style.color = '#3b82f6';
-			el.style.cursor = 'pointer';
 			el.addEventListener('click', function(e){
 				e.preventDefault();
-				content.textContent = el.getAttribute('data-log-message');
-				modal.style.display = 'flex';
+				abrir(el);
 			});
+		});
+
+		cerrar.addEventListener('click', cerrarModal);
+		backdrop.addEventListener('click', function(e){
+			if (e.target === backdrop) { cerrarModal(); }
+		});
+
+		document.addEventListener('keydown', function(e){
+			if (backdrop.style.display === 'none') { return; }
+			if (e.key === 'Escape' || e.key === 'Esc') {
+				e.preventDefault();
+				cerrarModal();
+				return;
+			}
+			if (e.key === 'Tab') {
+				var lista = enfocables();
+				if (!lista.length) { e.preventDefault(); modal.focus(); return; }
+				var primero = lista[0];
+				var ultimo = lista[lista.length - 1];
+				if (e.shiftKey && (document.activeElement === primero || document.activeElement === modal)) {
+					e.preventDefault();
+					ultimo.focus();
+				} else if (!e.shiftKey && document.activeElement === ultimo) {
+					e.preventDefault();
+					primero.focus();
+				}
+			}
 		});
 	})();
 	</script>
