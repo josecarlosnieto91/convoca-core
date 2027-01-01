@@ -696,3 +696,51 @@
 		grid-template-columns: 1fr;
 	}
 }
+
+/* Copia de Seguridad: dos columnas que pasan a una a 782 px o menos (issue #179). */
+.conv-backup-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+}
+
+.conv-backup-grid > * {
+	min-width: 0;
+}
+
+.conv-backup-grid .convoca-box {
+	overflow-wrap: anywhere;
+}
+
+.conv-backup-grid .convoca-btn {
+	max-width: 100%;
+}
+
+/* Asistente de configuración: los 7 pasos encogen a 320 px y la tarjeta reduce relleno (issue #179). */
+.conv-wizard-steps > * {
+	min-width: 0;
+}
+
+.conv-wizard-step-label {
+	overflow-wrap: anywhere;
+	line-height: 1.2;
+}
+
+.conv-wizard-card {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 782px) {
+	.conv-backup-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.conv-wizard-steps {
+		padding: 12px 8px !important;
+	}
+
+	.conv-wizard-card {
+		padding: 20px !important;
+	}
+}

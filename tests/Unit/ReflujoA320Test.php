@@ -56,4 +56,33 @@ class ReflujoA320Test extends TestCase {
 		$this->assertStringContainsString( 'class="conv-license-grid"', $licencia );
 		$this->assertStringNotContainsString( 'grid-template-columns:1fr 1fr', $licencia );
 	}
+
+	/**
+	 * Copia de Seguridad: la rejilla de dos columnas tiene clase y media query (issue #179).
+	 */
+	public function test_la_copia_de_seguridad_encoge_a_una_columna(): void {
+		$css     = (string) file_get_contents( $this->raiz() . '/assets/css/convoca-common.css' );
+		$backup  = (string) file_get_contents( $this->raiz() . '/includes/Admin_Backup.php' );
+
+		$this->assertStringContainsString( '.conv-backup-grid', $css );
+		$this->assertMatchesRegularExpression( '/@media\s*\(\s*max-width:\s*782px\s*\)\s*\{[^}]*\.conv-backup-grid\s*\{[^}]*grid-template-columns:\s*1fr/s', $css );
+		$this->assertStringContainsString( 'class="conv-backup-grid"', $backup );
+		$this->assertStringNotContainsString( 'grid-template-columns:1fr 1fr', $backup, 'la rejilla fija desbordaba a 390 y 320' );
+	}
+
+	/**
+	 * Asistente: los pasos y la tarjeta tienen clase para encoger (issue #179).
+	 */
+	public function test_el_asistente_encoge_pasos_y_tarjeta(): void {
+		$css     = (string) file_get_contents( $this->raiz() . '/assets/css/convoca-common.css' );
+		$wizard  = (string) file_get_contents( $this->raiz() . '/includes/Admin_Setup_Wizard.php' );
+
+		$this->assertMatchesRegularExpression( '/\.conv-wizard-steps\s*>\s*\*\s*\{[^}]*min-width:\s*0/s', $css );
+		$this->assertMatchesRegularExpression( '/@media\s*\(\s*max-width:\s*782px\s*\)\s*\{.*?\.conv-wizard-card\s*\{[^}]*padding:\s*20px/s', $css );
+		$this->assertMatchesRegularExpression( '/@media\s*\(\s*max-width:\s*782px\s*\)\s*\{.*?\.conv-wizard-steps\s*\{[^}]*padding:\s*12px 8px/s', $css );
+		$this->assertStringContainsString( 'class="conv-wizard-steps"', $wizard );
+		$this->assertStringContainsString( 'class="conv-wizard-card"', $wizard );
+		$this->assertStringContainsString( 'class="conv-wizard-step-label"', $wizard );
+		$this->assertStringNotContainsString( 'opacity:0.5', $wizard, 'la opacidad del paso pendiente ya no se usa' );
+	}
 }

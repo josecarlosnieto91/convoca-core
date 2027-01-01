@@ -117,6 +117,9 @@ final class MantenimientoAccesibleTest extends TestCase {
 		$html = $this->pinta( array( $backup, 'render' ) );
 		$this->assertStringContainsString( '<label for="convoca-backup-zip"', $html, 'la entrada de fichero tiene etiqueta' );
 		$this->assertStringContainsString( 'id="convoca-backup-zip"', $html );
+		$this->assertStringContainsString( 'style="margin:5px 0 0;color:#50575e;"', $html, 'el subtítulo usa el token con contraste (issue #179)' );
+		$this->assertStringNotContainsString( 'color:#64748b', $html, 'no queda el gris de 4,18:1 sobre #f0f0f0' );
+		$this->assertStringContainsString( 'class="conv-backup-grid"', $html, 'la rejilla tiene clase para encoger a 320' );
 
 		$GLOBALS['_wp_stores']['transients'][ 'convoca_import_preview_' . get_current_user_id() ] = array(
 			'token'    => 'tok',
@@ -192,6 +195,12 @@ final class MantenimientoAccesibleTest extends TestCase {
 		$this->assertStringContainsString( 'Paso Páginas: paso actual', $pasos );
 		$this->assertStringContainsString( 'Paso Membresía: pendiente', $pasos );
 		$this->assertStringContainsString( 'aria-current="step"', $pasos, 'el paso actual se marca para lector de pantalla' );
+		$this->assertStringContainsString( 'background:#047857', $pasos, 'completado con verde AA' );
+		$this->assertStringContainsString( 'background:#1d4ed8', $pasos, 'paso actual con azul AA' );
+		$this->assertStringContainsString( 'background:#475569', $pasos, 'pendiente con gris AA, sin opacidad' );
+		$this->assertStringNotContainsString( '#94a3b8', $pasos, 'fuera el gris al 50% de 1,94:1' );
+		$this->assertStringNotContainsString( 'opacity:0.5', $pasos, 'la opacidad bajaba el contraste real' );
+		$this->assertStringContainsString( 'class="conv-wizard-step-label"', $pasos, 'etiqueta que parte en varias líneas a 320' );
 
 		$_GET['step'] = '1';
 		$html         = $this->pinta( array( $wizard, 'render' ) );
@@ -231,6 +240,14 @@ final class MantenimientoAccesibleTest extends TestCase {
 				'time'  => '2027-01-01 10:00:00',
 				'read'  => false,
 			),
+			array(
+				'id'    => 'b',
+				'type'  => 'info',
+				'title' => 'Alta completada',
+				'url'   => 'https://example.test/mi-area',
+				'time'  => '2027-01-01 09:00:00',
+				'read'  => true,
+			),
 		);
 
 		$html = $this->pinta( '\Convoca\Core\convoca_notifications_page' );
@@ -239,5 +256,43 @@ final class MantenimientoAccesibleTest extends TestCase {
 		$this->assertStringContainsString( '<span aria-hidden="true">', $html, 'el emoji va oculto para lector de pantalla, con su texto al lado' );
 		$this->assertStringContainsString( '<th scope="col">', $html, 'cabeceras con scope' );
 		$this->assertStringContainsString( 'Tu cuota vence pronto', $html );
+		$this->assertStringContainsString( 'color:#b32d2e', $html, 'No leída con rojo AA sobre #f6f7f7' );
+		$this->assertStringContainsString( 'color:#0a7c3f', $html, 'Leída con verde AA sobre #f6f7f7' );
+		$this->assertStringNotContainsString( '#d63638', $html, 'fuera el rojo de 4,40:1' );
+		$this->assertStringNotContainsString( '#46b450', $html, 'fuera el verde de 2,48:1' );
+	}
+
+	/**
+	 * Los colores nuevos cumplen AA en sus fondos (issue #179).
+	 */
+	public function test_los_contrastes_de_mantenimiento_cumplen_aa(): void {
+		$this->assertGreaterThanOrEqual( 4.5, $this->ratio( '#50575e', '#f0f0f0' ), 'subtítulo de Copia de Seguridad' );
+		$this->assertGreaterThanOrEqual( 4.5, $this->ratio( '#b32d2e', '#f6f7f7' ), 'No leída en Notificaciones' );
+		$this->assertGreaterThanOrEqual( 4.5, $this->ratio( '#0a7c3f', '#f6f7f7' ), 'Leída en Notificaciones' );
+		foreach ( array( '#475569', '#047857', '#1d4ed8' ) as $color ) {
+			$this->assertGreaterThanOrEqual( 4.5, $this->ratio( '#ffffff', $color ), "número de paso sobre {$color}" );
+			$this->assertGreaterThanOrEqual( 4.5, $this->ratio( $color, '#f8fafc' ), "texto de paso {$color} sobre #f8fafc" );
+		}
+		$this->assertGreaterThanOrEqual( 4.5, $this->ratio( '#1e293b', '#f8fafc' ), 'etiqueta del paso actual' );
+	}
+
+	/** Luminancia relativa según WCAG 2.x. */
+	private function luminancia( string $hex ): float {
+		$hex = ltrim( $hex, '#' );
+		$c   = array();
+		foreach ( array( 0, 2, 4 ) as $i ) {
+			$v   = hexdec( substr( $hex, $i, 2 ) ) / 255;
+			$c[] = $v <= 0.03928 ? $v / 12.92 : pow( ( $v + 0.055 ) / 1.055, 2.4 );
+		}
+
+		return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+	}
+
+	/** Contraste entre dos colores. */
+	private function ratio( string $a, string $b ): float {
+		$la = $this->luminancia( $a );
+		$lb = $this->luminancia( $b );
+
+		return ( max( $la, $lb ) + 0.05 ) / ( min( $la, $lb ) + 0.05 );
 	}
 }

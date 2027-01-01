@@ -245,7 +245,7 @@ function convoca_notifications_page(): void {
 					<td><span aria-hidden="true"><?php echo esc_html( $tipo[0] ); ?></span> <?php echo esc_html( $tipo[1] ); ?></td>
 					<td><a href="<?php echo esc_url( (string) ( $n['url'] ?? '' ) ); ?>"><?php echo esc_html( (string) ( $n['title'] ?? '' ) ); ?></a></td>
 					<td><?php echo esc_html( (string) ( $n['time'] ?? '' ) ); ?></td>
-					<td><?php echo empty( $n['read'] ) ? '<span style="color:#d63638;font-weight:bold;">' . esc_html__( 'No leída', 'convoca-core' ) . '</span>' : '<span style="color:#46b450;">' . esc_html__( 'Leída', 'convoca-core' ) . '</span>'; ?></td>
+					<td><?php echo empty( $n['read'] ) ? '<span style="color:#b32d2e;font-weight:bold;">' . esc_html__( 'No leída', 'convoca-core' ) . '</span>' : '<span style="color:#0a7c3f;">' . esc_html__( 'Leída', 'convoca-core' ) . '</span>'; ?></td>
 				</tr>
 									<?php
 				endforeach;

@@ -180,7 +180,7 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 		$step           = isset( $_GET['step'] ) ? min( 7, max( 1, (int) $_GET['step'] ) ) : $saved_progress;
 
 		?>
-		<div class="wrap" style="max-width:850px;margin:40px auto;">
+		<div class="wrap conv-wizard-wrap" style="max-width:850px;margin:40px auto;">
 			<div style="text-align:center;margin-bottom:30px;">
 				<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" style="width:80px;height:80px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1);">
 				<h1 style="margin:15px 0 5px;"><?php esc_html_e( 'Configuración del Ecosistema', 'convoca-core' ); ?></h1>
@@ -189,7 +189,7 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 
 			<?php $this->render_steps( $step ); ?>
 
-			<div style="background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.08);padding:45px;margin-top:20px;border:1px solid #e2e8f0;">
+			<div class="conv-wizard-card" style="background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.08);padding:45px;margin-top:20px;border:1px solid #e2e8f0;">
 				<?php
 				match ( $step ) {
 					1 => $this->step_database(),
@@ -224,14 +224,15 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 			7 => __( 'Finalización', 'convoca-core' ),
 		);
 		$base_url = admin_url( 'admin.php?page=conv-setup-wizard' );
-		echo '<div style="display:flex;justify-content:center;gap:0;margin-bottom:20px;background:#f8fafc;padding:20px;border-radius:12px;">';
+		echo '<div class="conv-wizard-steps" style="display:flex;justify-content:center;gap:0;margin-bottom:20px;background:#f8fafc;padding:20px;border-radius:12px;">';
 		for ( $i = 1; $i <= 7; $i++ ) {
 			$done      = $i < $current;
 			$active    = $i === $current;
 			$reachable = $i <= $current; // Se puede volver a cualquier paso ya recorrido.
-			$color     = $done ? '#10b981' : ( $active ? '#3b82f6' : '#94a3b8' );
-			$opacity   = ( $done || $active ) ? '1' : '0.5';
-			$cursor    = $reachable && ! $active ? 'cursor:pointer;' : 'cursor:default;';
+			// Colores con contraste AA sobre blanco y sin opacidad (issue #179): antes el paso
+			// pendiente era #94a3b8 al 50% (1,94:1 sobre #f8fafc).
+			$color  = $done ? '#047857' : ( $active ? '#1d4ed8' : '#475569' );
+			$cursor = $reachable && ! $active ? 'cursor:pointer;' : 'cursor:default;';
 			// Estado textual para lector de pantalla, además del color y el número (issue #179).
 			$estado_texto = $done
 				? __( 'completado', 'convoca-core' )
@@ -239,14 +240,14 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 			$aria_actual  = $active ? ' aria-current="step"' : '';
 			$tag_open     = $reachable && ! $active ? '<a href="' . esc_url( $base_url . '&step=' . $i ) . '" style="text-decoration:none;display:block;" title="' . esc_attr__( 'Volver a este paso', 'convoca-core' ) . '">' : '<div style="display:block;"' . $aria_actual . '>';
 			$tag_close    = $reachable && ! $active ? '</a>' : '</div>';
-			echo '<div style="text-align:center;flex:1;position:relative;opacity:' . esc_attr( $opacity ) . ';">';
+			echo '<div style="text-align:center;flex:1;min-width:0;position:relative;">';
 			if ( $i < 7 ) {
-				echo '<div style="position:absolute;top:16px;left:50%;width:100%;height:2px;background:' . ( $done ? '#10b981' : '#e2e8f0' ) . ';z-index:0;"></div>';
+				echo '<div style="position:absolute;top:16px;left:50%;width:100%;height:2px;background:' . ( $done ? '#047857' : '#e2e8f0' ) . ';z-index:0;"></div>';
 			}
 			// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML construido con esc_url()/esc_attr(); cierre literal seguro.
 			echo $tag_open;
 			echo '<div aria-hidden="true" style="background:' . esc_attr( $color ) . ';color:#fff;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;margin-bottom:8px;position:relative;z-index:1;box-shadow:0 0 0 4px #fff;' . esc_attr( $cursor ) . '">' . esc_html( $done ? '✓' : (string) $i ) . '</div>';
-			echo '<div aria-hidden="true" style="font-size:12px;color:' . ( $active ? '#1e293b' : '#64748b' ) . ';font-weight:' . ( $active ? '700' : '500' ) . ';">' . esc_html( $labels[ $i ] ) . '</div>';
+			echo '<div class="conv-wizard-step-label" aria-hidden="true" style="font-size:12px;color:' . ( $active ? '#1e293b' : '#475569' ) . ';font-weight:' . ( $active ? '700' : '500' ) . ';overflow-wrap:anywhere;line-height:1.2;">' . esc_html( $labels[ $i ] ) . '</div>';
 			/* translators: 1: step name, 2: step state (completado, paso actual, pendiente). */
 			echo '<span class="screen-reader-text">' . esc_html( sprintf( __( 'Paso %1$s: %2$s', 'convoca-core' ), $labels[ $i ], $estado_texto ) ) . '</span>';
 			echo $tag_close;
