@@ -496,7 +496,7 @@ function convoca_logs_page(): void {
 			<p class="description"><?php esc_html_e( '⚠️ El contador de registros es aproximado para tablas grandes (>10.000 filas). Usa filtros para obtener un recuento exacto.', 'convoca-core' ); ?></p>
 		<?php endif; ?>
 		<div class="convoca-log-toolbar" style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin:8px 0 16px;">
-			<div style="flex:1;min-width:320px;">
+			<div style="flex:1 1 240px;min-width:0;">
 				<form method="post" style="background:#fff;border:1px solid #c3c4c7;border-radius:4px;padding:16px;">
 					<h2 style="margin-top:0;"><?php esc_html_e( 'Retención de logs por nivel', 'convoca-core' ); ?></h2>
 					<p class="description" style="margin-top:0;"><?php esc_html_e( 'Días que se conservan los registros de cada nivel antes de su borrado automático.', 'convoca-core' ); ?></p>
@@ -846,7 +846,8 @@ function convoca_dashboard_page(): void {
 
 	.conv-analytics-charts {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+		/* `min(350px, 100%)`: a 320 px de viewport la columna se encoge y no desborda (issue #169). */
+		grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
 		gap: 20px;
 		margin-top: 24px;
 	}
@@ -856,6 +857,7 @@ function convoca_dashboard_page(): void {
 		padding: 20px;
 		box-shadow: 0 2px 8px rgba(0,0,0,.06);
 		border: 1px solid #e2e8f0;
+		min-width: 0;
 	}
 	.conv-chart-card h3 {
 		margin: 0 0 16px;

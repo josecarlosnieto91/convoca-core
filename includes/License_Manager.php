@@ -467,7 +467,7 @@ class License_Manager {
 		<div class="wrap">
 			<h1>🔑 <?php esc_html_e( 'Licencia Convoca', 'convoca-core' ); ?></h1>
 
-			<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;">
+			<div class="conv-license-grid">
 				<!-- License status card -->
 				<div style="background:#fff;border-radius:12px;padding:25px;box-shadow:0 2px 8px rgba(0,0,0,0.06);border:1px solid #e2e8f0;">
 					<h2 style="margin-top:0;font-size:18px;">📋 <?php esc_html_e( 'Estado de la licencia', 'convoca-core' ); ?></h2>
