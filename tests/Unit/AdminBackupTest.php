@@ -102,7 +102,7 @@ final class AdminBackupTest extends TestCase {
 		$this->backup->register_page();
 
 		$pagina = $GLOBALS['_wp_stores']['submenu_pages'][0] ?? array();
-		$this->assertSame( 'convoca-core', $pagina['parent'] );
+		$this->assertSame( '', $pagina['parent'], 'página oculta: se llega desde «Sistema» (core#162)' );
 		$this->assertSame( 'common_manage_backup', $pagina['capability'] );
 		$this->assertSame( 'conv-backup', $pagina['menu_slug'] );
 		$this->assertSame( array( $this->backup, 'render' ), $pagina['callback'] );

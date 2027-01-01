@@ -46,7 +46,7 @@ class DesinstalacionAjusteTest extends TestCase
 
         $paginas = $GLOBALS['_wp_stores']['submenu_pages'];
         $this->assertCount(1, $paginas);
-        $this->assertSame('convoca-core', $paginas[0]['parent']);
+        $this->assertSame('', $paginas[0]['parent'], 'página oculta: se llega desde «Sistema» (core#162)');
         $this->assertSame('convoca-uninstall', $paginas[0]['menu_slug']);
         $this->assertSame('manage_options', $paginas[0]['capability']);
         $this->assertSame('Convoca\Core\convoca_uninstall_settings_page', $paginas[0]['callback']);

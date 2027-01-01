@@ -69,8 +69,9 @@ class Admin_Setup_Wizard extends Admin\Pantalla_Admin {
 	const SEEN_OPTION      = 'convoca_setup_wizard_seen';
 
 	public function register_page(): void {
+		// Oculta (padre ''): se llega desde el índice «Sistema» (core#162).
 		$this->registrar_subpagina(
-			'convoca-core',
+			'',
 			__( 'Asistente de Configuración Convoca', 'convoca-core' ),
 			__( 'Asistente', 'convoca-core' ),
 			'manage_options',

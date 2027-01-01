@@ -17,6 +17,12 @@ require_once dirname( __DIR__, 2 ) . '/includes/Utils.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Logger.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Features.php';
 require_once dirname( __DIR__, 2 ) . '/includes/System_Checks.php';
+require_once dirname( __DIR__, 2 ) . '/includes/Site_Settings.php';
+require_once dirname( __DIR__, 2 ) . '/includes/Admin/Andamiaje_Admin.php';
+require_once dirname( __DIR__, 2 ) . '/includes/Admin_Setup_Wizard.php';
+require_once dirname( __DIR__, 2 ) . '/includes/Admin/Cola_De_Correo.php';
+require_once dirname( __DIR__, 2 ) . '/includes/Uninstall_Settings.php';
+require_once dirname( __DIR__, 2 ) . '/includes/Admin_Backup.php';
 require_once dirname( __DIR__, 2 ) . '/includes/admin-global-menu.php';
 
 if ( ! defined( 'CONVOCA_COMMON_URL' ) ) {
@@ -114,9 +120,13 @@ final class AdminGlobalMenuTest extends TestCase {
 	}
 
 	/**
-	 * «Sistema» agrupa las pantallas de mantenimiento y deja el primer nivel en tres (core#149).
+	 * «Sistema» es el único índice de las pantallas de mantenimiento (core#149) y las URLs siguen
+	 * resolviendo en WordPress 7.2 (core#162).
 	 *
-	 * `remove_submenu_page()` quita la entrada, no la página: las URLs siguen abriendo su pantalla.
+	 * `remove_submenu_page()` ya no se usa para ocultarlas: en WP 7.2 el slug desaparecía de
+	 * `$submenu` y `wp_admin_page_exists()` pedía el gancho `admin_page_<slug>` cuando la página
+	 * estaba registrada en `convoca_page_<slug>` → 404 en las seis. Ahora se registran con padre
+	 * `''` (página oculta) y el hookname es `admin_page_<slug>` tanto al registrar como al pedir.
 	 */
 	public function test_el_submenu_sistema_agrupa_las_pantallas_de_mantenimiento(): void {
 		$GLOBALS['_wp_stores']['submenu_pages']   = array();
@@ -125,9 +135,7 @@ final class AdminGlobalMenuTest extends TestCase {
 		\Convoca\Core\convoca_menu_sistema();
 
 		$quitadas = array_column( (array) $GLOBALS['_wp_stores']['submenu_removed'], 'menu_slug' );
-		foreach ( array( 'convoca-core', 'conv-notificaciones', 'conv-setup-wizard', 'conv-backup', 'convoca-uninstall', 'convoca-site-settings' ) as $slug ) {
-			$this->assertContains( $slug, $quitadas, 'fuera del primer nivel: ' . $slug );
-		}
+		$this->assertSame( array( 'convoca-core' ), $quitadas, 'solo «Salud» sale del submenú; el resto ya es oculto' );
 
 		$submenus = array();
 		foreach ( (array) $GLOBALS['_wp_stores']['submenu_pages'] as $p ) {
@@ -137,6 +145,54 @@ final class AdminGlobalMenuTest extends TestCase {
 		$this->assertArrayHasKey( 'conv-sistema', $submenus, 'entra el índice' );
 		$this->assertSame( 'manage_options', $submenus['conv-sistema']['capability'], 'es mantenimiento: solo administración' );
 		$this->assertCount( 1, $submenus, 'solo se añade una entrada' );
+	}
+
+	/**
+	 * El índice «Sistema» enlaza a los slugs reales de cada pantalla, y todas están registradas
+	 * como páginas ocultas (padre `''`): en WP 7.2 la URL `admin.php?page=<slug>` resuelve con el
+	 * gancho `admin_page_<slug>`, que es el que `add_submenu_page( '', ... )` deja anotado.
+	 */
+	public function test_el_indice_sistema_enlaza_a_pantallas_registradas_y_resolubles(): void {
+		$GLOBALS['_wp_stores']['submenu_pages'] = array();
+		$GLOBALS['_wp_stores']['menu_pages']    = array();
+
+		\Convoca\Core\convoca_register_global_menu();
+		\Convoca\Core\convoca_notifications_menu();
+		\Convoca\Core\convoca_menu_sistema();
+		\Convoca\Core\convoca_register_uninstall_settings();
+		\Convoca\Core\Site_Settings::add_page();
+		\Convoca\Core\Admin\Cola_De_Correo::menu();
+		( new \Convoca\Core\Admin_Setup_Wizard() )->register_page();
+		( new \Convoca\Core\Admin_Backup() )->register_page();
+
+		// Las seis pantallas de mantenimiento salen como páginas ocultas.
+		$ocultas = array();
+		foreach ( (array) $GLOBALS['_wp_stores']['submenu_pages'] as $p ) {
+			if ( '' === $p['parent'] ) {
+				$ocultas[ $p['menu_slug'] ] = true;
+			}
+		}
+		$mantenimiento = array(
+			'conv-notificaciones',
+			'conv-setup-wizard',
+			'conv-backup',
+			\Convoca\Core\Site_Settings::PAGE,
+			'convoca-uninstall',
+			'conv-mail-queue',
+		);
+
+		foreach ( $mantenimiento as $slug ) {
+			$this->assertArrayHasKey( $slug, $ocultas, "«{$slug}» se registra oculto (padre '') y su URL resuelve en WP 7.2" );
+		}
+
+		// El índice enlaza a los slugs reales (no a `conv-sitio`, que no existe).
+		$GLOBALS['_test_caps'] = array( 'manage_options' => true );
+		$html                  = $this->pinta( 'Convoca\\Core\\convoca_sistema_page' );
+		$this->assertStringContainsString( 'page=' . \Convoca\Core\Site_Settings::PAGE, $html, 'Sitio apunta al slug real' );
+		$this->assertStringNotContainsString( 'page=conv-sitio"', $html );
+		foreach ( $mantenimiento as $slug ) {
+			$this->assertStringContainsString( 'page=' . $slug . '"', $html, "el índice enlaza a {$slug}" );
+		}
 	}
 
 	/**

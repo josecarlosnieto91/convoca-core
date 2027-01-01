@@ -80,26 +80,23 @@ add_action( 'admin_menu', 'Convoca\Core\convoca_menu_sistema', 999 );
  * (Salud, Notificaciones, Asistente, Copia, Desinstalación, Sitio y Licencia). Se quedan
  * Panel de Control y Registros; el resto vive detrás de «Sistema».
  *
- * `remove_submenu_page()` quita la entrada pero NO la página: las URLs siguen abriendo su
- * pantalla, así que ningún marcador ni enlace interno se rompe.
+ * **Cómo se ocultan las pantallas** (core#162): cada pantalla de mantenimiento se registra
+ * con padre `''` (página oculta de WordPress), así que nunca entra en el submenú de
+ * «Convoca». Antes se registraban bajo `convoca-core` y se quitaban con
+ * `remove_submenu_page()`; en WordPress 7.2 eso rompía la URL: `get_admin_page_parent()`
+ * busca el slug en `$submenu`, no lo encontraba y `wp_admin_page_exists()` pedía el gancho
+ * `admin_page_<slug>` cuando la página estaba registrada en `convoca_page_<slug>` → 404.
+ * Aquí solo sale del submenú «Salud» (`convoca-core`), que es el propio menú de primer
+ * nivel y se resuelve por `$menu` aunque no esté en `$submenu`.
  *
- * Va a prioridad 999 porque las pantallas las registran varios ficheros y plugins; hay que
- * dejar que todas se den de alta antes de mover nada.
+ * Va a prioridad 999 porque las pantallas las registran varios ficheros y plugins, pero
+ * solo añade el índice «Sistema».
  */
 function convoca_menu_sistema(): void {
-	$pantallas = array(
-		'convoca-core',      // Salud del Sistema.
-		'conv-notificaciones',
-		'conv-setup-wizard', // Asistente de configuración.
-		'conv-backup',       // Copia de Seguridad.
-		'convoca-uninstall', // Desinstalación.
-		'convoca-site-settings', // Sitio.
-		'conv-mail-queue',   // Cola de correo (core#151).
-	);
-
-	foreach ( $pantallas as $slug ) {
-		remove_submenu_page( 'convoca-core', $slug );
-	}
+	// Las pantallas de mantenimiento se registran ocultas (padre `''`), así que no están en
+	// `$submenu['convoca-core']`. Solo sale del submenú «Salud», que es el propio slug del
+	// menú de primer nivel y se resuelve por `$menu` aunque no esté en `$submenu`.
+	remove_submenu_page( 'convoca-core', 'convoca-core' );
 
 	add_submenu_page(
 		'convoca-core',
@@ -120,15 +117,15 @@ function convoca_sistema_page(): void {
 	}
 
 	$pantallas = array(
-		'conv-dashboard'      => array( __( 'Panel de Control', 'convoca-core' ), __( 'Socios, altas, inscripciones e ingresos de un vistazo.', 'convoca-core' ) ),
-		'conv-logs-central'   => array( __( 'Registros', 'convoca-core' ), __( 'Lo que ha hecho el sistema, con su contexto.', 'convoca-core' ) ),
-		'convoca-core'        => array( __( 'Salud del Sistema', 'convoca-core' ), __( 'Diagnóstico de los plugins y las tablas.', 'convoca-core' ) ),
-		'conv-notificaciones' => array( __( 'Notificaciones', 'convoca-core' ), __( 'Avisos enviados a los administradores.', 'convoca-core' ) ),
-		'conv-setup-wizard'   => array( __( 'Asistente de configuración', 'convoca-core' ), __( 'Primeros pasos del sitio.', 'convoca-core' ) ),
-		'conv-backup'         => array( __( 'Copia de Seguridad', 'convoca-core' ), __( 'Exportar, importar y mantener los datos.', 'convoca-core' ) ),
-		'conv-sitio'          => array( __( 'Sitio', 'convoca-core' ), __( 'Identidad del sitio y claves heredadas.', 'convoca-core' ) ),
-		'convoca-uninstall'   => array( __( 'Desinstalación', 'convoca-core' ), __( 'Qué se borra al desinstalar Convoca.', 'convoca-core' ) ),
-		'conv-mail-queue'     => array( __( 'Cola de correo', 'convoca-core' ), __( 'Correos que fallaron y esperan reintento.', 'convoca-core' ) ),
+		'conv-dashboard'                  => array( __( 'Panel de Control', 'convoca-core' ), __( 'Socios, altas, inscripciones e ingresos de un vistazo.', 'convoca-core' ) ),
+		'conv-logs-central'               => array( __( 'Registros', 'convoca-core' ), __( 'Lo que ha hecho el sistema, con su contexto.', 'convoca-core' ) ),
+		'convoca-core'                    => array( __( 'Salud del Sistema', 'convoca-core' ), __( 'Diagnóstico de los plugins y las tablas.', 'convoca-core' ) ),
+		'conv-notificaciones'             => array( __( 'Notificaciones', 'convoca-core' ), __( 'Avisos enviados a los administradores.', 'convoca-core' ) ),
+		'conv-setup-wizard'               => array( __( 'Asistente de configuración', 'convoca-core' ), __( 'Primeros pasos del sitio.', 'convoca-core' ) ),
+		'conv-backup'                     => array( __( 'Copia de Seguridad', 'convoca-core' ), __( 'Exportar, importar y mantener los datos.', 'convoca-core' ) ),
+		\Convoca\Core\Site_Settings::PAGE => array( __( 'Sitio', 'convoca-core' ), __( 'Identidad del sitio y claves heredadas.', 'convoca-core' ) ),
+		'convoca-uninstall'               => array( __( 'Desinstalación', 'convoca-core' ), __( 'Qué se borra al desinstalar Convoca.', 'convoca-core' ) ),
+		'conv-mail-queue'                 => array( __( 'Cola de correo', 'convoca-core' ), __( 'Correos que fallaron y esperan reintento.', 'convoca-core' ) ),
 	);
 
 	echo '<div class="wrap">';
@@ -204,8 +201,10 @@ function convoca_health_page(): void {
 // Notifications list page.
 add_action( 'admin_menu', 'Convoca\Core\convoca_notifications_menu' );
 function convoca_notifications_menu(): void {
+	// Oculta (padre ''): se llega desde el índice «Sistema»; así la URL resuelve en WP 7.2
+	// (core#162). Registrarla bajo `convoca-core` y quitarla del submenú daba 404.
 	add_submenu_page(
-		'convoca-core',
+		'',
 		__( 'Notificaciones', 'convoca-core' ),
 		__( 'Notificaciones', 'convoca-core' ),
 		'manage_options',

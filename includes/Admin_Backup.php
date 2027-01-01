@@ -62,7 +62,8 @@ class Admin_Backup {
 	}
 
 	public function register_page(): void {
-		add_submenu_page( 'convoca-core', __( 'Copia de Seguridad', 'convoca-core' ), __( 'Copia de Seguridad', 'convoca-core' ), 'common_manage_backup', 'conv-backup', array( $this, 'render' ) );
+		// Oculta (padre ''): se llega desde el índice «Sistema» (core#162).
+		add_submenu_page( '', __( 'Copia de Seguridad', 'convoca-core' ), __( 'Copia de Seguridad', 'convoca-core' ), 'common_manage_backup', 'conv-backup', array( $this, 'render' ) );
 	}
 
 	public function render(): void {

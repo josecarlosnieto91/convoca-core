@@ -48,8 +48,9 @@ final class Cola_De_Correo {
 	 * Da de alta la pantalla. Se llama desde `admin_menu` en `admin-global-menu.php`.
 	 */
 	public static function menu(): void {
+		// Oculta (padre ''): se llega desde el índice «Sistema» (core#162).
 		add_submenu_page(
-			'convoca-core',
+			'',
 			__( 'Cola de correo', 'convoca-core' ),
 			__( 'Cola de correo', 'convoca-core' ),
 			'manage_options',

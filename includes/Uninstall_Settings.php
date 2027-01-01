@@ -27,8 +27,9 @@ const CONVOCA_KEEP_DATA_OPTION = 'convoca_uninstall_keep_data';
  * Registra la página de ajustes en el menú de Convoca.
  */
 function convoca_register_uninstall_settings(): void {
+	// Oculta (padre ''): se llega desde el índice «Sistema» (core#162).
 	add_submenu_page(
-		'convoca-core',
+		'',
 		__( 'Desinstalación', 'convoca-core' ),
 		__( 'Desinstalación', 'convoca-core' ),
 		'manage_options',
