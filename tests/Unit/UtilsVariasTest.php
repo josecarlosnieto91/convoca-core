@@ -148,7 +148,8 @@ final class UtilsVariasTest extends TestCase {
 	 */
 	public function test_el_branding(): void {
 		$this->assertSame( '', Utils::get_logo_url(), 'sin logo no se inventa uno' );
-		$this->assertStringContainsString( '<h1', Utils::get_branding_html(), 'sin logo, el nombre del sitio' );
+		$this->assertStringContainsString( '<p', Utils::get_branding_html(), 'sin logo, el nombre del sitio (en texto, no en h1: issue #172)' );
+		$this->assertStringNotContainsString( '<h1', Utils::get_branding_html() );
 		$this->assertStringContainsString( get_bloginfo( 'name' ), Utils::get_branding_html() );
 
 		$GLOBALS['_wp_stores']['theme_mods']['custom_logo']         = 12;

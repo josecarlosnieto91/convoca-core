@@ -1070,10 +1070,11 @@ class Utils {
 	 *
 	 * @param string $filter_suffix Suffix for the filter name.
 	 * @param string $css_class Optional CSS class for the logo.
-	 * @param string $style Optional style for the fallback text.
+	 * @param string $style Optional style for the image.
+	 * @param string $text_style Optional style for the text fallback (if empty, `$style`).
 	 * @return string HTML content.
 	 */
-	public static function get_branding_html( string $filter_suffix = 'common', string $css_class = '', string $style = 'color:#ffffff;margin:0;font-size:24px;' ): string {
+	public static function get_branding_html( string $filter_suffix = 'common', string $css_class = '', string $style = 'color:#ffffff;margin:0;font-size:24px;', string $text_style = '' ): string {
 		$logo_url  = self::get_logo_url( $filter_suffix );
 		$site_name = get_bloginfo( 'name' );
 
@@ -1083,7 +1084,13 @@ class Utils {
 			return '<img src="' . esc_url( $logo_url ) . '" alt="' . esc_attr( $site_name ) . '"' . $class_attr . $style_attr . '>';
 		}
 
-		return '<h1 style="' . esc_attr( $style ) . '">' . esc_html( $site_name ) . '</h1>';
+		// La marca en texto NO es un encabezado (issue #172): como `<h1>` chocaba con el título
+		// del correo (dos H1) y heredaba el `max-width:180px` del logo, partiendo el nombre.
+		if ( '' === $text_style ) {
+			$text_style = $style;
+		}
+
+		return '<p style="' . esc_attr( $text_style ) . '">' . esc_html( $site_name ) . '</p>';
 	}
 
 	/**
