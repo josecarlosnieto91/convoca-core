@@ -87,7 +87,7 @@ function well_known_volcar_reglas(): void {
 	}
 
 	// Marca de versión volcada: el volcado de `init` corre una vez por versión y no en cada petición.
-	if ( defined( 'CONVOCA_COMMON_VERSION' ) && '' !== (string) CONVOCA_COMMON_VERSION ) {
+	if ( defined( 'CONVOCA_COMMON_VERSION' ) ) {
 		update_option( 'convoca_rewrite_version', (string) CONVOCA_COMMON_VERSION );
 	}
 }
