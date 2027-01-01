@@ -444,9 +444,23 @@ function convoca_logs_es_envio_de_filtros(): bool {
 /**
  * Redirige el envío de «Filtrar»/«Buscar» a la misma pantalla con los filtros en GET (issue #163).
  *
+ * Corre en `admin_init`, **antes** de que `admin-header.php` imprima nada: desde el render
+ * callback las cabeceras ya están enviadas, `wp_safe_redirect()` falla con «headers already
+ * sent» y el `exit` dejaba la pantalla en blanco (core#163, ronda 3). Solo actúa en la
+ * pantalla de Registros y con permiso para verla; el resto de envíos POST (borrado masivo,
+ * purga y retención) pasan de largo y los maneja la propia pantalla.
+ *
  * @return void
  */
 function convoca_logs_redirigir_filtros(): void {
+	if ( wp_doing_ajax() || ! isset( $_GET['page'] ) || 'conv-logs-central' !== sanitize_key( wp_unslash( (string) $_GET['page'] ) ) ) {
+		return;
+	}
+
+	if ( ! current_user_can( 'manage_convoca_logs' ) && ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+
 	if ( ! convoca_logs_es_envio_de_filtros() ) {
 		return;
 	}
@@ -461,6 +475,16 @@ function convoca_logs_redirigir_filtros(): void {
 	wp_safe_redirect( $destino );
 	exit;
 }
+
+/**
+ * Engancha la redirección de filtros en `admin_init` (issue #163, ronda 3).
+ *
+ * @return void
+ */
+function convoca_logs_enganchar_redireccion(): void {
+	add_action( 'admin_init', 'Convoca\\Core\\convoca_logs_redirigir_filtros' );
+}
+convoca_logs_enganchar_redireccion();
 
 /**
  * URL de «Exportar CSV» con los filtros activos (que ya viven en GET).
@@ -516,10 +540,10 @@ function convoca_logs_page(): void {
 		$aviso_retencion = true;
 	}
 
-	// Los filtros viven en la URL (issue #163): al enviar «Filtrar» o «Buscar» se redirige a la
-	// misma pantalla con los filtros en GET. Así la paginación, el orden y el enlace de
-	// «Exportar CSV» los conservan, y la página se puede recargar o compartir.
-	convoca_logs_redirigir_filtros();
+	// Los filtros viven en la URL (issue #163): el envío de «Filtrar» o «Buscar» redirige a la
+	// misma pantalla con los filtros en GET desde `admin_init` (convoca_logs_redirigir_filtros),
+	// antes de las cabeceras. Aquí ya no se redirige: en el render callback las cabeceras están
+	// enviadas y la pantalla se quedaba en blanco (core#163, ronda 3).
 
 	// [PSR-4] Admin_Logs_List is autoloaded from includes/Admin_Logs_List.php
 	$table = new \Convoca\Core\Admin_Logs_List();

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T13:49:03+00:00\n"
+"POT-Creation-Date: 2027-01-01T15:05:37+00:00\n"
 "Project-Id-Version: Convoca Core 2.6.7\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
 "X-Domain: convoca-core\n"
@@ -68,8 +68,8 @@ msgstr ""
 
 #: includes/admin-appearance.php:212
 #: includes/admin-appearance.php:330
-#: includes/admin-appearance.php:503
-#: includes/admin-appearance.php:686
+#: includes/admin-appearance.php:527
+#: includes/admin-appearance.php:710
 #: includes/admin-global-menu.php:116
 #: includes/admin-global-menu.php:153
 #: includes/admin-global-menu.php:218
@@ -119,120 +119,120 @@ msgstr ""
 msgid "Listado de Pagos"
 msgstr ""
 
-#: includes/admin-appearance.php:534
+#: includes/admin-appearance.php:558
 #: includes/admin-global-menu.php:66
 msgid "Registros del Sistema"
 msgstr ""
 
-#: includes/admin-appearance.php:536
+#: includes/admin-appearance.php:560
 msgid "Retención guardada."
 msgstr ""
 
-#: includes/admin-appearance.php:542
+#: includes/admin-appearance.php:566
 msgid "⚠️ El contador de registros es aproximado para tablas grandes (>10.000 filas). Usa filtros para obtener un recuento exacto."
 msgstr ""
 
-#: includes/admin-appearance.php:547
+#: includes/admin-appearance.php:571
 msgid "Retención de logs por nivel"
 msgstr ""
 
-#: includes/admin-appearance.php:548
+#: includes/admin-appearance.php:572
 msgid "Días que se conservan los registros de cada nivel antes de su borrado automático."
 msgstr ""
 
-#: includes/admin-appearance.php:552
+#: includes/admin-appearance.php:576
 msgid "Información (días)"
 msgstr ""
 
-#: includes/admin-appearance.php:556
+#: includes/admin-appearance.php:580
 msgid "Aviso (días)"
 msgstr ""
 
-#: includes/admin-appearance.php:560
+#: includes/admin-appearance.php:584
 msgid "Error (días)"
 msgstr ""
 
-#: includes/admin-appearance.php:564
+#: includes/admin-appearance.php:588
 msgid "Guardar retención"
 msgstr ""
 
-#: includes/admin-appearance.php:568
+#: includes/admin-appearance.php:592
 msgid "Exportar CSV"
 msgstr ""
 
-#: includes/admin-appearance.php:583
+#: includes/admin-appearance.php:607
 msgid "Buscar en logs"
 msgstr ""
 
-#: includes/admin-appearance.php:591
+#: includes/admin-appearance.php:615
 msgid "Detalle del Log"
 msgstr ""
 
-#: includes/admin-appearance.php:593
+#: includes/admin-appearance.php:617
 msgid "Cerrar"
 msgstr ""
 
-#: includes/admin-appearance.php:666
+#: includes/admin-appearance.php:690
 msgid "¿Eliminar los registros seleccionados?"
 msgstr ""
 
-#: includes/admin-appearance.php:670
+#: includes/admin-appearance.php:694
 msgid "¿Purgar los registros de más de 30 días?"
 msgstr ""
 
-#: includes/admin-appearance.php:702
+#: includes/admin-appearance.php:726
 msgid "Socios activos"
 msgstr ""
 
-#: includes/admin-appearance.php:709
+#: includes/admin-appearance.php:733
 msgid "Altas este mes"
 msgstr ""
 
-#: includes/admin-appearance.php:716
+#: includes/admin-appearance.php:740
 msgid "Inscripciones confirmadas"
 msgstr ""
 
-#: includes/admin-appearance.php:723
+#: includes/admin-appearance.php:747
 msgid "En lista de espera"
 msgstr ""
 
-#: includes/admin-appearance.php:730
+#: includes/admin-appearance.php:754
 msgid "Ingresos este mes"
 msgstr ""
 
-#: includes/admin-appearance.php:737
+#: includes/admin-appearance.php:761
 msgid "Turnos sin cubrir"
 msgstr ""
 
-#: includes/admin-appearance.php:745
+#: includes/admin-appearance.php:769
 msgid "Panel de Control Convoca"
 msgstr ""
 
-#: includes/admin-appearance.php:747
+#: includes/admin-appearance.php:771
 msgid "Actualizar datos"
 msgstr ""
 
-#: includes/admin-appearance.php:748
+#: includes/admin-appearance.php:772
 msgid "Generar memoria PDF"
 msgstr ""
 
-#: includes/admin-appearance.php:769
+#: includes/admin-appearance.php:793
 msgid "Tendencia (6 meses)"
 msgstr ""
 
-#: includes/admin-appearance.php:795
+#: includes/admin-appearance.php:819
 msgid "Ingresos mensuales"
 msgstr ""
 
-#: includes/admin-appearance.php:815
+#: includes/admin-appearance.php:839
 msgid "Inscripciones por estado"
 msgstr ""
 
-#: includes/admin-appearance.php:834
+#: includes/admin-appearance.php:858
 msgid "Métodos de pago (mes)"
 msgstr ""
 
-#: includes/admin-appearance.php:853
+#: includes/admin-appearance.php:877
 msgid "Últimos 7 días — Pagos"
 msgstr ""
 
