@@ -257,7 +257,7 @@ final class AdminAnalyticsTest extends TestCase {
 	}
 
 	/**
-	 * La leyenda: con un solo conjunto no hace falta; con dos, sí; en una tarta, siempre.
+	 * La leyenda: con un solo conjunto no hace falta; con dos, sí; en una tarta y en un anillo, siempre.
 	 */
 	public function test_la_leyenda(): void {
 		$uno = Admin_Analytics::render_chart( 'a', 'bar', array( 'x' ), array( array( 'label' => 'Uno', 'data' => array( 1 ) ) ) );
@@ -266,10 +266,34 @@ final class AdminAnalyticsTest extends TestCase {
 			array( 'label' => 'Dos', 'data' => array( 2 ) ),
 		) );
 		$pie = Admin_Analytics::render_chart( 'c', 'pie', array( 'x' ), array( array( 'label' => 'Uno', 'data' => array( 1 ) ) ) );
+		// El anillo de un solo dataset también lleva leyenda (issue #166): cuatro categorías sin
+		// leyenda dejan al lector sin saber qué color es cada una.
+		$anillo = Admin_Analytics::render_chart( 'd', 'doughnut', array( 'A', 'B' ), array( array( 'label' => 'Estado', 'data' => array( 2, 1 ) ) ) );
 
 		$this->assertStringContainsString( '"legend":{"display":false}', $uno );
 		$this->assertStringContainsString( '"legend":{"display":true}', $dos );
 		$this->assertStringContainsString( '"legend":{"display":true}', $pie );
+		$this->assertStringContainsString( '"legend":{"display":true}', $anillo );
+	}
+
+	/**
+	 * Cada gráfico es `role="img"` con un `aria-label` que resume sus datos en texto (issue #166).
+	 */
+	public function test_cada_grafico_tiene_nombre_y_resumen_en_texto(): void {
+		$html = Admin_Analytics::render_chart(
+			'grafico-7',
+			'bar',
+			array( 'Ene', 'Feb' ),
+			array(
+				array(
+					'label' => 'Altas',
+					'data'  => array( 1, 2 ),
+				),
+			)
+		);
+
+		$this->assertStringContainsString( 'role="img"', $html );
+		$this->assertStringContainsString( 'aria-label="Gráfico: Altas: Ene 1, Feb 2"', $html );
 	}
 
 	/**
