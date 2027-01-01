@@ -84,7 +84,7 @@ class Admin_Logs_List extends \WP_List_Table {
 	 * Lleva nombre accesible (issue #164): un lector de pantalla anuncia qué registro se marca,
 	 * con su fecha si la fila la trae.
 	 *
-	 * @param object{id: int|string}|array{id?: int|string} $item Fila del listado.
+	 * @param object{id: int|string, created_at?: string}|array{id?: int|string} $item Fila del listado.
 	 */
 	protected function column_cb( $item ): string {
 		$id    = is_object( $item ) ? (int) $item->id : (int) ( $item['id'] ?? 0 );
