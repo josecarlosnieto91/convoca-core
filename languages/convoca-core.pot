@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T12:01:28+00:00\n"
+"POT-Creation-Date: 2027-01-01T12:16:55+00:00\n"
 "Project-Id-Version: Convoca Core 2.6.7\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
 "X-Domain: convoca-core\n"
@@ -68,8 +68,8 @@ msgstr ""
 
 #: includes/admin-appearance.php:212
 #: includes/admin-appearance.php:330
-#: includes/admin-appearance.php:449
-#: includes/admin-appearance.php:658
+#: includes/admin-appearance.php:503
+#: includes/admin-appearance.php:687
 #: includes/admin-global-menu.php:116
 #: includes/admin-global-menu.php:153
 #: includes/admin-global-menu.php:218
@@ -86,7 +86,7 @@ msgstr ""
 #: includes/License_Manager.php:602
 #: includes/Memory_Report.php:121
 #: includes/Uninstall_Settings.php:54
-#: includes/Uninstall_Settings.php:69
+#: includes/Uninstall_Settings.php:83
 msgid "No tienes permisos."
 msgstr ""
 
@@ -100,7 +100,7 @@ msgstr ""
 
 #: includes/admin-appearance.php:215
 #: includes/admin-global-menu.php:230
-#: includes/Admin/Cola_De_Correo.php:218
+#: includes/Admin/Cola_De_Correo.php:231
 #: includes/License_Manager.php:476
 msgid "Estado"
 msgstr ""
@@ -119,120 +119,120 @@ msgstr ""
 msgid "Listado de Pagos"
 msgstr ""
 
-#: includes/admin-appearance.php:496
+#: includes/admin-appearance.php:534
 #: includes/admin-global-menu.php:66
 msgid "Registros del Sistema"
 msgstr ""
 
-#: includes/admin-appearance.php:498
+#: includes/admin-appearance.php:536
 msgid "Retención guardada."
 msgstr ""
 
-#: includes/admin-appearance.php:504
+#: includes/admin-appearance.php:542
 msgid "⚠️ El contador de registros es aproximado para tablas grandes (>10.000 filas). Usa filtros para obtener un recuento exacto."
 msgstr ""
 
-#: includes/admin-appearance.php:509
+#: includes/admin-appearance.php:547
 msgid "Retención de logs por nivel"
 msgstr ""
 
-#: includes/admin-appearance.php:510
+#: includes/admin-appearance.php:548
 msgid "Días que se conservan los registros de cada nivel antes de su borrado automático."
 msgstr ""
 
-#: includes/admin-appearance.php:514
+#: includes/admin-appearance.php:552
 msgid "Información (días)"
 msgstr ""
 
-#: includes/admin-appearance.php:518
+#: includes/admin-appearance.php:556
 msgid "Aviso (días)"
 msgstr ""
 
-#: includes/admin-appearance.php:522
+#: includes/admin-appearance.php:560
 msgid "Error (días)"
 msgstr ""
 
-#: includes/admin-appearance.php:526
+#: includes/admin-appearance.php:564
 msgid "Guardar retención"
 msgstr ""
 
-#: includes/admin-appearance.php:530
+#: includes/admin-appearance.php:568
 msgid "Exportar CSV"
 msgstr ""
 
-#: includes/admin-appearance.php:554
+#: includes/admin-appearance.php:583
 msgid "Buscar en logs"
 msgstr ""
 
-#: includes/admin-appearance.php:563
+#: includes/admin-appearance.php:592
 msgid "Detalle del Log"
 msgstr ""
 
-#: includes/admin-appearance.php:565
+#: includes/admin-appearance.php:594
 msgid "Cerrar"
 msgstr ""
 
-#: includes/admin-appearance.php:638
+#: includes/admin-appearance.php:667
 msgid "¿Eliminar los registros seleccionados?"
 msgstr ""
 
-#: includes/admin-appearance.php:642
+#: includes/admin-appearance.php:671
 msgid "¿Purgar los registros de más de 30 días?"
 msgstr ""
 
-#: includes/admin-appearance.php:674
+#: includes/admin-appearance.php:703
 msgid "Socios activos"
 msgstr ""
 
-#: includes/admin-appearance.php:681
+#: includes/admin-appearance.php:710
 msgid "Altas este mes"
 msgstr ""
 
-#: includes/admin-appearance.php:688
+#: includes/admin-appearance.php:717
 msgid "Inscripciones confirmadas"
 msgstr ""
 
-#: includes/admin-appearance.php:695
+#: includes/admin-appearance.php:724
 msgid "En lista de espera"
 msgstr ""
 
-#: includes/admin-appearance.php:702
+#: includes/admin-appearance.php:731
 msgid "Ingresos este mes"
 msgstr ""
 
-#: includes/admin-appearance.php:709
+#: includes/admin-appearance.php:738
 msgid "Turnos sin cubrir"
 msgstr ""
 
-#: includes/admin-appearance.php:717
+#: includes/admin-appearance.php:746
 msgid "Panel de Control Convoca"
 msgstr ""
 
-#: includes/admin-appearance.php:719
+#: includes/admin-appearance.php:748
 msgid "Actualizar datos"
 msgstr ""
 
-#: includes/admin-appearance.php:720
+#: includes/admin-appearance.php:749
 msgid "Generar memoria PDF"
 msgstr ""
 
-#: includes/admin-appearance.php:741
+#: includes/admin-appearance.php:770
 msgid "Tendencia (6 meses)"
 msgstr ""
 
-#: includes/admin-appearance.php:767
+#: includes/admin-appearance.php:796
 msgid "Ingresos mensuales"
 msgstr ""
 
-#: includes/admin-appearance.php:787
+#: includes/admin-appearance.php:816
 msgid "Inscripciones por estado"
 msgstr ""
 
-#: includes/admin-appearance.php:806
+#: includes/admin-appearance.php:835
 msgid "Métodos de pago (mes)"
 msgstr ""
 
-#: includes/admin-appearance.php:825
+#: includes/admin-appearance.php:854
 msgid "Últimos 7 días — Pagos"
 msgstr ""
 
@@ -462,102 +462,102 @@ msgstr ""
 msgid "No hay correos en este estado."
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:163
+#: includes/Admin/Cola_De_Correo.php:174
+msgid "Acción completada."
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:174
+msgid "No se pudo completar la acción."
+msgstr ""
+
+#: includes/Admin/Cola_De_Correo.php:180
 #, php-format
 msgid "Correo #%d devuelto a la cola para reintentarlo."
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:165
+#: includes/Admin/Cola_De_Correo.php:182
 #, php-format
 msgid "No se pudo reintentar el correo #%d."
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:169
+#: includes/Admin/Cola_De_Correo.php:187
 #, php-format
 msgid "Correo #%d descartado: queda marcado como muerto y no se reintenta."
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:171
+#: includes/Admin/Cola_De_Correo.php:189
 #, php-format
 msgid "No se pudo descartar el correo #%d."
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:173
-msgid "Acción completada."
-msgstr ""
-
-#: includes/Admin/Cola_De_Correo.php:173
-msgid "No se pudo completar la acción."
-msgstr ""
-
-#: includes/Admin/Cola_De_Correo.php:186
+#: includes/Admin/Cola_De_Correo.php:199
 msgid "Todas"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:187
+#: includes/Admin/Cola_De_Correo.php:200
 msgid "Pendientes"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:188
-#: includes/Admin/Cola_De_Correo.php:242
+#: includes/Admin/Cola_De_Correo.php:201
+#: includes/Admin/Cola_De_Correo.php:255
 msgid "Con error"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:189
-#: includes/Admin/Cola_De_Correo.php:243
+#: includes/Admin/Cola_De_Correo.php:202
+#: includes/Admin/Cola_De_Correo.php:256
 msgid "En curso"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:212
+#: includes/Admin/Cola_De_Correo.php:225
 msgid "Id"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:213
+#: includes/Admin/Cola_De_Correo.php:226
 msgid "Cuándo"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:214
+#: includes/Admin/Cola_De_Correo.php:227
 msgid "Destinatarios"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:215
+#: includes/Admin/Cola_De_Correo.php:228
 msgid "Asunto"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:216
+#: includes/Admin/Cola_De_Correo.php:229
 msgid "Origen"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:217
+#: includes/Admin/Cola_De_Correo.php:230
 msgid "Intentos"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:219
+#: includes/Admin/Cola_De_Correo.php:232
 msgid "Próximo intento"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:220
+#: includes/Admin/Cola_De_Correo.php:233
 msgid "Último error"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:221
+#: includes/Admin/Cola_De_Correo.php:234
 msgid "Acciones"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:241
+#: includes/Admin/Cola_De_Correo.php:254
 msgid "Pendiente"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:291
+#: includes/Admin/Cola_De_Correo.php:304
 msgid "Reintentar ahora"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:294
+#: includes/Admin/Cola_De_Correo.php:307
 #: includes/Notifications.php:306
 msgid "Descartar"
 msgstr ""
 
-#: includes/Admin/Cola_De_Correo.php:311
+#: includes/Admin/Cola_De_Correo.php:324
 msgid "¿Descartar este correo? Queda marcado como muerto y no se volverá a intentar."
 msgstr ""
 
@@ -1400,43 +1400,43 @@ msgstr ""
 msgid "Acuerdo de Desvinculación"
 msgstr ""
 
-#: includes/Admin_Templates.php:534
-msgid "Plantillas de Documentos (PDF)"
-msgstr ""
-
-#: includes/Admin_Templates.php:535
-msgid "Edita el diseño HTML de los documentos PDF o restaura los valores por defecto."
-msgstr ""
-
-#: includes/Admin_Templates.php:540
-msgid "Aquí puedes modificar el diseño HTML de los documentos generados por el sistema de firmas (Convoca Core)."
-msgstr ""
-
-#. translators: %s: lista de marcadores disponibles.
 #: includes/Admin_Templates.php:544
-#, php-format
-msgid "Utiliza etiquetas como %s para que se rellenen automáticamente según el contexto."
-msgstr ""
-
-#: includes/Admin_Templates.php:559
 msgid "Plantillas de documentos"
 msgstr ""
 
 #. translators: %s: template name.
-#: includes/Admin_Templates.php:574
+#: includes/Admin_Templates.php:559
 #, php-format
 msgid "Código HTML de %s"
 msgstr ""
 
-#: includes/Admin_Templates.php:581
+#: includes/Admin_Templates.php:583
+msgid "Plantillas de Documentos (PDF)"
+msgstr ""
+
+#: includes/Admin_Templates.php:584
+msgid "Edita el diseño HTML de los documentos PDF o restaura los valores por defecto."
+msgstr ""
+
+#: includes/Admin_Templates.php:589
+msgid "Aquí puedes modificar el diseño HTML de los documentos generados por el sistema de firmas (Convoca Core)."
+msgstr ""
+
+#. translators: %s: lista de marcadores disponibles.
+#: includes/Admin_Templates.php:593
+#, php-format
+msgid "Utiliza etiquetas como %s para que se rellenen automáticamente según el contexto."
+msgstr ""
+
+#: includes/Admin_Templates.php:602
 msgid "Guardar Cambios"
 msgstr ""
 
-#: includes/Admin_Templates.php:587
+#: includes/Admin_Templates.php:608
 msgid "¿Estás seguro de que deseas restaurar las plantillas por defecto? Perderás cualquier cambio que hayas hecho en el HTML."
 msgstr ""
 
-#: includes/Admin_Templates.php:590
+#: includes/Admin_Templates.php:611
 msgid "Restaurar Plantillas por Defecto"
 msgstr ""
 
@@ -2207,35 +2207,35 @@ msgstr ""
 msgid "Plugin no activo."
 msgstr ""
 
-#: includes/Uninstall_Settings.php:80
-msgid "Desinstalación de Convoca"
-msgstr ""
-
-#: includes/Uninstall_Settings.php:84
+#: includes/Uninstall_Settings.php:75
 msgid "Ajuste de desinstalación guardado."
 msgstr ""
 
-#: includes/Uninstall_Settings.php:89
+#: includes/Uninstall_Settings.php:90
+msgid "Desinstalación de Convoca"
+msgstr ""
+
+#: includes/Uninstall_Settings.php:94
 msgid "Qué debe pasar con los datos cuando se desinstale un plugin de Convoca."
 msgstr ""
 
-#: includes/Uninstall_Settings.php:95
+#: includes/Uninstall_Settings.php:100
 msgid "Aviso:"
 msgstr ""
 
-#: includes/Uninstall_Settings.php:96
+#: includes/Uninstall_Settings.php:101
 msgid "la constante CONVOCA_KEEP_DATA_ON_UNINSTALL está definida en wp-config.php y fuerza «conservar los datos». Mientras esté puesta, este ajuste no tiene efecto."
 msgstr ""
 
-#: includes/Uninstall_Settings.php:106
+#: includes/Uninstall_Settings.php:111
 msgid "Al desinstalar"
 msgstr ""
 
-#: includes/Uninstall_Settings.php:111
+#: includes/Uninstall_Settings.php:116
 msgid "Conservar los datos (recomendado si vas a reinstalar)"
 msgstr ""
 
-#: includes/Uninstall_Settings.php:114
+#: includes/Uninstall_Settings.php:119
 msgid "Marcado: se borran los ficheros del plugin pero se quedan sus opciones, tablas, inscripciones y ficheros subidos. Sin marcar: la desinstalación borra todo y no se puede deshacer."
 msgstr ""
 
