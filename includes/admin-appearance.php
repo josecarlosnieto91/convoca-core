@@ -405,6 +405,43 @@ add_action(
 );
 
 /**
+ * Campos de filtro de la pantalla de registros (en este orden en la URL y en el formulario).
+ *
+ * @return array<int,string>
+ */
+function convoca_logs_campos_de_filtro(): array {
+	return array( 'filter_context', 'filter_level', 'filter_date_from', 'filter_date_to', 's' );
+}
+
+/**
+ * ¿Este POST es el envío de «Filtrar» o de «Buscar» en Registros? (issue #163)
+ *
+ * El formulario de la tabla es POST —el borrado masivo necesita nonce y `$_POST['log_ids']`—
+ * y comparte espacio con las acciones en bloque, así que hay que distinguir los filtros de
+ * una acción masiva para redirigir solo los primeros a la URL.
+ *
+ * @return bool
+ */
+function convoca_logs_es_envio_de_filtros(): bool {
+	if ( ! isset( $_POST['filter_action'] ) && ! isset( $_POST['s'] ) ) {
+		return false;
+	}
+
+	if ( ! empty( $_POST['log_ids'] ) ) {
+		return false;
+	}
+
+	foreach ( array( 'action', 'action2' ) as $campo ) {
+		$valor = isset( $_POST[ $campo ] ) ? sanitize_key( wp_unslash( (string) $_POST[ $campo ] ) ) : '';
+		if ( '' !== $valor && '-1' !== $valor ) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
  * Centralized Logs page.
  */
 function convoca_logs_page(): void {
@@ -423,15 +460,30 @@ function convoca_logs_page(): void {
 		update_option( 'convoca_log_retention_days', $retention );
 	}
 
+	// Los filtros viven en la URL (issue #163): al enviar «Filtrar» o «Buscar» se redirige a la
+	// misma pantalla con los filtros en GET. Así la paginación, el orden y el enlace de
+	// «Exportar CSV» los conservan, y la página se puede recargar o compartir.
+	if ( convoca_logs_es_envio_de_filtros() ) {
+		$destino = admin_url( 'admin.php?page=conv-logs-central' );
+		foreach ( convoca_logs_campos_de_filtro() as $clave ) {
+			$valor = sanitize_text_field( wp_unslash( (string) ( $_POST[ $clave ] ?? '' ) ) );
+			if ( '' !== $valor ) {
+				$destino = add_query_arg( $clave, $valor, $destino );
+			}
+		}
+		wp_safe_redirect( $destino );
+		exit;
+	}
+
 	// [PSR-4] Admin_Logs_List is autoloaded from includes/Admin_Logs_List.php
 	$table = new \Convoca\Core\Admin_Logs_List();
 	$table->prepare_items();
 
 	$retention = \Convoca\Core\Logger::get_log_retention_days();
 
-	// URL de exportación preservando los filtros actuales.
+	// URL de exportación preservando los filtros actuales (ya en GET tras el redirect de #163).
 	$export_args = array( 'action' => 'convoca_export_logs_csv' );
-	foreach ( array( 'filter_context', 'filter_level', 'filter_date_from', 'filter_date_to', 's' ) as $f ) {
+	foreach ( convoca_logs_campos_de_filtro() as $f ) {
 		if ( isset( $_GET[ $f ] ) && '' !== $_GET[ $f ] ) {
 			$export_args[ $f ] = sanitize_text_field( wp_unslash( $_GET[ $f ] ) );
 		}
@@ -482,7 +534,7 @@ function convoca_logs_page(): void {
 			<?php wp_nonce_field( 'bulk-logs' ); ?>
 			<input type="hidden" name="page" value="conv-logs-central">
 			<?php
-			foreach ( array( 'filter_context', 'filter_level', 'filter_date_from', 'filter_date_to', 's' ) as $campo_filtro ) {
+			foreach ( convoca_logs_campos_de_filtro() as $campo_filtro ) {
 				if ( isset( $_GET[ $campo_filtro ] ) && '' !== $_GET[ $campo_filtro ] ) {
 					printf(
 						'<input type="hidden" name="%1$s" value="%2$s">',

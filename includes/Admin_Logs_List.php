@@ -162,11 +162,10 @@ class Admin_Logs_List extends \WP_List_Table {
 		$where = array( '1=1' );
 		$args  = array();
 
-		// Filters. Se miran GET y POST: el formulario de la tabla es POST —para que el borrado
-		// masivo lleve nonce y no se haga por URL— y los filtros viajan como campos ocultos
-		// (core#127). Leer solo GET los perdía al borrar.
+		// Filters. La URL (GET) manda tras el redirect de #163; se mira POST como respaldo para
+		// el render que sigue a una acción en bloque, que reenvía los filtros como campos ocultos.
 		$fuente = static fn( string $clave ): string => sanitize_text_field(
-			wp_unslash( (string) ( $_POST[ $clave ] ?? $_GET[ $clave ] ?? '' ) )
+			wp_unslash( (string) ( $_GET[ $clave ] ?? $_POST[ $clave ] ?? '' ) )
 		);
 
 		$filter_context   = $fuente( 'filter_context' );
@@ -287,10 +286,10 @@ class Admin_Logs_List extends \WP_List_Table {
 			return;
 		}
 
-		$filter_context   = $_GET['filter_context'] ?? '';
-		$filter_level     = $_GET['filter_level'] ?? '';
-		$filter_date_from = $_GET['filter_date_from'] ?? '';
-		$filter_date_to   = sanitize_text_field( wp_unslash( (string) ( $_POST['filter_date_to'] ?? $_GET['filter_date_to'] ?? '' ) ) );
+		$filter_context   = sanitize_text_field( wp_unslash( (string) ( $_GET['filter_context'] ?? $_POST['filter_context'] ?? '' ) ) );
+		$filter_level     = sanitize_text_field( wp_unslash( (string) ( $_GET['filter_level'] ?? $_POST['filter_level'] ?? '' ) ) );
+		$filter_date_from = sanitize_text_field( wp_unslash( (string) ( $_GET['filter_date_from'] ?? $_POST['filter_date_from'] ?? '' ) ) );
+		$filter_date_to   = sanitize_text_field( wp_unslash( (string) ( $_GET['filter_date_to'] ?? $_POST['filter_date_to'] ?? '' ) ) );
 
 		global $wpdb;
 		$table    = $wpdb->prefix . 'convoca_logs';

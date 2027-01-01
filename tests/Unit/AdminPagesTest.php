@@ -276,4 +276,62 @@ final class AdminPagesTest extends TestCase {
 		$this->assertStringContainsString( 'filter_date_from=2026-10-01', $html );
 		$this->assertStringContainsString( 's=acceso', $html );
 	}
+
+	/**
+	 * Enviar «Filtrar» (formulario POST) redirige a la misma pantalla con los filtros en la URL
+	 * (issue #163): sin eso la paginación y la exportación CSV los perdían.
+	 */
+	public function test_enviar_filtros_redirige_con_los_filtros_en_la_url(): void {
+		$GLOBALS['_test_caps']     = array( 'manage_convoca_logs' => true );
+		$GLOBALS['_wp_redirects']  = array();
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST['page']             = 'conv-logs-central';
+		$_POST['filter_action']    = 'Filtrar';
+		$_POST['filter_level']     = 'error';
+		$_POST['filter_context']   = 'Core/Lock';
+		$_POST['filter_date_from'] = '2026-12-01';
+		$_POST['filter_date_to']   = '2026-12-31';
+		$_POST['s']                = 'acceso';
+		$_POST['action']           = '-1';
+
+		try {
+			\Convoca\Core\convoca_logs_page();
+			$this->fail( 'tenía que redirigir a la URL con los filtros' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertStringContainsString( 'wp_safe_redirect', $e->getMessage() );
+		} finally {
+			unset( $_SERVER['REQUEST_METHOD'], $_POST['filter_action'], $_POST['filter_level'], $_POST['filter_context'], $_POST['filter_date_from'], $_POST['filter_date_to'], $_POST['s'], $_POST['action'], $_POST['page'] );
+		}
+
+		$url = (string) ( $GLOBALS['_wp_redirects'][0]['url'] ?? '' );
+		$this->assertStringContainsString( 'page=conv-logs-central', $url );
+		$this->assertStringContainsString( 'filter_level=error', $url );
+		$this->assertStringContainsString( 'filter_context=Core%2FLock', $url );
+		$this->assertStringContainsString( 'filter_date_from=2026-12-01', $url );
+		$this->assertStringContainsString( 'filter_date_to=2026-12-31', $url );
+		$this->assertStringContainsString( 's=acceso', $url );
+	}
+
+	/**
+	 * Buscar también es un envío de filtros (campo `s`), pero una acción en bloque no: el
+	 * borrado masivo conserva sus casillas marcadas y no se redirige.
+	 */
+	public function test_el_borrado_masivo_no_se_confunde_con_los_filtros(): void {
+		$_POST = array( 'filter_action' => 'Filtrar', 'action' => '-1' );
+		$this->assertTrue( \Convoca\Core\convoca_logs_es_envio_de_filtros(), 'filtrar redirige' );
+
+		$_POST = array( 's' => 'acceso' );
+		$this->assertTrue( \Convoca\Core\convoca_logs_es_envio_de_filtros(), 'buscar redirige' );
+
+		$_POST = array( 'action' => 'delete', 'log_ids' => array( '5' ), 's' => 'acceso' );
+		$this->assertFalse( \Convoca\Core\convoca_logs_es_envio_de_filtros(), 'borrar no redirige' );
+
+		$_POST = array( 'action' => 'purge_30', 'filter_level' => 'error', 's' => 'acceso' );
+		$this->assertFalse( \Convoca\Core\convoca_logs_es_envio_de_filtros(), 'purgar no redirige' );
+
+		$_POST = array( 'convoca_log_retention_save' => '1', 'retention_info' => '7' );
+		$this->assertFalse( \Convoca\Core\convoca_logs_es_envio_de_filtros(), 'guardar retención no es filtrar' );
+
+		$_POST = array();
+	}
 }
