@@ -841,7 +841,7 @@ function convoca_dashboard_page(): void {
 	}
 	.conv-card-icon { font-size: 28px; margin-bottom: 6px; }
 	.conv-card-value { font-size: 26px; font-weight: 800; color: #1d2327; line-height: 1.2; }
-	.conv-card-total { font-size: 13px; color: #94a3b8; }
+	.conv-card-total { font-size: 13px; color: #50575e; }
 	.conv-card-label { font-size: 12px; color: #64748b; margin-top: 4px; }
 
 	.conv-analytics-charts {

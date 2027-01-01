@@ -520,7 +520,7 @@ class Admin_Analytics {
 		}
 		if ( $all_zero && ! empty( $datasets ) ) {
 			$height = $opts['height'] ?? '200px';
-			return '<div class="conv-chart-empty" style="height:' . esc_attr( $height ) . ';display:flex;align-items:center;justify-content:center;color:#999;font-style:italic;border:1px dashed #dcdcde;border-radius:8px;">'
+			return '<div class="conv-chart-empty" style="height:' . esc_attr( $height ) . ';display:flex;align-items:center;justify-content:center;color:#50575e;font-style:italic;border:1px dashed #dcdcde;border-radius:8px;">'
 				. esc_html__( 'Sin datos todavía', 'convoca-core' ) . '</div>';
 		}
 
