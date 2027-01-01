@@ -237,12 +237,25 @@ class Notifications {
 
 		$count  = self::count_unread();
 		$unread = self::get( 5, true );
-		$badge  = $count > 0 ? ' <span class="conv-bell-count">' . $count . '</span>' : '';
+		$badge  = $count > 0 ? ' <span class="conv-bell-count" aria-hidden="true">' . $count . '</span>' : '';
+
+		// La campana es un enlace enfocable con nombre accesible (issue #175): antes era un
+		// `<div>` sin `href` que no entraba en el orden de Tab y solo se abría con ratón. La
+		// barra de WordPress da a los nodos con hijos la clase `menupop`, cuyo teclado
+		// (Intro/Espacio para abrir, Escape para cerrar) ya atiende `admin-bar.js`.
+		$etiqueta = sprintf(
+			/* translators: %d: number of unread notifications. */
+			__( 'Notificaciones (%d)', 'convoca-core' ),
+			$count
+		);
 
 		$wp_admin_bar->add_node(
 			array(
 				'id'     => 'conv-notifications',
-				'title'  => __( '<span class="conv-bell-icon', 'convoca-core' ) . ( $count > 0 ? ' conv-bell-has-unread' : '' ) . '">🔔</span>' . $badge,
+				'title'  => '<span class="screen-reader-text">' . esc_html( $etiqueta ) . '</span>'
+					. '<span class="conv-bell-icon' . ( $count > 0 ? ' conv-bell-has-unread' : '' ) . '" aria-hidden="true">🔔</span>'
+					. $badge,
+				'href'   => '#',
 				'parent' => 'top-secondary',
 			)
 		);
