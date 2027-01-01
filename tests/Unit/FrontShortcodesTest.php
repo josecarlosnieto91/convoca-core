@@ -327,7 +327,9 @@ final class FrontShortcodesTest extends TestCase {
 	public function test_los_anos_nunca_son_cero(): void {
 		$this->sembrar_entradas( array( (string) gmdate( 'Y' ) . '-01-15 10:00:00' ) );
 
-		$this->assertSame( '1', \Convoca\Core\site_stats()['anos']['value'] );
+		$stats = \Convoca\Core\site_stats();
+		$this->assertSame( '1', $stats['anos']['value'] );
+		$this->assertSame( 'Año de trabajo', $stats['anos']['label'], 'con un año, en singular (issue #177)' );
 	}
 
 	/**

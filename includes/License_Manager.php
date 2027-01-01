@@ -465,12 +465,12 @@ class License_Manager {
 		$has_pro  = $license['status'] === 'active';
 		?>
 		<div class="wrap">
-			<h1>🔑 <?php esc_html_e( 'Licencia Convoca', 'convoca-core' ); ?></h1>
+			<h1><?php esc_html_e( 'Licencia Convoca', 'convoca-core' ); ?></h1>
 
 			<div class="conv-license-grid">
 				<!-- License status card -->
 				<div style="background:#fff;border-radius:12px;padding:25px;box-shadow:0 2px 8px rgba(0,0,0,0.06);border:1px solid #e2e8f0;">
-					<h2 style="margin-top:0;font-size:18px;">📋 <?php esc_html_e( 'Estado de la licencia', 'convoca-core' ); ?></h2>
+					<h2 style="margin-top:0;font-size:18px;"><?php esc_html_e( 'Estado de la licencia', 'convoca-core' ); ?></h2>
 					<table style="width:100%;border-collapse:collapse;">
 						<tr>
 							<td style="padding:8px 0;font-weight:600;"><?php esc_html_e( 'Estado', 'convoca-core' ); ?></td>
@@ -505,7 +505,7 @@ class License_Manager {
 				<!-- Activation card -->
 				<div style="background:#fff;border-radius:12px;padding:25px;box-shadow:0 2px 8px rgba(0,0,0,0.06);border:1px solid #e2e8f0;">
 					<?php if ( $has_pro ) : ?>
-						<h2 style="margin-top:0;font-size:18px;">🔓 <?php esc_html_e( 'Licencia activa', 'convoca-core' ); ?></h2>
+						<h2 style="margin-top:0;font-size:18px;"><?php esc_html_e( 'Licencia activa', 'convoca-core' ); ?></h2>
 						<p><?php esc_html_e( 'Tu licencia está activa. Puedes desactivarla para moverla a otro sitio.', 'convoca-core' ); ?></p>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 							<input type="hidden" name="action" value="convoca_deactivate_license">
@@ -521,7 +521,7 @@ class License_Manager {
 							</button>
 						</form>
 					<?php else : ?>
-						<h2 style="margin-top:0;font-size:18px;">🔑 <?php esc_html_e( 'Activar licencia', 'convoca-core' ); ?></h2>
+						<h2 style="margin-top:0;font-size:18px;"><?php esc_html_e( 'Activar licencia', 'convoca-core' ); ?></h2>
 						<p><?php esc_html_e( 'Introduce tu clave de licencia para activar las funcionalidades PRO.', 'convoca-core' ); ?></p>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 							<input type="hidden" name="action" value="convoca_activate_license">
@@ -546,7 +546,7 @@ class License_Manager {
 
 			<!-- Features grid -->
 			<div style="margin-top:30px;">
-				<h2>✨ <?php esc_html_e( 'Funcionalidades', 'convoca-core' ); ?></h2>
+				<h2><?php esc_html_e( 'Funcionalidades', 'convoca-core' ); ?></h2>
 				<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:15px;">
 					<?php
 					foreach ( $features as $key => $label ) :

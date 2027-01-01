@@ -212,7 +212,7 @@ add_action(
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
 		}
 
-		$headers = array( __( 'Order ID', 'convoca-core' ), __( 'Importe', 'convoca-core' ), __( 'Estado', 'convoca-core' ), __( 'Método', 'convoca-core' ), __( 'Fecha', 'convoca-core' ) );
+		$headers = array( __( 'ID de pedido', 'convoca-core' ), __( 'Importe', 'convoca-core' ), __( 'Estado', 'convoca-core' ), __( 'Método', 'convoca-core' ), __( 'Fecha', 'convoca-core' ) );
 		$rows    = array();
 
 		// Se lee por la fachada del núcleo (`Payments`), no por las clases del gateway: el núcleo es el
@@ -493,7 +493,7 @@ function convoca_logs_page(): void {
 	$export_url = wp_nonce_url( add_query_arg( $export_args, admin_url( 'admin-post.php' ) ), 'convoca_export_logs_csv' );
 	?>
 	<div class="wrap">
-		<h1>📋 <?php esc_html_e( 'Registros del Sistema', 'convoca-core' ); ?></h1>
+		<h1><?php esc_html_e( 'Registros del Sistema', 'convoca-core' ); ?></h1>
 		<?php if ( $aviso_retencion ) : ?>
 			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Retención guardada.', 'convoca-core' ); ?></p></div>
 		<?php endif; ?>
@@ -714,7 +714,7 @@ function convoca_dashboard_page(): void {
 	);
 	?>
 	<div class="wrap">
-	<h1>📊 <?php esc_html_e( 'Panel de Control Convoca', 'convoca-core' ); ?></h1>
+	<h1><?php esc_html_e( 'Panel de Control Convoca', 'convoca-core' ); ?></h1>
 	<p>
 		<a href="<?php echo esc_url( add_query_arg( 'refresh', '1' ) ); ?>" class="convoca-btn convoca-btn-outline">🔄 <?php esc_html_e( 'Actualizar datos', 'convoca-core' ); ?></a>
 		<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_generate_memory' ), 'convoca_generate_memory' ) ); ?>" class="convoca-btn convoca-btn-primary" style="margin-left:8px;">📄 <?php esc_html_e( 'Generar memoria PDF', 'convoca-core' ); ?></a>

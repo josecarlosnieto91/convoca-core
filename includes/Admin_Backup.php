@@ -90,7 +90,7 @@ class Admin_Backup {
 
 			<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
 				<div class="convoca-box" style="background:#fff;border-radius:12px;padding:30px;border:1px solid #e2e8f0;">
-					<h2>📤 <?php esc_html_e( 'Exportar Datos', 'convoca-core' ); ?></h2>
+					<h2><?php esc_html_e( 'Exportar Datos', 'convoca-core' ); ?></h2>
 					<p><?php esc_html_e( 'Genera un archivo ZIP con CSVs de todas las entidades y un JSON con la configuración.', 'convoca-core' ); ?></p>
 					<div style="margin-top:20px;">
 						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_export_backup' ), 'convoca_export_backup' ) ); ?>" class="convoca-btn convoca-btn-primary">⬇️ <?php esc_html_e( 'Descargar ZIP de Seguridad', 'convoca-core' ); ?></a>
@@ -98,7 +98,7 @@ class Admin_Backup {
 				</div>
 
 				<div class="convoca-box" style="background:#fff;border-radius:12px;padding:30px;border:1px solid #e2e8f0;">
-					<h2>📥 <?php esc_html_e( 'Importar Datos', 'convoca-core' ); ?></h2>
+					<h2><?php esc_html_e( 'Importar Datos', 'convoca-core' ); ?></h2>
 					<p><?php esc_html_e( 'Restaura entidades o configuraciones desde un archivo ZIP oficial.', 'convoca-core' ); ?></p>
 
 					<?php if ( ! $preview ) : ?>

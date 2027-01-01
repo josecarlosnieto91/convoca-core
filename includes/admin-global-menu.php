@@ -156,7 +156,7 @@ function convoca_health_page(): void {
 	$force = isset( $_GET['force'] ) && $_GET['force'] === '1';
 
 	echo '<div class="wrap">';
-	echo '<h1>🔍 ' . esc_html__( 'Salud del Sistema Convoca', 'convoca-core' ) . '</h1>';
+	echo '<h1>' . esc_html__( 'Salud del Sistema Convoca', 'convoca-core' ) . '</h1>';
 	echo '<p>' . esc_html__( 'Diagnóstico consolidado de todos los plugins del ecosistema.', 'convoca-core' ) . '</p>';
 	echo '<p><a href="' . esc_url( add_query_arg( 'force', '1' ) ) . '" class="convoca-btn convoca-btn-outline">🔄 ' . esc_html__( 'Forzar comprobación', 'convoca-core' ) . '</a></p>';
 	echo '<hr>';
@@ -215,7 +215,7 @@ function convoca_notifications_menu(): void {
 
 function convoca_notifications_page(): void {
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'Access denied.', 'convoca-core' ) );
+		wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
 	}
 	$all      = get_user_meta( get_current_user_id(), Notifications::META_KEY, true ) ?: array();
 	$paged    = isset( $_GET['paged'] ) ? max( 1, (int) $_GET['paged'] ) : 1;
