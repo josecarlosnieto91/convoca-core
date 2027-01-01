@@ -12,6 +12,11 @@ use PHPUnit\Framework\TestCase;
 require_once dirname( __DIR__, 2 ) . '/includes/Well_Known.php';
 
 /**
+ * Doble de usuario para `class_alias()`: PHP 8.2 no deja aliasar clases internas como `stdClass`.
+ */
+class Convoca_Wp_Rewrite_Stub {}
+
+/**
  * El fichero que acredita el dominio.
  */
 class WellKnownTest extends TestCase {
@@ -94,7 +99,7 @@ class WellKnownTest extends TestCase {
 			define( 'CONVOCA_COMMON_VERSION', '2.6.7' );
 		}
 		if ( ! class_exists( 'WP_Rewrite' ) ) {
-			class_alias( \stdClass::class, 'WP_Rewrite' );
+			class_alias( Convoca_Wp_Rewrite_Stub::class, 'WP_Rewrite' );
 		}
 		$GLOBALS['wp_rewrite'] = new \WP_Rewrite();
 
@@ -117,7 +122,7 @@ class WellKnownTest extends TestCase {
 			define( 'CONVOCA_COMMON_VERSION', '2.6.7' );
 		}
 		if ( ! class_exists( 'WP_Rewrite' ) ) {
-			class_alias( \stdClass::class, 'WP_Rewrite' );
+			class_alias( Convoca_Wp_Rewrite_Stub::class, 'WP_Rewrite' );
 		}
 		$GLOBALS['wp_rewrite'] = new \WP_Rewrite();
 

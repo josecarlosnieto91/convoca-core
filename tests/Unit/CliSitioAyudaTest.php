@@ -12,11 +12,16 @@ namespace Convoca\Core\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Doble de usuario para `class_alias()`: PHP 8.2 no deja aliasar clases internas como `stdClass`.
+ */
+class Convoca_Wp_Cli_Stub {}
+
 if ( ! class_exists( 'WP_CLI' ) ) {
-	class_alias( \stdClass::class, 'WP_CLI' );
+	class_alias( Convoca_Wp_Cli_Stub::class, 'WP_CLI' );
 }
 if ( ! class_exists( 'WP_CLI_Command' ) ) {
-	class_alias( \stdClass::class, 'WP_CLI_Command' );
+	class_alias( Convoca_Wp_Cli_Stub::class, 'WP_CLI_Command' );
 }
 
 require_once dirname( __DIR__, 2 ) . '/includes/CLI_Site.php';
