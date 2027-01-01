@@ -212,7 +212,7 @@ add_action(
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-core' ) );
 		}
 
-		$headers = array( __( 'Order ID', 'convoca-core' ), __( 'Importe', 'convoca-core' ), __( 'Estado', 'convoca-core' ), __( 'Método', 'convoca-core' ), __( 'Fecha', 'convoca-core' ) );
+		$headers = array( __( 'ID de pedido', 'convoca-core' ), __( 'Importe', 'convoca-core' ), __( 'Estado', 'convoca-core' ), __( 'Método', 'convoca-core' ), __( 'Fecha', 'convoca-core' ) );
 		$rows    = array();
 
 		// Se lee por la fachada del núcleo (`Payments`), no por las clases del gateway: el núcleo es el
@@ -405,6 +405,121 @@ add_action(
 );
 
 /**
+ * Campos de filtro de la pantalla de registros (en este orden en la URL y en el formulario).
+ *
+ * @return array<int,string>
+ */
+function convoca_logs_campos_de_filtro(): array {
+	return array( 'filter_context', 'filter_level', 'filter_date_from', 'filter_date_to', 's' );
+}
+
+/**
+ * ¿Este POST es el envío de «Filtrar» o de «Buscar» en Registros? (issue #163)
+ *
+ * El formulario de la tabla es POST —el borrado masivo necesita nonce y `$_POST['log_ids']`—
+ * y comparte espacio con las acciones en bloque, así que hay que distinguir los filtros de
+ * una acción masiva para redirigir solo los primeros a la URL.
+ *
+ * @return bool
+ */
+function convoca_logs_es_envio_de_filtros(): bool {
+	if ( ! isset( $_POST['filter_action'] ) && ! isset( $_POST['s'] ) ) {
+		return false;
+	}
+
+	if ( ! empty( $_POST['log_ids'] ) ) {
+		return false;
+	}
+
+	foreach ( array( 'action', 'action2' ) as $campo ) {
+		$valor = isset( $_POST[ $campo ] ) ? sanitize_key( wp_unslash( (string) $_POST[ $campo ] ) ) : '';
+		if ( '' !== $valor && '-1' !== $valor ) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
+ * Redirige el envío de «Filtrar»/«Buscar» a la misma pantalla con los filtros en GET (issue #163).
+ *
+ * Corre en `admin_init`, **antes** de que `admin-header.php` imprima nada: desde el render
+ * callback las cabeceras ya están enviadas, `wp_safe_redirect()` falla con «headers already
+ * sent» y el `exit` dejaba la pantalla en blanco (core#163, ronda 3). Solo actúa en la
+ * pantalla de Registros y con permiso para verla; el resto de envíos POST (borrado masivo,
+ * purga y retención) pasan de largo y los maneja la propia pantalla.
+ *
+ * @return void
+ */
+function convoca_logs_redirigir_filtros(): void {
+	if ( wp_doing_ajax() || ! isset( $_GET['page'] ) || 'conv-logs-central' !== sanitize_key( wp_unslash( (string) $_GET['page'] ) ) ) {
+		return;
+	}
+
+	if ( ! current_user_can( 'manage_convoca_logs' ) && ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+
+	if ( ! convoca_logs_es_envio_de_filtros() ) {
+		return;
+	}
+
+	$destino = admin_url( 'admin.php?page=conv-logs-central' );
+	foreach ( convoca_logs_campos_de_filtro() as $clave ) {
+		$valor = sanitize_text_field( wp_unslash( (string) ( $_POST[ $clave ] ?? '' ) ) );
+		if ( '' !== $valor ) {
+			$destino = add_query_arg( $clave, $valor, $destino );
+		}
+	}
+	wp_safe_redirect( $destino );
+	exit;
+}
+
+/**
+ * Engancha la redirección de filtros en `admin_init` (issue #163, ronda 3).
+ *
+ * @return void
+ */
+function convoca_logs_enganchar_redireccion(): void {
+	add_action( 'admin_init', 'Convoca\\Core\\convoca_logs_redirigir_filtros' );
+}
+convoca_logs_enganchar_redireccion();
+
+/**
+ * URL de «Exportar CSV» con los filtros activos (que ya viven en GET).
+ *
+ * @return string
+ */
+function convoca_logs_export_url(): string {
+	$export_args = array( 'action' => 'convoca_export_logs_csv' );
+	foreach ( convoca_logs_campos_de_filtro() as $f ) {
+		if ( isset( $_GET[ $f ] ) && '' !== $_GET[ $f ] ) {
+			$export_args[ $f ] = sanitize_text_field( wp_unslash( $_GET[ $f ] ) );
+		}
+	}
+
+	return wp_nonce_url( add_query_arg( $export_args, admin_url( 'admin-post.php' ) ), 'convoca_export_logs_csv' );
+}
+
+/**
+ * Campos ocultos con los filtros activos dentro del formulario POST de la tabla.
+ *
+ * @return void
+ */
+function convoca_logs_campos_ocultos(): void {
+	foreach ( convoca_logs_campos_de_filtro() as $campo_filtro ) {
+		if ( isset( $_GET[ $campo_filtro ] ) && '' !== $_GET[ $campo_filtro ] ) {
+			printf(
+				'<input type="hidden" name="%1$s" value="%2$s">',
+				esc_attr( $campo_filtro ),
+				esc_attr( sanitize_text_field( wp_unslash( $_GET[ $campo_filtro ] ) ) )
+			);
+		}
+	}
+}
+
+/**
  * Centralized Logs page.
  */
 function convoca_logs_page(): void {
@@ -413,6 +528,7 @@ function convoca_logs_page(): void {
 	}
 
 	// Guardar ajustes de retención por nivel.
+	$aviso_retencion = false;
 	if ( isset( $_POST['convoca_log_retention_save'] ) ) {
 		check_admin_referer( 'convoca_log_retention' );
 		$retention = array(
@@ -421,7 +537,13 @@ function convoca_logs_page(): void {
 			'error'   => absint( wp_unslash( $_POST['retention_error'] ?? 90 ) ),
 		);
 		update_option( 'convoca_log_retention_days', $retention );
+		$aviso_retencion = true;
 	}
+
+	// Los filtros viven en la URL (issue #163): el envío de «Filtrar» o «Buscar» redirige a la
+	// misma pantalla con los filtros en GET desde `admin_init` (convoca_logs_redirigir_filtros),
+	// antes de las cabeceras. Aquí ya no se redirige: en el render callback las cabeceras están
+	// enviadas y la pantalla se quedaba en blanco (core#163, ronda 3).
 
 	// [PSR-4] Admin_Logs_List is autoloaded from includes/Admin_Logs_List.php
 	$table = new \Convoca\Core\Admin_Logs_List();
@@ -429,33 +551,33 @@ function convoca_logs_page(): void {
 
 	$retention = \Convoca\Core\Logger::get_log_retention_days();
 
-	// URL de exportación preservando los filtros actuales.
-	$export_args = array( 'action' => 'convoca_export_logs_csv' );
-	foreach ( array( 'filter_context', 'filter_level', 'filter_date_from', 'filter_date_to', 's' ) as $f ) {
-		if ( isset( $_GET[ $f ] ) && '' !== $_GET[ $f ] ) {
-			$export_args[ $f ] = sanitize_text_field( wp_unslash( $_GET[ $f ] ) );
-		}
-	}
-	$export_url = wp_nonce_url( add_query_arg( $export_args, admin_url( 'admin-post.php' ) ), 'convoca_export_logs_csv' );
+	// URL de exportación preservando los filtros actuales (ya en GET tras el redirect de #163).
+	$export_url = convoca_logs_export_url();
 	?>
 	<div class="wrap">
-		<h1>📋 <?php esc_html_e( 'Registros del Sistema', 'convoca-core' ); ?></h1>
+		<h1><?php esc_html_e( 'Registros del Sistema', 'convoca-core' ); ?></h1>
+		<?php if ( $aviso_retencion ) : ?>
+			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Retención guardada.', 'convoca-core' ); ?></p></div>
+		<?php endif; ?>
+		<?php if ( '' !== $table->aviso ) : ?>
+			<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $table->aviso ); ?></p></div>
+		<?php endif; ?>
 		<?php if ( $table->approx_total ) : ?>
 			<p class="description"><?php esc_html_e( '⚠️ El contador de registros es aproximado para tablas grandes (>10.000 filas). Usa filtros para obtener un recuento exacto.', 'convoca-core' ); ?></p>
 		<?php endif; ?>
 		<div class="convoca-log-toolbar" style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin:8px 0 16px;">
-			<div style="flex:1;min-width:320px;">
+			<div style="flex:1 1 240px;min-width:0;">
 				<form method="post" style="background:#fff;border:1px solid #c3c4c7;border-radius:4px;padding:16px;">
 					<h2 style="margin-top:0;"><?php esc_html_e( 'Retención de logs por nivel', 'convoca-core' ); ?></h2>
 					<p class="description" style="margin-top:0;"><?php esc_html_e( 'Días que se conservan los registros de cada nivel antes de su borrado automático.', 'convoca-core' ); ?></p>
 					<?php wp_nonce_field( 'convoca_log_retention' ); ?>
 					<table class="form-table" role="presentation">
 						<tr>
-							<th scope="row"><label for="retention_info"><?php esc_html_e( 'Info (días)', 'convoca-core' ); ?></label></th>
+							<th scope="row"><label for="retention_info"><?php esc_html_e( 'Información (días)', 'convoca-core' ); ?></label></th>
 							<td><input type="number" min="1" max="3650" step="1" id="retention_info" name="retention_info" value="<?php echo esc_attr( (string) $retention['info'] ); ?>"></td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="retention_warning"><?php esc_html_e( 'Warning (días)', 'convoca-core' ); ?></label></th>
+							<th scope="row"><label for="retention_warning"><?php esc_html_e( 'Aviso (días)', 'convoca-core' ); ?></label></th>
 							<td><input type="number" min="1" max="3650" step="1" id="retention_warning" name="retention_warning" value="<?php echo esc_attr( (string) $retention['warning'] ); ?>"></td>
 						</tr>
 						<tr>
@@ -478,43 +600,100 @@ function convoca_logs_page(): void {
 		 * tabla siga mostrando lo mismo después de borrar.
 		 */
 		?>
-		<form method="post">
+		<form method="post" id="convoca-logs-form">
 			<?php wp_nonce_field( 'bulk-logs' ); ?>
 			<input type="hidden" name="page" value="conv-logs-central">
-			<?php
-			foreach ( array( 'filter_context', 'filter_level', 'filter_date_from', 'filter_date_to', 's' ) as $campo_filtro ) {
-				if ( isset( $_GET[ $campo_filtro ] ) && '' !== $_GET[ $campo_filtro ] ) {
-					printf(
-						'<input type="hidden" name="%1$s" value="%2$s">',
-						esc_attr( $campo_filtro ),
-						esc_attr( sanitize_text_field( wp_unslash( $_GET[ $campo_filtro ] ) ) )
-					);
-				}
-			}
-			$table->search_box( __( 'Buscar en logs', 'convoca-core' ), 'log_search' );
-			$table->display();
-			?>
+			<?php convoca_logs_campos_ocultos(); ?>
+			<?php $table->search_box( __( 'Buscar en logs', 'convoca-core' ), 'log_search' ); ?>
+			<div class="convoca-logs">
+				<?php $table->display(); ?>
+			</div>
 		</form>
 	</div>
-	<div id="conv-log-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100000;align-items:center;justify-content:center;" onclick="this.style.display='none'">
-		<div style="background:#fff;border-radius:8px;max-width:600px;width:90%;max-height:80vh;overflow:auto;padding:24px;box-shadow:0 4px 24px rgba(0,0,0,0.2);" onclick="event.stopPropagation()">
-			<h3 style="margin-top:0;"><?php esc_html_e( 'Detalle del Log', 'convoca-core' ); ?></h3>
+	<div id="conv-log-modal-backdrop" class="conv-log-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100000;align-items:center;justify-content:center;">
+		<div id="conv-log-modal" role="dialog" aria-modal="true" aria-labelledby="conv-log-modal-title" tabindex="-1" style="background:#fff;border-radius:8px;max-width:600px;width:90%;max-height:80vh;overflow:auto;padding:24px;box-shadow:0 4px 24px rgba(0,0,0,0.2);">
+			<h3 id="conv-log-modal-title" style="margin-top:0;"><?php esc_html_e( 'Detalle del Log', 'convoca-core' ); ?></h3>
 			<pre id="conv-log-message-content" style="white-space:pre-wrap;word-break:break-word;background:#f8fafc;padding:12px;border-radius:4px;font-size:13px;line-height:1.5;"></pre>
-			<button style="margin-top:12px;" class="button" onclick="document.getElementById('conv-log-modal').style.display='none'"><?php esc_html_e( 'Cerrar', 'convoca-core' ); ?></button>
+			<button type="button" id="conv-log-modal-close" style="margin-top:12px;" class="button"><?php esc_html_e( 'Cerrar', 'convoca-core' ); ?></button>
 		</div>
 	</div>
 	<script>
 	(function(){
+		var backdrop = document.getElementById('conv-log-modal-backdrop');
 		var modal = document.getElementById('conv-log-modal');
 		var content = document.getElementById('conv-log-message-content');
+		var cerrar = document.getElementById('conv-log-modal-close');
+		var disparador = null;
+
+		function enfocables(){
+			return Array.prototype.slice.call(modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(function(el){
+				return !el.disabled && el.offsetParent !== null;
+			});
+		}
+
+		function abrir(btn){
+			disparador = btn;
+			content.textContent = btn.getAttribute('data-log-message');
+			backdrop.style.display = 'flex';
+			cerrar.focus();
+		}
+
+		function cerrarModal(){
+			backdrop.style.display = 'none';
+			if (disparador) { disparador.focus(); }
+		}
+
 		document.querySelectorAll('.view-log-detail').forEach(function(el){
-			el.style.color = '#3b82f6';
-			el.style.cursor = 'pointer';
 			el.addEventListener('click', function(e){
 				e.preventDefault();
-				content.textContent = el.getAttribute('data-log-message');
-				modal.style.display = 'flex';
+				abrir(el);
 			});
+		});
+
+		cerrar.addEventListener('click', cerrarModal);
+		backdrop.addEventListener('click', function(e){
+			if (e.target === backdrop) { cerrarModal(); }
+		});
+
+		document.addEventListener('keydown', function(e){
+			if (backdrop.style.display === 'none') { return; }
+			if (e.key === 'Escape' || e.key === 'Esc') {
+				e.preventDefault();
+				cerrarModal();
+				return;
+			}
+			if (e.key === 'Tab') {
+				var lista = enfocables();
+				if (!lista.length) { e.preventDefault(); modal.focus(); return; }
+				var primero = lista[0];
+				var ultimo = lista[lista.length - 1];
+				if (e.shiftKey && (document.activeElement === primero || document.activeElement === modal)) {
+					e.preventDefault();
+					ultimo.focus();
+				} else if (!e.shiftKey && document.activeElement === ultimo) {
+					e.preventDefault();
+					primero.focus();
+				}
+			}
+		});
+	})();
+	</script>
+	<script>
+	(function(){
+		var form = document.getElementById('convoca-logs-form');
+		if (!form) { return; }
+		form.addEventListener('submit', function(e){
+			var a1 = form.querySelector('select[name="action"]');
+			var a2 = form.querySelector('select[name="action2"]');
+			var accion = (a1 && a1.value !== '-1') ? a1.value : (a2 ? a2.value : '');
+			// Confirmación antes de una acción destructiva (issue #174).
+			if (accion === 'delete' && !window.confirm('<?php echo esc_js( __( '¿Eliminar los registros seleccionados?', 'convoca-core' ) ); ?>')) {
+				e.preventDefault();
+				return;
+			}
+			if (accion === 'purge_30' && !window.confirm('<?php echo esc_js( __( '¿Purgar los registros de más de 30 días?', 'convoca-core' ) ); ?>')) {
+				e.preventDefault();
+			}
 		});
 	})();
 	</script>
@@ -587,7 +766,7 @@ function convoca_dashboard_page(): void {
 	);
 	?>
 	<div class="wrap">
-	<h1>📊 <?php esc_html_e( 'Panel de Control Convoca', 'convoca-core' ); ?></h1>
+	<h1><?php esc_html_e( 'Panel de Control Convoca', 'convoca-core' ); ?></h1>
 	<p>
 		<a href="<?php echo esc_url( add_query_arg( 'refresh', '1' ) ); ?>" class="convoca-btn convoca-btn-outline">🔄 <?php esc_html_e( 'Actualizar datos', 'convoca-core' ); ?></a>
 		<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_generate_memory' ), 'convoca_generate_memory' ) ); ?>" class="convoca-btn convoca-btn-primary" style="margin-left:8px;">📄 <?php esc_html_e( 'Generar memoria PDF', 'convoca-core' ); ?></a>
@@ -741,12 +920,13 @@ function convoca_dashboard_page(): void {
 	}
 	.conv-card-icon { font-size: 28px; margin-bottom: 6px; }
 	.conv-card-value { font-size: 26px; font-weight: 800; color: #1d2327; line-height: 1.2; }
-	.conv-card-total { font-size: 13px; color: #94a3b8; }
+	.conv-card-total { font-size: 13px; color: #50575e; }
 	.conv-card-label { font-size: 12px; color: #64748b; margin-top: 4px; }
 
 	.conv-analytics-charts {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+		/* `min(350px, 100%)`: a 320 px de viewport la columna se encoge y no desborda (issue #169). */
+		grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
 		gap: 20px;
 		margin-top: 24px;
 	}
@@ -756,6 +936,7 @@ function convoca_dashboard_page(): void {
 		padding: 20px;
 		box-shadow: 0 2px 8px rgba(0,0,0,.06);
 		border: 1px solid #e2e8f0;
+		min-width: 0;
 	}
 	.conv-chart-card h3 {
 		margin: 0 0 16px;

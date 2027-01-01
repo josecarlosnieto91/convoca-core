@@ -56,10 +56,12 @@ final class Cifrado {
 	/**
 	 * Cifra un valor. Vacío y ya cifrado se devuelven tal cual.
 	 *
-	 * Si no hay llave, devuelve el valor original y avisa: perder el dato es peor que no cifrarlo.
+	 * Sin llave válida (`convoca_cifrado_clave` / `CONVOCA_ENCRYPTION_KEY`) **lanza
+	 * `\RuntimeException`**: no se guardan datos sensibles en claro (core#65/#101).
 	 *
 	 * @param string $claro Valor en claro.
 	 * @return string
+	 * @throws \RuntimeException Si no hay una llave de cifrado válida.
 	 */
 	public static function cifrar( string $claro ): string {
 		if ( '' === $claro || self::es_cifrado( $claro ) ) {

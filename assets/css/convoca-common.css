@@ -283,13 +283,13 @@
        a la fuerza les rompía el contraste. */
     background: var(--conv-accent-strong);
     color: var(--conv-bg);
-    border-color: var(--conv-accent-strong));
+    border-color: var(--conv-accent-strong);
 }
 .convoca-btn-primary:hover {
     /* Mismo criterio en el hover: un paso más oscuro donde la paleta lo declare
        (blanco encima = 7.01:1), y el naranja intenso de siempre donde no. */
     background: var(--conv-accent-strong);
-    border-color: var(--conv-accent-strong));
+    border-color: var(--conv-accent-strong);
     color: var(--conv-bg);
 }
 
@@ -314,6 +314,13 @@
     background: var(--conv-accent-strong);
     border-color: var(--conv-accent-strong);
     color: var(--conv-bg);
+}
+
+.convoca-btn:focus-visible {
+    /* Foco visible con teclado (issue #173, WCAG 2.4.7): anillo azul oscuro, contraste ≥ 3:1 sobre blanco. */
+    outline: 2px solid #135e96;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #fff;
 }
 
 .convoca-btn:disabled {
@@ -651,4 +658,89 @@
 	display: block;
 	font-size: 0.95rem;
 	opacity: 0.8;
+}
+
+/* Tabla de registros: casillas de selección con objetivo de 24 px (axe target-size, issue #164). */
+.convoca-logs .check-column input[type="checkbox"] {
+	width: 24px;
+	height: 24px;
+	margin: 0;
+}
+
+/* «Ver más» del detalle de un registro: botón con aspecto de enlace, enfocable (issue #165). */
+.convoca-link-button {
+	background: none;
+	border: 0;
+	padding: 0;
+	font: inherit;
+	color: #2271b1;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.convoca-link-button:focus-visible {
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
+}
+
+/* Rejilla de la pantalla de Licencia: dos columnas en escritorio, una a partir de 782 px (issue #169). */
+.conv-license-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 20px;
+	margin-top: 20px;
+}
+
+@media (max-width: 782px) {
+	.conv-license-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* Copia de Seguridad: dos columnas que pasan a una a 782 px o menos (issue #179). */
+.conv-backup-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+}
+
+.conv-backup-grid > * {
+	min-width: 0;
+}
+
+.conv-backup-grid .convoca-box {
+	overflow-wrap: anywhere;
+}
+
+.conv-backup-grid .convoca-btn {
+	max-width: 100%;
+}
+
+/* Asistente de configuración: los 7 pasos encogen a 320 px y la tarjeta reduce relleno (issue #179). */
+.conv-wizard-steps > * {
+	min-width: 0;
+}
+
+.conv-wizard-step-label {
+	overflow-wrap: anywhere;
+	line-height: 1.2;
+}
+
+.conv-wizard-card {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 782px) {
+	.conv-backup-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.conv-wizard-steps {
+		padding: 12px 8px !important;
+	}
+
+	.conv-wizard-card {
+		padding: 20px !important;
+	}
 }

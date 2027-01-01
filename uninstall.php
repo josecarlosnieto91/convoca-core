@@ -64,6 +64,7 @@ $options = array(
 	'convoca_ntfy_config',
 	'convoca_license',
 	'convoca_pdf_templates',
+	'convoca_pdf_templates_version',
 	'convoca_pdf_templates_versions',
 	'convoca_pdf_templates_corruptas',
 	// Copias de plantillas corruptas: `Admin_Templates::backup_corrupted()` las guarda con
@@ -82,6 +83,8 @@ $options = array(
 	// `Email_Layout` al elegir idioma de plantilla.
 	'convoca_email_templates_locale',
 	'convoca_email_templates_version',
+	// Marca de la versión que volcó las reglas de reescritura (issue #157).
+	'convoca_rewrite_version',
 );
 
 foreach ( $options as $option ) {
@@ -203,9 +206,22 @@ if ( empty( $convoca_quedan ) ) {
 
 	$convoca_roles_wp = wp_roles();
 
-	// `view_reports`, `gestionar_miembros` y `manage_inscripciones` no llevan prefijo: son de Convoca
-	// y se retiran con las demás. Cualquier otra capacidad empieza por `convoca_`.
-	$convoca_sin_prefijo = array( 'view_reports', 'gestionar_miembros', 'manage_inscripciones' );
+	// Diez capacidades de `Capabilities::get_all()` no llevan prefijo `convoca_` (issue #156): las
+	// tres de siempre y siete que se quedaban en `administrator` tras desinstalar. Las ocho primitivas
+	// del blog (`edit_posts`…) son de WordPress y NO se retiran. La lista la vigila
+	// `CapacidadesSeRetiranAlDesinstalarTest` contra el vocabulario.
+	$convoca_sin_prefijo = array(
+		'view_reports',
+		'gestionar_miembros',
+		'manage_inscripciones',
+		'gestionar_mis_turnos',
+		'manage_convoca_logs',
+		'manage_convoca_templates',
+		'manage_convoca_gateway',
+		'gestionar_documentos_voluntariado',
+		'common_view_logs',
+		'common_manage_backup',
+	);
 
 	foreach ( array_keys( (array) $convoca_roles_wp->roles ) as $convoca_rol_slug ) {
 		$convoca_rol = get_role( (string) $convoca_rol_slug );

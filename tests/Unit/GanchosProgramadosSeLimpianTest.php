@@ -62,4 +62,34 @@ class GanchosProgramadosSeLimpianTest extends TestCase {
 			'Estos ganchos se programan pero la desinstalación no los limpia: ' . implode( ', ', $sin_limpiar )
 		);
 	}
+
+	/**
+	 * Y al desactivar también: el plugin no programa nada mientras está inactivo (core#158). Sin
+	 * esto quedaban cuatro eventos disparándose en vano (`convoca_mail_retry`, `convoca_plazas_caducadas`,
+	 * `convoca_webhook_retry`, `convoca_intentos_purgar`, más `convoca_license_validate` con licencia).
+	 */
+	public function test_todo_gancho_programado_se_limpia_al_desactivar(): void {
+		$programados = $this->ganchosProgramados();
+		$this->assertNotEmpty( $programados );
+
+		$arranque = (string) file_get_contents( $this->raiz() . '/convoca-core.php' );
+		$this->assertSame(
+			1,
+			preg_match( '/register_deactivation_hook\s*\((.*?)^\)\s*;/ms', $arranque, $bloque ),
+			'no se encuentra el gancho de desactivación'
+		);
+
+		$sin_limpiar = array();
+		foreach ( $programados as $g ) {
+			if ( false === strpos( $bloque[1], "wp_clear_scheduled_hook( '{$g}' )" ) ) {
+				$sin_limpiar[] = $g;
+			}
+		}
+
+		$this->assertSame(
+			array(),
+			$sin_limpiar,
+			'Estos ganchos se programan pero la desactivación no los limpia: ' . implode( ', ', $sin_limpiar )
+		);
+	}
 }

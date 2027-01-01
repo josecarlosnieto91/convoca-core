@@ -1070,10 +1070,11 @@ class Utils {
 	 *
 	 * @param string $filter_suffix Suffix for the filter name.
 	 * @param string $css_class Optional CSS class for the logo.
-	 * @param string $style Optional style for the fallback text.
+	 * @param string $style Optional style for the image.
+	 * @param string $text_style Optional style for the text fallback (if empty, `$style`).
 	 * @return string HTML content.
 	 */
-	public static function get_branding_html( string $filter_suffix = 'common', string $css_class = '', string $style = 'color:#ffffff;margin:0;font-size:24px;' ): string {
+	public static function get_branding_html( string $filter_suffix = 'common', string $css_class = '', string $style = 'color:#ffffff;margin:0;font-size:24px;', string $text_style = '' ): string {
 		$logo_url  = self::get_logo_url( $filter_suffix );
 		$site_name = get_bloginfo( 'name' );
 
@@ -1083,7 +1084,13 @@ class Utils {
 			return '<img src="' . esc_url( $logo_url ) . '" alt="' . esc_attr( $site_name ) . '"' . $class_attr . $style_attr . '>';
 		}
 
-		return '<h1 style="' . esc_attr( $style ) . '">' . esc_html( $site_name ) . '</h1>';
+		// La marca en texto NO es un encabezado (issue #172): como `<h1>` chocaba con el título
+		// del correo (dos H1) y heredaba el `max-width:180px` del logo, partiendo el nombre.
+		if ( '' === $text_style ) {
+			$text_style = $style;
+		}
+
+		return '<p style="' . esc_attr( $text_style ) . '">' . esc_html( $site_name ) . '</p>';
 	}
 
 	/**
@@ -1190,7 +1197,7 @@ class Utils {
 					<?php echo esc_html( $icon ); ?>
 				</div>
 				<div class="convoca-diagnostic-summary">
-					<h3><?php echo esc_html( $title ); ?></h3>
+					<h2><?php echo esc_html( $title ); ?></h2>
 					<p><?php echo esc_html( $text ); ?></p>
 				</div>
 			</div>
@@ -1204,13 +1211,21 @@ class Utils {
 					<div class="convoca-diagnostic-content">
 						<strong><?php echo esc_html( $check['title'] ); ?></strong>
 						<span class="convoca-diagnostic-message"><?php echo esc_html( $check['message'] ); ?></span>
-						<?php if ( ! empty( $check['fix'] ) ) : ?>
+						<?php
+						// Un aviso o un error sin acción recomendada no dice qué hacer (issue #171):
+						// el detalle técnico queda como texto secundario y se añade qué revisar.
+						$convoca_fix = ! empty( $check['fix'] ) ? (string) $check['fix'] : '';
+						if ( '' === $convoca_fix && in_array( (string) ( $check['status'] ?? 'ok' ), array( 'warning', 'error' ), true ) ) {
+							$convoca_fix = __( 'Revisa la configuración del módulo que lo señala y vuelve a lanzar la comprobación.', 'convoca-core' );
+						}
+						?>
+						<?php if ( '' !== $convoca_fix ) : ?>
 							<?php if ( ! empty( $check['fix_url'] ) ) : ?>
-								<span class="convoca-diagnostic-fix">💡 <?php echo esc_html( $check['fix'] ); ?>
+								<span class="convoca-diagnostic-fix">💡 <?php echo esc_html( $convoca_fix ); ?>
 									<a class="button button-small convoca-diagnostic-fix-btn" href="<?php echo esc_url( $check['fix_url'] ); ?>"><?php esc_html_e( 'Reparar', 'convoca-core' ); ?> →</a>
 								</span>
 							<?php else : ?>
-								<span class="convoca-diagnostic-fix">💡 <?php echo esc_html( $check['fix'] ); ?></span>
+								<span class="convoca-diagnostic-fix">💡 <?php echo esc_html( $convoca_fix ); ?></span>
 							<?php endif; ?>
 						<?php endif; ?>
 					</div>
@@ -1259,7 +1274,23 @@ class Utils {
 				$css_class .= ' convoca-badge--info';
 				break;
 		}
-		return '<span class="' . esc_attr( $css_class ) . '">' . esc_html( ucfirst( $level ) ) . '</span>';
+		return '<span class="' . esc_attr( $css_class ) . '">' . esc_html( self::log_level_label( $level ) ) . '</span>';
+	}
+
+	/**
+	 * Nombre del nivel de registro en castellano (issue #174).
+	 *
+	 * El valor guardado en la base sigue en inglés (`info`, `warning`…); lo que se pinta, no.
+	 *
+	 * @param string $level Nivel (`info`, `warning`, `error`, `success`).
+	 */
+	public static function log_level_label( string $level ): string {
+		return match ( strtolower( $level ) ) {
+			'error'   => __( 'Error', 'convoca-core' ),
+			'warning' => __( 'Aviso', 'convoca-core' ),
+			'success' => __( 'Éxito', 'convoca-core' ),
+			default   => __( 'Información', 'convoca-core' ),
+		};
 	}
 
 	/**

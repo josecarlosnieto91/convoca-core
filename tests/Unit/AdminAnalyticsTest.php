@@ -257,7 +257,7 @@ final class AdminAnalyticsTest extends TestCase {
 	}
 
 	/**
-	 * La leyenda: con un solo conjunto no hace falta; con dos, sí; en una tarta, siempre.
+	 * La leyenda: con un solo conjunto no hace falta; con dos, sí; en una tarta y en un anillo, siempre.
 	 */
 	public function test_la_leyenda(): void {
 		$uno = Admin_Analytics::render_chart( 'a', 'bar', array( 'x' ), array( array( 'label' => 'Uno', 'data' => array( 1 ) ) ) );
@@ -266,10 +266,34 @@ final class AdminAnalyticsTest extends TestCase {
 			array( 'label' => 'Dos', 'data' => array( 2 ) ),
 		) );
 		$pie = Admin_Analytics::render_chart( 'c', 'pie', array( 'x' ), array( array( 'label' => 'Uno', 'data' => array( 1 ) ) ) );
+		// El anillo de un solo dataset también lleva leyenda (issue #166): cuatro categorías sin
+		// leyenda dejan al lector sin saber qué color es cada una.
+		$anillo = Admin_Analytics::render_chart( 'd', 'doughnut', array( 'A', 'B' ), array( array( 'label' => 'Estado', 'data' => array( 2, 1 ) ) ) );
 
 		$this->assertStringContainsString( '"legend":{"display":false}', $uno );
 		$this->assertStringContainsString( '"legend":{"display":true}', $dos );
 		$this->assertStringContainsString( '"legend":{"display":true}', $pie );
+		$this->assertStringContainsString( '"legend":{"display":true}', $anillo );
+	}
+
+	/**
+	 * Cada gráfico es `role="img"` con un `aria-label` que resume sus datos en texto (issue #166).
+	 */
+	public function test_cada_grafico_tiene_nombre_y_resumen_en_texto(): void {
+		$html = Admin_Analytics::render_chart(
+			'grafico-7',
+			'bar',
+			array( 'Ene', 'Feb' ),
+			array(
+				array(
+					'label' => 'Altas',
+					'data'  => array( 1, 2 ),
+				),
+			)
+		);
+
+		$this->assertStringContainsString( 'role="img"', $html );
+		$this->assertStringContainsString( 'aria-label="Gráfico: Altas: Ene 1, Feb 2"', $html );
 	}
 
 	/**
@@ -344,5 +368,38 @@ final class AdminAnalyticsTest extends TestCase {
 		$this->assertStringContainsString( 'estado=pendiente', $html, 'enlaza a la pantalla ya filtrada' );
 		$this->assertStringNotContainsString( 'pagos pendientes', $html, 'cero pendientes no es un aviso' );
 		$this->assertSame( 1, substr_count( $html, '<li' ), 'un solo aviso' );
+	}
+
+	/**
+	 * Los enlaces de «Pendiente de acción» tienen objetivo de 24 px de alto (issue #182).
+	 *
+	 * En la demo medían 172×16 y 162×16 px: axe los marcaba como `target-size` serious y
+	 * bloqueaba el cierre de #166.
+	 */
+	public function test_los_enlaces_de_pendientes_tienen_objetivo_de_24_px(): void {
+		$proveedor = static function ( array $items ): array {
+			$items['pagos'] = array(
+				'texto'  => 'pagos pendientes de cobro',
+				'cuenta' => 14,
+				'url'    => 'https://example.test/pagos?estado=pendiente',
+			);
+
+			return $items;
+		};
+
+		add_filter( 'convoca_dashboard_pendientes', $proveedor );
+		$html = \Convoca\Core\Admin_Analytics::render_pendientes();
+		remove_filter( 'convoca_dashboard_pendientes', $proveedor );
+
+		$this->assertSame(
+			1,
+			preg_match( '/<a href="[^"]+" style="([^"]*)"/', $html, $estilos ),
+			'el enlace de pendientes lleva estilos propios'
+		);
+		$css = $estilos[1];
+		$this->assertStringContainsString( 'display:inline-block', $css, 'el alto se puede medir en el enlace' );
+		$this->assertStringContainsString( 'min-height:24px', $css, 'objetivo de al menos 24 px de alto' );
+		$this->assertStringContainsString( 'max-width:100%', $css, 'y encoge en vez de desbordar a 320' );
+		$this->assertMatchesRegularExpression( '/<li style="margin:6px 0;">/', $html, 'separación vertical entre enlaces' );
 	}
 }

@@ -124,9 +124,11 @@ final class AdminLogsListTest extends TestCase {
 
 		$this->assertStringContainsString( 'ver más', $salida, 'ofrece el resto' );
 		$this->assertStringContainsString( 'data-log-message="' . $largo . '"', $salida, 'y lleva el texto completo' );
+		$this->assertStringContainsString( '<button type="button"', $salida, 'es un botón enfocable, no un span (issue #165)' );
+		$this->assertStringNotContainsString( '<span class="view-log-detail"', $salida );
 		$this->assertSame(
 			200,
-			mb_strlen( trim( html_entity_decode( wp_strip_all_tags( explode( '<span', $salida )[0] ) ) ) ),
+			mb_strlen( trim( html_entity_decode( wp_strip_all_tags( explode( '<button', $salida )[0] ) ) ) ),
 			'sin el corte, la tabla se desmadra'
 		);
 	}
@@ -191,6 +193,93 @@ final class AdminLogsListTest extends TestCase {
 	 */
 	public function test_la_casilla(): void {
 		$this->assertStringContainsString( 'value="55"', $this->columna( 'column_cb', $this->fila() ) );
+	}
+
+	/**
+	 * Y nombre accesible con la fecha del registro (issue #164): axe marcaba 40 casillas sin
+	 * etiqueta.
+	 */
+	public function test_las_cabeceras_dicen_lo_que_contienen(): void {
+		$columnas = $this->lista->get_columns();
+
+		$this->assertSame( 'Contexto', $columnas['context'], 'no son plugins (issue #174)' );
+		$this->assertSame( 'Objeto', $columnas['object_id'], 'sin «ID Objeto»' );
+	}
+
+	/**
+	 * Los niveles se traducen al pintarlos (los valores en la base siguen en inglés).
+	 */
+	public function test_los_niveles_se_pintan_en_castellano(): void {
+		$this->assertStringContainsString( 'Aviso', $this->columna( 'column_level', $this->fila( array( 'level' => 'warning' ) ) ) );
+		$this->assertStringContainsString( 'Información', $this->columna( 'column_level', $this->fila( array( 'level' => 'info' ) ) ) );
+		$this->assertStringContainsString( 'Éxito', $this->columna( 'column_level', $this->fila( array( 'level' => 'success' ) ) ) );
+	}
+
+	/**
+	 * El contador aproximado solo se marca en tablas grandes de verdad (issue #174).
+	 */
+	public function test_el_contador_aproximado_solo_en_tablas_grandes(): void {
+		$GLOBALS['_wp_stores']['get_var'] = '132';
+		$this->lista->prepare_items();
+		$this->assertFalse( $this->lista->approx_total, 'con 132 filas el contador es exacto' );
+
+		$GLOBALS['_wp_stores']['get_var'] = '50000';
+		$otra                             = new Admin_Logs_List();
+		$otra->prepare_items();
+		$this->assertTrue( $otra->approx_total, 'por encima de 10.000 sí es aproximado' );
+	}
+
+	/**
+	 * Borrar deja acuse con el número de filas (issue #174).
+	 */
+	public function test_borrar_deja_acuse_con_el_numero_de_filas(): void {
+		$_REQUEST['action'] = 'delete';
+		$_POST['log_ids']   = array( '5', '6' );
+
+		$this->lista->process_bulk_action();
+
+		$this->assertStringContainsString( 'registro', $this->lista->aviso );
+		$this->assertMatchesRegularExpression( '/\d+/', $this->lista->aviso, 'dice cuántos' );
+	}
+
+	/**
+	 * Y nombre accesible con la fecha del registro (issue #164): axe marcaba 40 casillas sin
+	 * etiqueta.
+	 */
+	public function test_la_casilla_tiene_nombre_accesible(): void {
+		$casilla = $this->columna( 'column_cb', $this->fila( array( 'created_at' => '2027-01-01 11:31:41' ) ) );
+
+		$this->assertStringContainsString( 'aria-label="Seleccionar registro del 01/01/2027 11:31"', $casilla );
+
+		$sin_fecha = $this->columna( 'column_cb', $this->fila( array( 'created_at' => '' ) ) );
+		$this->assertStringContainsString( 'aria-label="Seleccionar registro #55"', $sin_fecha, 'sin fecha, por identificador' );
+	}
+
+	/**
+	 * Los cuatro filtros tienen nombre accesible (issue #164): dos selects y dos fechas.
+	 */
+	public function test_los_filtros_tienen_nombre_accesible(): void {
+		$GLOBALS['_wp_stores']['col'] = array( 'Core/Lock', 'Common/Security' );
+
+		ob_start();
+		$this->lista->extra_tablenav( 'top' );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'aria-label="Filtrar por plugin"', $html );
+		$this->assertStringContainsString( 'aria-label="Filtrar por nivel"', $html );
+		$this->assertStringContainsString( 'aria-label="Desde"', $html );
+		$this->assertStringContainsString( 'aria-label="Hasta"', $html );
+	}
+
+	/**
+	 * La casilla «seleccionar todo» y las de fila tienen objetivo de 24 px en la pantalla de
+	 * registros (issue #164, axe target-size).
+	 */
+	public function test_las_casillas_tienen_objetivo_de_24_px(): void {
+		$css = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/css/convoca-common.css' );
+
+		$this->assertStringContainsString( '.convoca-logs .check-column input[type="checkbox"]', $css );
+		$this->assertMatchesRegularExpression( '/\.convoca-logs \.check-column input\[type="checkbox"\]\s*\{[^}]*width:\s*24px[^}]*height:\s*24px/s', $css );
 	}
 
 	/**

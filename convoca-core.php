@@ -6,7 +6,7 @@
  * Version:           2.6.7
  * Requires at least: 6.4
  * Requires PHP:      8.2
- * Tested up to:      7.1.3
+ * Tested up to:      7.2
  * Author:            Jose Carlos Nieto Ramos
  * Author URI:        https://getconvoca.app
  * License:           GPL-2.0-or-later
@@ -162,12 +162,22 @@ register_activation_hook(
 				$admin_role->add_cap( 'manage_convoca_logs' );
 			}
 		}
+
+		// Regla de `/.well-known/convoca-license.txt`: en la activación `init` ya pasó con el plugin
+		// inactivo, así que se añade aquí y se vuelca (issue #157).
+		if ( convoca_core_require( 'Well_Known.php' ) ) {
+			\Convoca\Core\well_known_volcar_reglas();
+		}
 	}
 );
 
 register_deactivation_hook(
 	__FILE__,
 	function (): void {
+		// Misma lista que `uninstall.php` (issue #158): al desactivar no debe quedar ningún evento
+		// `convoca_*` programado. Faltaban `convoca_mail_retry`, `convoca_plazas_caducadas`,
+		// `convoca_webhook_retry`, `convoca_webhook_dispatch`, `convoca_intentos_purgar` y
+		// `convoca_license_validate`; lo vigila `GanchosProgramadosSeLimpianTest`.
 		wp_clear_scheduled_hook( 'convoca_log_cleanup' );
 		wp_clear_scheduled_hook( 'convoca_log_purge' );
 		wp_clear_scheduled_hook( 'convoca_rate_limit_purge' );
@@ -175,6 +185,12 @@ register_deactivation_hook(
 		wp_clear_scheduled_hook( 'convoca_weekly_event' );
 		wp_clear_scheduled_hook( 'convoca_continue_access_codes' );
 		wp_clear_scheduled_hook( 'convoca_security_digest' );
+		wp_clear_scheduled_hook( 'convoca_intentos_purgar' );
+		wp_clear_scheduled_hook( 'convoca_webhook_retry' );
+		wp_clear_scheduled_hook( 'convoca_webhook_dispatch' );
+		wp_clear_scheduled_hook( 'convoca_license_validate' );
+		wp_clear_scheduled_hook( 'convoca_mail_retry' );
+		wp_clear_scheduled_hook( 'convoca_plazas_caducadas' );
 	}
 );
 
@@ -342,54 +358,42 @@ if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'Convoca\\Core\\CLI_Migracio
 
 
 /* ── REST endpoint: /convoca/v1/admin/metrics ── */
-add_action(
-	'rest_api_init',
-	function () {
-		register_rest_route(
-			'convoca/v1',
-			'/admin/metrics',
-			array(
-				'methods'             => 'GET',
-				'callback'            => function () {
-					return new \WP_REST_Response(
-						array(
-							'timestamp'   => current_time( 'mysql' ),
-							'php_version' => PHP_VERSION,
-							'wp_version'  => get_bloginfo( 'version' ),
-						),
-						200
-					);
-				},
-				'permission_callback' => function () {
-					return current_user_can( 'manage_options' );
-				},
-			)
-		);
-	}
-);
+add_action( 'rest_api_init', 'Convoca\\Core\\convoca_rest_metrics_registrar' );
 
 /**
- * Build metrics data for REST response.
+ * Registra la ruta `/convoca/v1/admin/metrics`.
  *
- * @return array<string, mixed>
+ * @return void
  */
-function assoc_build_metrics(): array {
-	$metrics = array(
-		'timestamp'   => current_time( 'mysql' ),
-		'php_version' => PHP_VERSION,
-		'wp_version'  => get_bloginfo( 'version' ),
+function convoca_rest_metrics_registrar(): void {
+	register_rest_route(
+		'convoca/v1',
+		'/admin/metrics',
+		array(
+			'methods'             => 'GET',
+			'callback'            => 'Convoca\\Core\\convoca_rest_metrics',
+			'permission_callback' => function () {
+				return current_user_can( 'manage_options' );
+			},
+		)
 	);
-	return $metrics;
 }
 
+/**
+ * Métricas del endpoint `/convoca/v1/admin/metrics` (issue #161: una sola implementación).
+ *
+ * Sin caché: `timestamp` es «ahora» y un transient de 30 s servía una hora vieja; el resto
+ * (`PHP_VERSION`, versión de WordPress) son dos lecturas ya en memoria.
+ *
+ * @return \WP_REST_Response
+ */
 function convoca_rest_metrics(): \WP_REST_Response {
-	$cache_key = 'convoca_rest_metrics';
-	$data      = get_transient( $cache_key );
-
-	if ( ! $data ) {
-		$data = assoc_build_metrics();
-		set_transient( $cache_key, $data, 30 );
-	}
-
-	return new \WP_REST_Response( $data, 200 );
+	return new \WP_REST_Response(
+		array(
+			'timestamp'   => current_time( 'mysql' ),
+			'php_version' => PHP_VERSION,
+			'wp_version'  => get_bloginfo( 'version' ),
+		),
+		200
+	);
 }

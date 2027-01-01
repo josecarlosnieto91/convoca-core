@@ -40,6 +40,13 @@ class Admin_Logs_List extends \WP_List_Table {
 	 */
 	public $approx_total = false;
 
+	/**
+	 * Aviso de la última acción masiva (cuántos registros se borraron), para pintarlo arriba.
+	 *
+	 * @var string
+	 */
+	public $aviso = '';
+
 	public function __construct() {
 		parent::__construct(
 			array(
@@ -56,10 +63,10 @@ class Admin_Logs_List extends \WP_List_Table {
 			'cb'         => __( '<input type="checkbox">', 'convoca-core' ),
 			'created_at' => __( 'Fecha', 'convoca-core' ),
 			'level'      => __( 'Nivel', 'convoca-core' ),
-			'context'    => __( 'Plugin', 'convoca-core' ),
+			'context'    => __( 'Contexto', 'convoca-core' ),
 			'message'    => __( 'Mensaje', 'convoca-core' ),
 			'user_id'    => __( 'Usuario', 'convoca-core' ),
-			'object_id'  => __( 'ID Objeto', 'convoca-core' ),
+			'object_id'  => __( 'Objeto', 'convoca-core' ),
 		);
 	}
 
@@ -74,11 +81,35 @@ class Admin_Logs_List extends \WP_List_Table {
 	/**
 	 * Casilla de selección de la fila.
 	 *
-	 * @param object{id: int|string}|array{id?: int|string} $item Fila del listado.
+	 * Lleva nombre accesible (issue #164): un lector de pantalla anuncia qué registro se marca,
+	 * con su fecha si la fila la trae.
+	 *
+	 * @param object{id: int|string, created_at?: string}|array{id?: int|string} $item Fila del listado.
 	 */
 	protected function column_cb( $item ): string {
-		$id = is_object( $item ) ? (int) $item->id : (int) ( $item['id'] ?? 0 );
-		return sprintf( '<input type="checkbox" name="log_ids[]" value="%d">', $id );
+		$id    = is_object( $item ) ? (int) $item->id : (int) ( $item['id'] ?? 0 );
+		$fecha = '';
+		if ( is_object( $item ) && ! empty( $item->created_at ) ) {
+			$ts    = strtotime( (string) $item->created_at );
+			$fecha = $ts ? wp_date( 'd/m/Y H:i', $ts ) : '';
+		}
+		$etiqueta = '' !== $fecha
+			? sprintf(
+				/* translators: %s: date and time of the log entry. */
+				__( 'Seleccionar registro del %s', 'convoca-core' ),
+				$fecha
+			)
+			: sprintf(
+				/* translators: %d: log entry identifier. */
+				__( 'Seleccionar registro #%d', 'convoca-core' ),
+				$id
+			);
+
+		return sprintf(
+			'<input type="checkbox" name="log_ids[]" value="%d" aria-label="%s">',
+			$id,
+			esc_attr( $etiqueta )
+		);
 	}
 
 	/**
@@ -111,12 +142,15 @@ class Admin_Logs_List extends \WP_List_Table {
 	/**
 	 * Mensaje de la entrada.
 	 *
+	 * El «ver más» es un `<button type="button">` (issue #165): un enlace o botón real entra en el
+	 * orden de Tab y se activa con Intro/Espacio; antes era un `<span>` que solo respondía al ratón.
+	 *
 	 * @param mixed $item
 	 */
 	protected function column_message( $item ): string {
 		$msg = esc_html( mb_substr( $item->message, 0, 200 ) );
 		if ( mb_strlen( $item->message ) > 200 ) {
-			$msg .= ' <span class="view-log-detail" data-log-message="' . esc_attr( $item->message ) . '">[' . esc_html__( 'ver más', 'convoca-core' ) . ']</span>';
+			$msg .= ' <button type="button" class="view-log-detail convoca-link-button" data-log-message="' . esc_attr( $item->message ) . '">' . esc_html__( 'ver más', 'convoca-core' ) . '</button>';
 		}
 		return $msg;
 	}
@@ -162,11 +196,10 @@ class Admin_Logs_List extends \WP_List_Table {
 		$where = array( '1=1' );
 		$args  = array();
 
-		// Filters. Se miran GET y POST: el formulario de la tabla es POST —para que el borrado
-		// masivo lleve nonce y no se haga por URL— y los filtros viajan como campos ocultos
-		// (core#127). Leer solo GET los perdía al borrar.
+		// Filters. La URL (GET) manda tras el redirect de #163; se mira POST como respaldo para
+		// el render que sigue a una acción en bloque, que reenvía los filtros como campos ocultos.
 		$fuente = static fn( string $clave ): string => sanitize_text_field(
-			wp_unslash( (string) ( $_POST[ $clave ] ?? $_GET[ $clave ] ?? '' ) )
+			wp_unslash( (string) ( $_GET[ $clave ] ?? $_POST[ $clave ] ?? '' ) )
 		);
 
 		$filter_context   = $fuente( 'filter_context' );
@@ -196,12 +229,19 @@ class Admin_Logs_List extends \WP_List_Table {
 		$where_clause = implode( ' AND ', $where );
 		$offset       = ( $page - 1 ) * $per_page;
 
-		// Optimization: approximate count from information_schema when no filters.
+		// El contador aproximado de `information_schema` solo se usa en tablas grandes de verdad
+		// (issue #174): con 132 filas aparecía el aviso permanente «es aproximado para tablas
+		// grandes (>10.000 filas)». Por debajo del umbral se cuenta exacto.
 		$total = 0;
 		if ( empty( $args ) ) {
-			$approx             = $wpdb->get_var( "SELECT TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table'" );
-			$total              = max( (int) $approx, 0 );
-			$this->approx_total = true;
+			$approx = (int) $wpdb->get_var( "SELECT TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table'" );
+			if ( $approx > 10000 ) {
+				$total              = $approx;
+				$this->approx_total = true;
+			} else {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nombre de tabla propio, sin input.
+				$total = (int) $wpdb->get_var( "SELECT COUNT(id) FROM $table" );
+			}
 		} else {
 			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_clause se compone solo con fragmentos fijos y marcadores, y los valores van en $args.
 			$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(id) FROM $table WHERE $where_clause", $args ) );
@@ -257,17 +297,27 @@ class Admin_Logs_List extends \WP_List_Table {
 			if ( ! empty( $ids ) ) {
 				$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 				// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $placeholders son %d generados sobre $ids (ya pasados por absint).
-				$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE id IN ($placeholders)", $ids ) );
+				$borrados    = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE id IN ($placeholders)", $ids ) );
+				$this->aviso = sprintf(
+					/* translators: %d: number of deleted log entries. */
+					_n( '%d registro eliminado.', '%d registros eliminados.', $borrados, 'convoca-core' ),
+					$borrados
+				);
 			}
 		}
 
 		if ( $this->current_action() === 'purge_30' ) {
 			check_admin_referer( 'bulk-logs' );
 			$date    = wp_date( 'Y-m-d H:i:s', strtotime( '-30 days' ) );
-			$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE created_at < %s", $date ) );
+			$deleted = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE created_at < %s", $date ) );
 			if ( $deleted ) {
 				\Convoca\Core\Logger::info( "Purga manual: $deleted registros antiguos eliminados.", 'System' );
 			}
+			$this->aviso = sprintf(
+				/* translators: %d: number of purged log entries. */
+				_n( '%d registro antiguo purgado.', '%d registros antiguos purgados.', $deleted, 'convoca-core' ),
+				$deleted
+			);
 		}
 	}
 
@@ -287,10 +337,10 @@ class Admin_Logs_List extends \WP_List_Table {
 			return;
 		}
 
-		$filter_context   = $_GET['filter_context'] ?? '';
-		$filter_level     = $_GET['filter_level'] ?? '';
-		$filter_date_from = $_GET['filter_date_from'] ?? '';
-		$filter_date_to   = sanitize_text_field( wp_unslash( (string) ( $_POST['filter_date_to'] ?? $_GET['filter_date_to'] ?? '' ) ) );
+		$filter_context   = sanitize_text_field( wp_unslash( (string) ( $_GET['filter_context'] ?? $_POST['filter_context'] ?? '' ) ) );
+		$filter_level     = sanitize_text_field( wp_unslash( (string) ( $_GET['filter_level'] ?? $_POST['filter_level'] ?? '' ) ) );
+		$filter_date_from = sanitize_text_field( wp_unslash( (string) ( $_GET['filter_date_from'] ?? $_POST['filter_date_from'] ?? '' ) ) );
+		$filter_date_to   = sanitize_text_field( wp_unslash( (string) ( $_GET['filter_date_to'] ?? $_POST['filter_date_to'] ?? '' ) ) );
 
 		global $wpdb;
 		$table    = $wpdb->prefix . 'convoca_logs';
@@ -299,20 +349,20 @@ class Admin_Logs_List extends \WP_List_Table {
 		wp_nonce_field( 'bulk-logs' );
 		?>
 		<div class="alignleft actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-			<select name="filter_context">
+			<select name="filter_context" aria-label="<?php esc_attr_e( 'Filtrar por plugin', 'convoca-core' ); ?>">
 				<option value=""><?php esc_html_e( 'Todos los plugins', 'convoca-core' ); ?></option>
 				<?php foreach ( $contexts as $c ) : ?>
 					<option value="<?php echo esc_attr( $c ); ?>" <?php selected( $filter_context, $c ); ?>><?php echo esc_html( $c ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<select name="filter_level">
+			<select name="filter_level" aria-label="<?php esc_attr_e( 'Filtrar por nivel', 'convoca-core' ); ?>">
 				<option value=""><?php esc_html_e( 'Todos los niveles', 'convoca-core' ); ?></option>
 				<?php foreach ( $levels as $l ) : ?>
-					<option value="<?php echo esc_attr( $l ); ?>" <?php selected( $filter_level, $l ); ?>><?php echo esc_html( ucfirst( $l ) ); ?></option>
+					<option value="<?php echo esc_attr( $l ); ?>" <?php selected( $filter_level, $l ); ?>><?php echo esc_html( Utils::log_level_label( $l ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<input type="date" name="filter_date_from" value="<?php echo esc_attr( $filter_date_from ); ?>">
-			<input type="date" name="filter_date_to" value="<?php echo esc_attr( $filter_date_to ); ?>">
+			<input type="date" name="filter_date_from" value="<?php echo esc_attr( $filter_date_from ); ?>" aria-label="<?php esc_attr_e( 'Desde', 'convoca-core' ); ?>">
+			<input type="date" name="filter_date_to" value="<?php echo esc_attr( $filter_date_to ); ?>" aria-label="<?php esc_attr_e( 'Hasta', 'convoca-core' ); ?>">
 			<?php submit_button( __( 'Filtrar', 'convoca-core' ), 'convoca-btn convoca-btn-outline', 'filter_action', false ); ?>
 		</div>
 		<?php

@@ -62,7 +62,8 @@ class Admin_Backup {
 	}
 
 	public function register_page(): void {
-		add_submenu_page( 'convoca-core', __( 'Copia de Seguridad', 'convoca-core' ), __( 'Copia de Seguridad', 'convoca-core' ), 'common_manage_backup', 'conv-backup', array( $this, 'render' ) );
+		// Oculta (padre ''): se llega desde el índice «Sistema» (core#162).
+		add_submenu_page( '', __( 'Copia de Seguridad', 'convoca-core' ), __( 'Copia de Seguridad', 'convoca-core' ), 'common_manage_backup', 'conv-backup', array( $this, 'render' ) );
 	}
 
 	public function render(): void {
@@ -73,10 +74,10 @@ class Admin_Backup {
 		?>
 		<div class="wrap" style="max-width:900px;">
 			<div class="conv-admin-header" style="display:flex;align-items:center;gap:20px;margin-bottom:20px;">
-				<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" style="width:70px;height:70px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,0.1);">
+				<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="" style="width:70px;height:70px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,0.1);">
 				<div>
 					<h1 style="margin:0;"><?php esc_html_e( 'Copia de Seguridad y Mantenimiento', 'convoca-core' ); ?></h1>
-					<p style="margin:5px 0 0;color:#64748b;"><?php esc_html_e( 'Gestión de datos masivos e infraestructura.', 'convoca-core' ); ?></p>
+					<p style="margin:5px 0 0;color:#50575e;"><?php esc_html_e( 'Gestión de datos masivos e infraestructura.', 'convoca-core' ); ?></p>
 				</div>
 			</div>
 
@@ -87,17 +88,17 @@ class Admin_Backup {
 				</div>
 			<?php endif; ?>
 
-			<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-				<div class="convoca-box" style="background:#fff;border-radius:12px;padding:30px;border:1px solid #e2e8f0;">
-					<h2>📤 <?php esc_html_e( 'Exportar Datos', 'convoca-core' ); ?></h2>
+			<div class="conv-backup-grid">
+				<div class="convoca-box" style="background:#fff;border-radius:12px;padding:20px;border:1px solid #e2e8f0;">
+					<h2><?php esc_html_e( 'Exportar Datos', 'convoca-core' ); ?></h2>
 					<p><?php esc_html_e( 'Genera un archivo ZIP con CSVs de todas las entidades y un JSON con la configuración.', 'convoca-core' ); ?></p>
 					<div style="margin-top:20px;">
 						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_export_backup' ), 'convoca_export_backup' ) ); ?>" class="convoca-btn convoca-btn-primary">⬇️ <?php esc_html_e( 'Descargar ZIP de Seguridad', 'convoca-core' ); ?></a>
 					</div>
 				</div>
 
-				<div class="convoca-box" style="background:#fff;border-radius:12px;padding:30px;border:1px solid #e2e8f0;">
-					<h2>📥 <?php esc_html_e( 'Importar Datos', 'convoca-core' ); ?></h2>
+				<div class="convoca-box" style="background:#fff;border-radius:12px;padding:20px;border:1px solid #e2e8f0;">
+					<h2><?php esc_html_e( 'Importar Datos', 'convoca-core' ); ?></h2>
 					<p><?php esc_html_e( 'Restaura entidades o configuraciones desde un archivo ZIP oficial.', 'convoca-core' ); ?></p>
 
 					<?php if ( ! $preview ) : ?>
@@ -105,7 +106,8 @@ class Admin_Backup {
 						<?php wp_nonce_field( 'convoca_import_backup' ); ?>
 						<input type="hidden" name="action" value="convoca_import_backup">
 						<div class="convoca-field">
-							<input type="file" name="backup_zip" accept=".zip" required style="width:100%;">
+							<label for="convoca-backup-zip"><?php esc_html_e( 'Archivo ZIP de copia', 'convoca-core' ); ?></label>
+							<input type="file" id="convoca-backup-zip" name="backup_zip" accept=".zip" required style="width:100%;">
 						</div>
 						<button type="submit" class="convoca-btn convoca-btn-primary">🔍 <?php esc_html_e( 'Validar archivo y previsualizar', 'convoca-core' ); ?></button>
 					</form>
@@ -126,11 +128,11 @@ class Admin_Backup {
 
 					<h3 style="margin-bottom:15px;"><?php esc_html_e( 'Contenido Detectado', 'convoca-core' ); ?></h3>
 					<table class="wp-list-table widefat fixed striped" style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
-						<thead><tr><th style="width:40px;padding:12px;text-align:center;"><input type="checkbox" id="select-all-entities" checked></th><th style="padding:12px;"><?php esc_html_e( 'Entidad', 'convoca-core' ); ?></th><th style="padding:12px;"><?php esc_html_e( 'Registros', 'convoca-core' ); ?></th></tr></thead>
+						<thead><tr><th scope="col" style="width:40px;padding:12px;text-align:center;"><input type="checkbox" id="select-all-entities" aria-label="<?php esc_attr_e( 'Seleccionar todas las entidades', 'convoca-core' ); ?>" checked></th><th scope="col" style="padding:12px;"><?php esc_html_e( 'Entidad', 'convoca-core' ); ?></th><th scope="col" style="padding:12px;"><?php esc_html_e( 'Registros', 'convoca-core' ); ?></th></tr></thead>
 						<tbody>
 							<?php foreach ( $preview['entities'] as $key => $info ) : ?>
 							<tr>
-								<td style="padding:12px;text-align:center;"><input type="checkbox" name="entities[]" value="<?php echo esc_attr( $key ); ?>" checked></td>
+								<td style="padding:12px;text-align:center;"><input type="checkbox" name="entities[]" value="<?php echo esc_attr( $key ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: entity name. */ __( 'Incluir %s', 'convoca-core' ), $info['label'] ) ); ?>" checked></td>
 								<td style="padding:12px;"><strong><?php echo esc_html( $info['label'] ); ?></strong></td>
 								<td style="padding:12px;"><?php echo (int) $info['count']; ?> registros</td>
 							</tr>
@@ -140,7 +142,7 @@ class Admin_Backup {
 
 					<div style="margin-top:30px;display:flex;gap:15px;align-items:center;">
 						<button type="submit" class="convoca-btn convoca-btn--danger" style="padding:12px 30px;" onclick="return confirm('<?php echo esc_js( __( '¿Confirmas la importación de los datos seleccionados?', 'convoca-core' ) ); ?>');">✅ <?php esc_html_e( 'Ejecutar Importación', 'convoca-core' ); ?></button>
-						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_import_cancel' ), 'convoca_import_cancel' ) ); ?>" style="color:#64748b;text-decoration:none;font-weight:500;"><?php esc_html_e( 'Cancelar y borrar temporal', 'convoca-core' ); ?></a>
+						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=convoca_import_cancel' ), 'convoca_import_cancel' ) ); ?>" style="color:#50575e;text-decoration:none;font-weight:500;"><?php esc_html_e( 'Cancelar y borrar temporal', 'convoca-core' ); ?></a>
 					</div>
 				</form>
 			</div>

@@ -294,7 +294,7 @@ function site_stats(): array {
 		$years         = max( 1, $year - (int) get_the_date( 'Y', $oldest[0] ) );
 		$stats['anos'] = array(
 			'value' => (string) number_format_i18n( $years ),
-			'label' => __( 'Años de trabajo', 'convoca-core' ),
+			'label' => _n( 'Año de trabajo', 'Años de trabajo', $years, 'convoca-core' ),
 		);
 	}
 

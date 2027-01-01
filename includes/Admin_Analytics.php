@@ -520,7 +520,7 @@ class Admin_Analytics {
 		}
 		if ( $all_zero && ! empty( $datasets ) ) {
 			$height = $opts['height'] ?? '200px';
-			return '<div class="conv-chart-empty" style="height:' . esc_attr( $height ) . ';display:flex;align-items:center;justify-content:center;color:#999;font-style:italic;border:1px dashed #dcdcde;border-radius:8px;">'
+			return '<div class="conv-chart-empty" style="height:' . esc_attr( $height ) . ';display:flex;align-items:center;justify-content:center;color:#50575e;font-style:italic;border:1px dashed #dcdcde;border-radius:8px;">'
 				. esc_html__( 'Sin datos todavía', 'convoca-core' ) . '</div>';
 		}
 
@@ -547,7 +547,10 @@ class Admin_Analytics {
 				'responsive'          => true,
 				'maintainAspectRatio' => true,
 				'plugins'             => array(
-					'legend' => array( 'display' => count( $datasets ) > 1 || $type === 'pie' ),
+					// La leyenda también en los `doughnut` de un solo dataset (issue #166): el
+					// anillo de «Inscripciones por estado» tiene cuatro categorías y sin leyenda
+					// no hay forma de saber qué color es cada una.
+					'legend' => array( 'display' => count( $datasets ) > 1 || in_array( $type, array( 'pie', 'doughnut' ), true ) ),
 				),
 				'scales'              => ( $type !== 'pie' && $type !== 'doughnut' ) ? array(
 					'y' => array( 'beginAtZero' => true ),
@@ -562,9 +565,30 @@ class Admin_Analytics {
 		$extra_css = $opts['css'] ?? '';
 		$height    = $opts['height'] ?? '200px';
 
+		// Alternativa accesible del gráfico (issue #166): el `aria-label` resume los datos en texto
+		// (etiqueta y valor de cada punto), así que un lector de pantalla no anuncia solo «canvas».
+		$resumen = array();
+		foreach ( $datasets as $ds ) {
+			$valores = (array) ( $ds['data'] ?? array() );
+			$pares   = array();
+			foreach ( $valores as $indice => $valor ) {
+				$nombre  = isset( $labels[ $indice ] ) ? (string) $labels[ $indice ] : (string) $indice;
+				$pares[] = $nombre . ' ' . (string) $valor;
+			}
+			$etiqueta_ds = isset( $ds['label'] ) && '' !== (string) $ds['label'] ? (string) $ds['label'] . ': ' : '';
+			$resumen[]   = $etiqueta_ds . implode( ', ', $pares );
+		}
+		$aria_label = isset( $opts['aria_label'] ) && '' !== (string) $opts['aria_label']
+			? (string) $opts['aria_label']
+			: sprintf(
+				/* translators: %s: summary of the chart data (labels and values). */
+				__( 'Gráfico: %s', 'convoca-core' ),
+				implode( '. ', $resumen )
+			);
+
 		// Heredoc prohibido por PCP. HTML construido por líneas con wp_json_encode
 		// ya aplicado a los datos (escape contexto JS) y esc_attr/esc_js en el resto.
-		$out  = '<canvas id="' . esc_attr( $canvas_id ) . '" style="height:' . esc_attr( $height ) . ';width:100%;' . esc_attr( $extra_css ) . '"></canvas>' . "\n";
+		$out  = '<canvas id="' . esc_attr( $canvas_id ) . '" role="img" aria-label="' . esc_attr( $aria_label ) . '" style="height:' . esc_attr( $height ) . ';width:100%;' . esc_attr( $extra_css ) . '"></canvas>' . "\n";
 		$out .= "<script>\n";
 		$out .= "document.addEventListener('DOMContentLoaded', function() {\n";
 		$out .= "    var ctx = document.getElementById('" . esc_js( $canvas_id ) . "');\n";
@@ -642,8 +666,10 @@ class Admin_Analytics {
 		$out .= '<ul style="margin:0;padding-left:18px;">';
 
 		foreach ( $items as $item ) {
-			$out .= '<li style="margin:4px 0;">';
-			$out .= '<a href="' . esc_url( $item['url'] ) . '">';
+			$out .= '<li style="margin:6px 0;">';
+			// Objetivo de 24×24 px (WCAG 2.5.8, core#182): el enlace tiene altura de línea de 24 px
+			// y sigue partiendo en varias líneas a 320 px gracias a `max-width:100%`.
+			$out .= '<a href="' . esc_url( $item['url'] ) . '" style="display:inline-block;min-height:24px;line-height:24px;max-width:100%;">';
 			$out .= '<strong>' . esc_html( (string) $item['cuenta'] ) . '</strong> ' . esc_html( $item['texto'] );
 			$out .= '</a>';
 			$out .= '</li>';

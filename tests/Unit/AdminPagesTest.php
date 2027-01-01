@@ -162,6 +162,21 @@ final class AdminPagesTest extends TestCase {
 	}
 
 	/**
+	 * La pantalla de Registros pinta la tabla de verdad (regresión #181): el `display()` va
+	 * dentro de PHP y envuelto en `.convoca-logs`. Sin `<?php`, la plantilla imprimía el código
+	 * como texto y la tabla, los filtros y el modal se quedaban sin contenido.
+	 */
+	public function test_el_registro_pinta_la_tabla_y_no_el_codigo_php(): void {
+		$GLOBALS['_test_caps'] = array( 'manage_convoca_logs' => true );
+
+		$html = $this->pintar( 'Convoca\\Core\\convoca_logs_page' );
+
+		$this->assertStringContainsString( 'La vista de logs requiere el panel de administración.', $html, 'display() se ejecuta dentro de PHP' );
+		$this->assertStringNotContainsString( '$table->display();', $html, 'el código PHP no se imprime como texto' );
+		$this->assertMatchesRegularExpression( '/<div class="convoca-logs">\s*<div class="notice notice-warning">/', $html, 'la salida de la tabla va dentro de su contenedor' );
+	}
+
+	/**
 	 * **La retención se guarda saneada**, no como texto: son días, no comentarios.
 	 */
 	public function test_la_retencion_se_guarda_saneada(): void {
@@ -275,5 +290,191 @@ final class AdminPagesTest extends TestCase {
 		$this->assertStringContainsString( 'filter_level=error', $html );
 		$this->assertStringContainsString( 'filter_date_from=2026-10-01', $html );
 		$this->assertStringContainsString( 's=acceso', $html );
+	}
+
+	/**
+	 * Guardar la retención deja aviso visible (issue #174).
+	 */
+	public function test_guardar_retencion_deja_aviso(): void {
+		$GLOBALS['_test_caps'] = array( 'manage_convoca_logs' => true );
+		$_POST['convoca_log_retention_save'] = '1';
+		$_POST['_wpnonce']                   = 'bueno';
+		$_POST['retention_info']             = '14';
+		$_POST['retention_warning']          = '30';
+		$_POST['retention_error']            = '90';
+
+		$html = $this->pintar( 'Convoca\\Core\\convoca_logs_page' );
+
+		unset( $_POST['convoca_log_retention_save'], $_POST['_wpnonce'], $_POST['retention_info'], $_POST['retention_warning'], $_POST['retention_error'] );
+		$this->assertStringContainsString( 'Retención guardada.', $html );
+	}
+
+	/**
+	 * El modal de detalle es un diálogo modal con nombre, cierre con Escape, foco atrapado y
+	 * devuelto al disparador (issue #165).
+	 */
+	public function test_el_modal_de_detalle_es_un_dialogo_accesible(): void {
+		$GLOBALS['_test_caps'] = array( 'manage_convoca_logs' => true );
+
+		$html = $this->pintar( 'Convoca\\Core\\convoca_logs_page' );
+
+		$this->assertStringContainsString( 'role="dialog"', $html );
+		$this->assertStringContainsString( 'aria-modal="true"', $html );
+		$this->assertStringContainsString( 'aria-labelledby="conv-log-modal-title"', $html );
+		$this->assertStringContainsString( 'id="conv-log-modal-title"', $html, 'el nombre accesible apunta al título' );
+		$this->assertStringContainsString( 'id="conv-log-modal-close"', $html );
+		// El manejador de teclado: Escape cierra, Tab atrapa el foco y se devuelve al disparador.
+		$this->assertStringContainsString( "e.key === 'Escape'", $html );
+		$this->assertStringContainsString( "e.key === 'Tab'", $html );
+		$this->assertStringContainsString( 'disparador.focus()', $html );
+		$this->assertStringNotContainsString( 'onclick="this.style.display=\'none\'"', $html, 'sin onclick inline en el fondo' );
+	}
+
+	/**
+	 * Enviar «Filtrar» (formulario POST) redirige a la misma pantalla con los filtros en la URL
+	 * (issue #163), y la redirección va en `admin_init` —antes de que WordPress imprima las
+	 * cabeceras—: desde el render callback `wp_safe_redirect()` fallaba con «headers already
+	 * sent» y el `exit` dejaba la pantalla en blanco (core#163, ronda 3).
+	 */
+	public function test_enviar_filtros_redirige_con_los_filtros_en_la_url(): void {
+		\Convoca\Core\convoca_logs_enganchar_redireccion();
+		$this->assertContains(
+			'Convoca\\Core\\convoca_logs_redirigir_filtros',
+			(array) ( $GLOBALS['_wp_hooks']['admin_init'] ?? array() ),
+			'la redirección de filtros se engancha en admin_init, antes de las cabeceras'
+		);
+		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/admin-appearance.php' );
+		$this->assertMatchesRegularExpression(
+			'/^convoca_logs_enganchar_redireccion\(\);$/m',
+			$fuente,
+			'y se llama al cargar el fichero: si se quita, en WordPress no se engancha nada'
+		);
+
+		$GLOBALS['_test_caps']     = array( 'manage_convoca_logs' => true );
+		$GLOBALS['_wp_redirects']  = array();
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_GET['page']              = 'conv-logs-central';
+		$_POST                     = array(
+			'page'             => 'conv-logs-central',
+			'filter_action'    => 'Filtrar',
+			'filter_level'     => 'error',
+			'filter_context'   => 'Core/Lock',
+			'filter_date_from' => '2026-12-01',
+			'filter_date_to'   => '2026-12-31',
+			's'                => 'acceso',
+			'action'           => '-1',
+		);
+
+		try {
+			\Convoca\Core\convoca_logs_redirigir_filtros();
+			$this->fail( 'tenía que redirigir a la URL con los filtros' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertStringContainsString( 'wp_safe_redirect', $e->getMessage() );
+		} finally {
+			unset( $_SERVER['REQUEST_METHOD'], $_GET['page'] );
+			$_POST = array();
+		}
+
+		$url = (string) ( $GLOBALS['_wp_redirects'][0]['url'] ?? '' );
+		$this->assertStringContainsString( 'page=conv-logs-central', $url );
+		$this->assertStringContainsString( 'filter_level=error', $url );
+		$this->assertStringContainsString( 'filter_context=Core%2FLock', $url );
+		$this->assertStringContainsString( 'filter_date_from=2026-12-01', $url );
+		$this->assertStringContainsString( 'filter_date_to=2026-12-31', $url );
+		$this->assertStringContainsString( 's=acceso', $url );
+	}
+
+	/**
+	 * El render de Registros no redirige aunque el POST traiga filtros: a esas alturas las
+	 * cabeceras ya están enviadas y era justo lo que dejaba la pantalla en blanco (core#163).
+	 */
+	public function test_la_pantalla_de_registros_no_redirige_durante_el_render(): void {
+		$GLOBALS['_test_caps']    = array( 'manage_convoca_logs' => true );
+		$GLOBALS['_wp_redirects'] = array();
+		$_GET['page']             = 'conv-logs-central';
+		$_POST                    = array(
+			'page'          => 'conv-logs-central',
+			'filter_action' => 'Filtrar',
+			'filter_level'  => 'error',
+			'action'        => '-1',
+		);
+
+		try {
+			$html = $this->pintar( 'Convoca\\Core\\convoca_logs_page' );
+		} finally {
+			unset( $_GET['page'] );
+			$_POST = array();
+		}
+
+		$this->assertSame( array(), $GLOBALS['_wp_redirects'], 'el render no intenta redirigir con las cabeceras enviadas' );
+		$this->assertStringContainsString( 'convoca-logs', $html, 'y la pantalla se pinta entera' );
+	}
+
+	/**
+	 * La redirección de filtros solo actúa en Registros y con permiso: en otra pantalla no
+	 * hace nada, y el borrado masivo o guardar la retención siguen su curso sin redirigir.
+	 */
+	public function test_la_redireccion_de_filtros_solo_actua_en_registros(): void {
+		$GLOBALS['_test_caps']    = array( 'manage_convoca_logs' => true );
+		$GLOBALS['_wp_redirects'] = array();
+		$_POST                    = array(
+			'filter_action' => 'Filtrar',
+			'filter_level'  => 'error',
+			's'             => 'acceso',
+			'action'        => '-1',
+		);
+
+		try {
+			$_GET['page'] = 'conv-dashboard';
+			\Convoca\Core\convoca_logs_redirigir_filtros();
+			$this->assertSame( array(), $GLOBALS['_wp_redirects'], 'otra pantalla no redirige' );
+
+			$_GET['page']      = 'conv-logs-central';
+			$GLOBALS['_test_caps'] = array(
+				'manage_convoca_logs' => false,
+				'manage_options'      => false,
+			);
+			\Convoca\Core\convoca_logs_redirigir_filtros();
+			$this->assertSame( array(), $GLOBALS['_wp_redirects'], 'sin permiso no redirige: la pantalla niega el acceso' );
+
+			$GLOBALS['_test_caps'] = array( 'manage_convoca_logs' => true );
+			$_POST['action']       = 'delete';
+			$_POST['log_ids']      = array( '5' );
+			\Convoca\Core\convoca_logs_redirigir_filtros();
+			$this->assertSame( array(), $GLOBALS['_wp_redirects'], 'el borrado masivo no redirige' );
+
+			$_POST = array(
+				'convoca_log_retention_save' => '1',
+				'retention_info'             => '7',
+			);
+			\Convoca\Core\convoca_logs_redirigir_filtros();
+			$this->assertSame( array(), $GLOBALS['_wp_redirects'], 'guardar la retención no redirige' );
+		} finally {
+			unset( $_GET['page'] );
+			$_POST = array();
+		}
+	}
+
+	/**
+	 * Buscar también es un envío de filtros (campo `s`), pero una acción en bloque no: el
+	 * borrado masivo conserva sus casillas marcadas y no se redirige.
+	 */
+	public function test_el_borrado_masivo_no_se_confunde_con_los_filtros(): void {
+		$_POST = array( 'filter_action' => 'Filtrar', 'action' => '-1' );
+		$this->assertTrue( \Convoca\Core\convoca_logs_es_envio_de_filtros(), 'filtrar redirige' );
+
+		$_POST = array( 's' => 'acceso' );
+		$this->assertTrue( \Convoca\Core\convoca_logs_es_envio_de_filtros(), 'buscar redirige' );
+
+		$_POST = array( 'action' => 'delete', 'log_ids' => array( '5' ), 's' => 'acceso' );
+		$this->assertFalse( \Convoca\Core\convoca_logs_es_envio_de_filtros(), 'borrar no redirige' );
+
+		$_POST = array( 'action' => 'purge_30', 'filter_level' => 'error', 's' => 'acceso' );
+		$this->assertFalse( \Convoca\Core\convoca_logs_es_envio_de_filtros(), 'purgar no redirige' );
+
+		$_POST = array( 'convoca_log_retention_save' => '1', 'retention_info' => '7' );
+		$this->assertFalse( \Convoca\Core\convoca_logs_es_envio_de_filtros(), 'guardar retención no es filtrar' );
+
+		$_POST = array();
 	}
 }

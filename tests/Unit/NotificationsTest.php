@@ -248,6 +248,14 @@ final class NotificationsTest extends TestCase {
 		$titulo = (string) ( is_array( $nodos['conv-notifications'] ) ? ( $nodos['conv-notifications']['title'] ?? '' ) : ( $nodos['conv-notifications']->title ?? '' ) );
 		$this->assertStringContainsString( 'conv-bell-count', $titulo );
 		$this->assertStringContainsString( 'conv-bell-has-unread', $titulo );
+
+		// Accesible con teclado (issue #175): enlace enfocable con nombre y emoji oculto.
+		$nodo = $nodos['conv-notifications'];
+		$href = is_array( $nodo ) ? ( $nodo['href'] ?? '' ) : ( $nodo->href ?? '' );
+		$this->assertNotSame( '', (string) $href, 'con href es un <a> enfocable en la barra' );
+		$this->assertStringContainsString( 'screen-reader-text', $titulo );
+		$this->assertStringContainsString( 'Notificaciones (1)', $titulo, 'nombre accesible con contador' );
+		$this->assertStringContainsString( 'aria-hidden="true"', $titulo, 'el emoji no se anuncia' );
 	}
 
 	/**

@@ -126,4 +126,48 @@ class EmailLayoutRenderTest extends TestCase {
 		$this->assertStringContainsString( 'href="https://example.org/panel/"', $html );
 		$this->assertStringContainsString( 'Ir al panel', $html );
 	}
+
+	/**
+	 * Sin logo, la marca en texto no es un encabezado y no hereda el `max-width` del logo
+	 * (issue #172): un solo H1 por correo, el del contenido, y el nombre sin partir.
+	 */
+	public function test_sin_logo_hay_un_solo_h1_y_la_marca_no_es_titular(): void {
+		$html = Email_Layout::render( '<h1>Tu inscripción está confirmada</h1><p>Hola</p>', 'Confirmación' );
+
+		$this->assertSame( 1, substr_count( $html, '<h1' ), 'un solo H1, el del contenido' );
+		$this->assertSame( 1, preg_match( '#<td class="email-header">(.*?)</td>#s', $html, $m ) );
+		$this->assertStringContainsString( '<p style="', $m[1], 'la marca en texto es un párrafo' );
+		$this->assertStringNotContainsString( 'max-width', $m[1], 'la marca en texto no hereda el max-width del logo' );
+	}
+
+	/**
+	 * El pie cumple contraste AA sobre su fondo y sus enlaces van subrayados (issue #172).
+	 */
+	public function test_el_pie_cumple_contraste_y_sus_enlaces_van_subrayados(): void {
+		$html = Email_Layout::render( '<p>Contenido</p>', 'Asunto' );
+
+		$this->assertSame( 1, preg_match( '/\.email-footer\{[^}]*color:(#[0-9a-f]{6})/i', $html, $m ) );
+		$this->assertNotSame( '#94a3b8', strtolower( $m[1] ), '#94a3b8 sobre #faf8f6 era 2,42:1' );
+		$this->assertGreaterThanOrEqual( 4.5, $this->ratio( $m[1], '#faf8f6' ), 'el pie se lee' );
+		$this->assertMatchesRegularExpression( '/\.email-footer a\{[^}]*text-decoration:underline/', $html );
+	}
+
+	/** Luminancia relativa según WCAG 2.x. */
+	private function luminancia( string $hex ): float {
+		$hex = ltrim( $hex, '#' );
+		$c   = array();
+		foreach ( array( 0, 2, 4 ) as $i ) {
+			$v   = hexdec( substr( $hex, $i, 2 ) ) / 255;
+			$c[] = $v <= 0.03928 ? $v / 12.92 : pow( ( $v + 0.055 ) / 1.055, 2.4 );
+		}
+
+		return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+	}
+
+	private function ratio( string $a, string $b ): float {
+		$la = $this->luminancia( $a );
+		$lb = $this->luminancia( $b );
+
+		return ( max( $la, $lb ) + 0.05 ) / ( min( $la, $lb ) + 0.05 );
+	}
 }

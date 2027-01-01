@@ -53,8 +53,9 @@ class Site_Settings {
 	 * @return void
 	 */
 	public static function add_page(): void {
+		// Oculta (padre ''): se llega desde el índice «Sistema» (core#162).
 		add_submenu_page(
-			'convoca-core',
+			'',
 			__( 'Sitio', 'convoca-core' ),
 			__( 'Sitio', 'convoca-core' ),
 			'manage_options',

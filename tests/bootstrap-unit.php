@@ -252,6 +252,7 @@ if (!function_exists('_x')) { function _x($t, $c, $d = 'default') { return $t; }
 if (!function_exists('esc_html')) { function esc_html($t) { return htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8'); } }
 if (!function_exists('esc_attr')) { function esc_attr($t) { return htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8'); } }
 if (!function_exists('esc_url')) { function esc_url($u) { return filter_var($u, FILTER_SANITIZE_URL); } }
+if (!function_exists('esc_textarea')) { function esc_textarea($t) { return htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8'); } }
 if (!function_exists('_n')) { function _n($s, $p, $n, $d = 'default') { return 1 === (int) $n ? $s : $p; } }
 if (!function_exists('esc_html__')) { function esc_html__($t, $d = 'default') { return $t; } }
 if (!function_exists('esc_attr__')) { function esc_attr__($t, $d = 'default') { return $t; } }
@@ -1367,6 +1368,20 @@ if (!function_exists('nocache_headers')) {
         $GLOBALS['_wp_stores']['nocache'] = ($GLOBALS['_wp_stores']['nocache'] ?? 0) + 1;
     }
 }
+// Volcado de reglas de reescritura: se apunta la llamada y si fue dura, para poder afirmar el arreglo
+// de `/.well-known/convoca-license.txt` (core#157).
+if (!function_exists('flush_rewrite_rules')) {
+    function flush_rewrite_rules($hard = true) {
+        $GLOBALS['_wp_stores']['flush_rewrite_rules'][] = (bool) $hard;
+        return true;
+    }
+}
+if (!function_exists('add_rewrite_rule')) {
+    function add_rewrite_rule($regex, $query = '', $after = 'bottom') {
+        $GLOBALS['_wp_stores']['rewrite_rules_anadidas'][] = array('regex' => (string) $regex, 'query' => (string) $query, 'after' => (string) $after);
+        return true;
+    }
+}
 if (!function_exists('wp_redirect')) { function wp_redirect($u) {} }
 if (!function_exists('wp_die')) {
     /**
@@ -1380,7 +1395,6 @@ if (!function_exists('wp_die')) {
     }
 }
 if (!function_exists('wp_cache_delete')) { function wp_cache_delete($k, $g = '') { return true; } }
-if (!function_exists('flush_rewrite_rules')) { function flush_rewrite_rules() {} }
 
 // --- WP_Error ---
 if (!class_exists('WP_Error')) {

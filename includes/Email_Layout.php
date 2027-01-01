@@ -83,8 +83,11 @@ class Email_Layout {
 		$header_border    = '4px solid ' . $accent_color;
 		$header_text_dark = 'light' === $theme ? $header_text : '#1d2327';
 
-		$logo_style = 'max-width:180px;height:auto;display:block;margin:0 auto;color:' . $header_text . ';';
-		$logo_html  = Utils::get_branding_html( 'email', '', $logo_style );
+		$logo_style = 'max-width:180px;height:auto;display:block;margin:0 auto;';
+		// La marca en texto no hereda el `max-width` del logo (issue #172): sin él, el nombre
+		// del sitio se pinta como una línea de texto y no como titular partido en dos.
+		$marca_texto = 'margin:0;color:' . $header_text . ';font-size:20px;font-weight:700;';
+		$logo_html   = Utils::get_branding_html( 'email', '', $logo_style, $marca_texto );
 
 		// Convert plain text line breaks to <p> if body has no HTML tags.
 		if ( $body === wp_strip_all_tags( $body ) ) {
@@ -150,8 +153,8 @@ img{display:block;border:0;height:auto;line-height:100%;outline:none;text-decora
 /* ── Badge / highlight ────────────────────────── */
 .email-badge{display:inline-block;background:<?php echo esc_attr( $accent_color ); ?>20;color:#320028;padding:4px 12px;border-radius:20px;font-size:14px;font-weight:600}
 /* ── Footer ─────────────────────────────────────── */
-.email-footer{background:#faf8f6;padding:24px 32px;text-align:center;font-size:12px;color:#94a3b8;line-height:1.6;border-top:1px solid #f0eae6}
-.email-footer a{color:<?php echo esc_attr( $accent_color ); ?>;text-decoration:none}
+.email-footer{background:#faf8f6;padding:24px 32px;text-align:center;font-size:12px;color:#57534e;line-height:1.6;border-top:1px solid #f0eae6}
+.email-footer a{color:<?php echo esc_attr( $accent_color ); ?>;text-decoration:underline}
 /* ── Responsive ─────────────────────────────────── */
 @media only screen and (max-width:480px){
 .email-body{padding:24px 16px!important}

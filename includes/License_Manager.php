@@ -177,6 +177,20 @@ class License_Manager {
 	}
 
 	/**
+	 * Etiqueta legible del tipo de licencia (issue #168): «unlimited» se leía tal cual en la pantalla.
+	 *
+	 * @param string $type Tipo guardado (`unlimited`, `free`…).
+	 */
+	public static function type_label( string $type ): string {
+		return match ( $type ) {
+			'unlimited' => __( 'Ilimitada', 'convoca-core' ),
+			'free'      => __( 'Gratuita', 'convoca-core' ),
+			'limited'   => __( 'Limitada', 'convoca-core' ),
+			default     => ucfirst( $type ),
+		};
+	}
+
+	/**
 	 * Validate license key against remote API.
 	 *
 	 * @param string $key License key.
@@ -451,18 +465,18 @@ class License_Manager {
 		$has_pro  = $license['status'] === 'active';
 		?>
 		<div class="wrap">
-			<h1>🔑 <?php esc_html_e( 'Licencia Convoca', 'convoca-core' ); ?></h1>
+			<h1><?php esc_html_e( 'Licencia Convoca', 'convoca-core' ); ?></h1>
 
-			<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;">
+			<div class="conv-license-grid">
 				<!-- License status card -->
 				<div style="background:#fff;border-radius:12px;padding:25px;box-shadow:0 2px 8px rgba(0,0,0,0.06);border:1px solid #e2e8f0;">
-					<h2 style="margin-top:0;font-size:18px;">📋 <?php esc_html_e( 'Estado de la licencia', 'convoca-core' ); ?></h2>
+					<h2 style="margin-top:0;font-size:18px;"><?php esc_html_e( 'Estado de la licencia', 'convoca-core' ); ?></h2>
 					<table style="width:100%;border-collapse:collapse;">
 						<tr>
 							<td style="padding:8px 0;font-weight:600;"><?php esc_html_e( 'Estado', 'convoca-core' ); ?></td>
 							<td style="padding:8px 0;">
 								<span style="display:inline-block;padding:3px 12px;border-radius:20px;font-weight:600;font-size:13px;
-									<?php echo $has_pro ? 'background:#d1fae5;color:#065f46;' : 'background:#f1f5f9;color:#64748b;'; ?>">
+									<?php echo $has_pro ? 'background:#d1fae5;color:#065f46;' : 'background:#f1f5f9;color:#475569;'; ?>">
 									<?php echo esc_html( self::get_status_label() ); ?>
 								</span>
 							</td>
@@ -482,7 +496,7 @@ class License_Manager {
 						<?php if ( $license['type'] !== 'free' ) : ?>
 						<tr>
 							<td style="padding:8px 0;font-weight:600;"><?php esc_html_e( 'Tipo', 'convoca-core' ); ?></td>
-							<td style="padding:8px 0;"><?php echo esc_html( $license['type'] ); ?></td>
+							<td style="padding:8px 0;"><?php echo esc_html( self::type_label( (string) $license['type'] ) ); ?></td>
 						</tr>
 						<?php endif; ?>
 					</table>
@@ -491,7 +505,7 @@ class License_Manager {
 				<!-- Activation card -->
 				<div style="background:#fff;border-radius:12px;padding:25px;box-shadow:0 2px 8px rgba(0,0,0,0.06);border:1px solid #e2e8f0;">
 					<?php if ( $has_pro ) : ?>
-						<h2 style="margin-top:0;font-size:18px;">🔓 <?php esc_html_e( 'Licencia activa', 'convoca-core' ); ?></h2>
+						<h2 style="margin-top:0;font-size:18px;"><?php esc_html_e( 'Licencia activa', 'convoca-core' ); ?></h2>
 						<p><?php esc_html_e( 'Tu licencia está activa. Puedes desactivarla para moverla a otro sitio.', 'convoca-core' ); ?></p>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 							<input type="hidden" name="action" value="convoca_deactivate_license">
@@ -507,13 +521,14 @@ class License_Manager {
 							</button>
 						</form>
 					<?php else : ?>
-						<h2 style="margin-top:0;font-size:18px;">🔑 <?php esc_html_e( 'Activar licencia', 'convoca-core' ); ?></h2>
+						<h2 style="margin-top:0;font-size:18px;"><?php esc_html_e( 'Activar licencia', 'convoca-core' ); ?></h2>
 						<p><?php esc_html_e( 'Introduce tu clave de licencia para activar las funcionalidades PRO.', 'convoca-core' ); ?></p>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 							<input type="hidden" name="action" value="convoca_activate_license">
 							<?php wp_nonce_field( 'convoca_activate' ); ?>
 							<p>
-								<input type="text" name="license_key" value="" placeholder="XXXX-XXXX-XXXX-XXXX"
+								<label for="convoca-license-key" style="display:block;font-weight:600;margin-bottom:6px;"><?php esc_html_e( 'Clave de licencia', 'convoca-core' ); ?></label>
+								<input type="text" id="convoca-license-key" name="license_key" value="" placeholder="XXXX-XXXX-XXXX-XXXX"
 									style="width:100%;padding:10px;font-size:16px;font-family:monospace;text-align:center;"
 									maxlength="30" required>
 							</p>
@@ -531,17 +546,17 @@ class License_Manager {
 
 			<!-- Features grid -->
 			<div style="margin-top:30px;">
-				<h2>✨ <?php esc_html_e( 'Funcionalidades', 'convoca-core' ); ?></h2>
+				<h2><?php esc_html_e( 'Funcionalidades', 'convoca-core' ); ?></h2>
 				<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:15px;">
 					<?php
 					foreach ( $features as $key => $label ) :
 						$available = $has_pro && self::has_pro( $key );
 						?>
-					<div style="background:#fff;border-radius:8px;padding:15px;border:1px solid <?php echo $available ? '#bbf7d0' : '#e2e8f0'; ?>;<?php echo $available ? 'background:#f0fdf4;' : 'opacity:0.6;'; ?>">
+					<div style="background:<?php echo $available ? '#f0fdf4' : '#f8fafc'; ?>;border-radius:8px;padding:15px;border:1px <?php echo $available ? 'solid #bbf7d0' : 'dashed #94a3b8'; ?>;">
 						<span style="font-size:1.2rem;"><?php echo $available ? '✅' : '🔒'; ?></span>
 						<span style="font-weight:600;margin-left:8px;"><?php echo esc_html( $label ); ?></span>
 						<?php if ( ! $available ) : ?>
-							<span style="display:block;font-size:11px;color:#94a3b8;margin-top:4px;">PRO</span>
+							<span style="display:block;font-size:11px;color:#475569;margin-top:4px;">PRO</span>
 						<?php endif; ?>
 					</div>
 					<?php endforeach; ?>
