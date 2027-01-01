@@ -33,7 +33,7 @@ class CLI_Site extends \WP_CLI_Command {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp convoca-core sitio claves-legado --claves="_convoca_event_start_date=_viejo_start,_convoca_has_event=_viejo_has"
+	 *     wp convoca-core sitio claves_legado --claves="_convoca_event_start_date=_viejo_start,_convoca_has_event=_viejo_has"
 	 *
 	 * @param array<int, string>    $args       Posicionales (ninguno).
 	 * @param array<string, string> $assoc_args Opciones.
@@ -97,7 +97,7 @@ class CLI_Site extends \WP_CLI_Command {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp convoca-core sitio limpiar-claves-legado
+	 *     wp convoca-core sitio limpiar_claves_legado
 	 *
 	 * @param array<int, string>    $args       Posicionales (ninguno).
 	 * @param array<string, string> $assoc_args Opciones (ninguna).
