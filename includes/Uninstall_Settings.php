@@ -62,6 +62,20 @@ function convoca_maybe_save_uninstall_settings(): void {
 add_action( 'admin_init', 'Convoca\Core\convoca_maybe_save_uninstall_settings' );
 
 /**
+ * Aviso de «ajuste guardado», de una sola vez (issue #179).
+ *
+ * @return void
+ */
+function convoca_uninstall_aviso_guardado(): void {
+	$clave = 'convoca_uninstall_saved_' . get_current_user_id();
+	if ( ! get_transient( $clave ) ) {
+		return;
+	}
+	delete_transient( $clave );
+	echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Ajuste de desinstalación guardado.', 'convoca-core' ) . '</p></div>';
+}
+
+/**
  * Página de ajustes.
  */
 function convoca_uninstall_settings_page(): void {
@@ -71,19 +85,10 @@ function convoca_uninstall_settings_page(): void {
 
 	$conservar     = 1 === (int) get_option( CONVOCA_KEEP_DATA_OPTION, 0 );
 	$por_constante = defined( 'CONVOCA_KEEP_DATA_ON_UNINSTALL' ) && CONVOCA_KEEP_DATA_ON_UNINSTALL;
-	$guardado      = (bool) get_transient( 'convoca_uninstall_saved_' . get_current_user_id() );
-	if ( $guardado ) {
-		delete_transient( 'convoca_uninstall_saved_' . get_current_user_id() );
-	}
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Desinstalación de Convoca', 'convoca-core' ); ?></h1>
-
-		<?php if ( $guardado ) : ?>
-			<div class="notice notice-success is-dismissible">
-				<p><?php esc_html_e( 'Ajuste de desinstalación guardado.', 'convoca-core' ); ?></p>
-			</div>
-		<?php endif; ?>
+		<?php convoca_uninstall_aviso_guardado(); ?>
 
 		<p>
 			<?php esc_html_e( 'Qué debe pasar con los datos cuando se desinstale un plugin de Convoca.', 'convoca-core' ); ?>

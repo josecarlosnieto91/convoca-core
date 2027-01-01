@@ -156,24 +156,37 @@ final class Cola_De_Correo {
 		$operacion = isset( $_GET['operacion'] ) ? sanitize_key( wp_unslash( $_GET['operacion'] ) ) : '';
 		$fila      = isset( $_GET['fila'] ) ? absint( wp_unslash( $_GET['fila'] ) ) : 0;
 		$clase     = $bien ? 'notice-success' : 'notice-error';
+		$texto     = self::texto_de_aviso( $bien, $operacion, $fila );
 
-		if ( 'reintentar' === $operacion && $fila > 0 ) {
-			$texto = $bien
+		echo '<div class="notice ' . esc_attr( $clase ) . ' is-dismissible"><p>' . esc_html( $texto ) . '</p></div>';
+	}
+
+	/**
+	 * Texto del aviso según la operación y el resultado.
+	 *
+	 * @param bool   $bien      Si la acción salió bien.
+	 * @param string $operacion Operación pedida.
+	 * @param int    $fila      Id de la fila.
+	 * @return string
+	 */
+	private static function texto_de_aviso( bool $bien, string $operacion, int $fila ): string {
+		if ( $fila <= 0 || ! in_array( $operacion, array( 'reintentar', 'descartar' ), true ) ) {
+			return $bien ? __( 'Acción completada.', 'convoca-core' ) : __( 'No se pudo completar la acción.', 'convoca-core' );
+		}
+
+		if ( 'reintentar' === $operacion ) {
+			return $bien
 				/* translators: %d: mail queue row id. */
 				? sprintf( __( 'Correo #%d devuelto a la cola para reintentarlo.', 'convoca-core' ), $fila )
 				/* translators: %d: mail queue row id. */
 				: sprintf( __( 'No se pudo reintentar el correo #%d.', 'convoca-core' ), $fila );
-		} elseif ( 'descartar' === $operacion && $fila > 0 ) {
-			$texto = $bien
-				/* translators: %d: mail queue row id. */
-				? sprintf( __( 'Correo #%d descartado: queda marcado como muerto y no se reintenta.', 'convoca-core' ), $fila )
-				/* translators: %d: mail queue row id. */
-				: sprintf( __( 'No se pudo descartar el correo #%d.', 'convoca-core' ), $fila );
-		} else {
-			$texto = $bien ? __( 'Acción completada.', 'convoca-core' ) : __( 'No se pudo completar la acción.', 'convoca-core' );
 		}
 
-		echo '<div class="notice ' . esc_attr( $clase ) . ' is-dismissible"><p>' . esc_html( $texto ) . '</p></div>';
+		return $bien
+			/* translators: %d: mail queue row id. */
+			? sprintf( __( 'Correo #%d descartado: queda marcado como muerto y no se reintenta.', 'convoca-core' ), $fila )
+			/* translators: %d: mail queue row id. */
+			: sprintf( __( 'No se pudo descartar el correo #%d.', 'convoca-core' ), $fila );
 	}
 
 	/**

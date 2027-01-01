@@ -350,7 +350,7 @@ final class AdminTemplatesTest extends TestCase {
 		Admin_Templates::render_page();
 		$html = (string) ob_get_clean();
 		unset( $_POST['convoca_active_tab'] );
-		$this->assertStringContainsString( 'id="tab-link-anexo_voluntariado" data-tab="anexo_voluntariado"' . "\n							aria-selected=\"true\"", $html, 'la pestaña enviada queda activa' );
+		$this->assertMatchesRegularExpression( '/id="tab-link-anexo_voluntariado"\s+data-tab="anexo_voluntariado"\s+aria-selected="true"/', $html, 'la pestaña enviada queda activa' );
 	}
 
 	/**

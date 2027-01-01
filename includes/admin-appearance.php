@@ -442,6 +442,60 @@ function convoca_logs_es_envio_de_filtros(): bool {
 }
 
 /**
+ * Redirige el envío de «Filtrar»/«Buscar» a la misma pantalla con los filtros en GET (issue #163).
+ *
+ * @return void
+ */
+function convoca_logs_redirigir_filtros(): void {
+	if ( ! convoca_logs_es_envio_de_filtros() ) {
+		return;
+	}
+
+	$destino = admin_url( 'admin.php?page=conv-logs-central' );
+	foreach ( convoca_logs_campos_de_filtro() as $clave ) {
+		$valor = sanitize_text_field( wp_unslash( (string) ( $_POST[ $clave ] ?? '' ) ) );
+		if ( '' !== $valor ) {
+			$destino = add_query_arg( $clave, $valor, $destino );
+		}
+	}
+	wp_safe_redirect( $destino );
+	exit;
+}
+
+/**
+ * URL de «Exportar CSV» con los filtros activos (que ya viven en GET).
+ *
+ * @return string
+ */
+function convoca_logs_export_url(): string {
+	$export_args = array( 'action' => 'convoca_export_logs_csv' );
+	foreach ( convoca_logs_campos_de_filtro() as $f ) {
+		if ( isset( $_GET[ $f ] ) && '' !== $_GET[ $f ] ) {
+			$export_args[ $f ] = sanitize_text_field( wp_unslash( $_GET[ $f ] ) );
+		}
+	}
+
+	return wp_nonce_url( add_query_arg( $export_args, admin_url( 'admin-post.php' ) ), 'convoca_export_logs_csv' );
+}
+
+/**
+ * Campos ocultos con los filtros activos dentro del formulario POST de la tabla.
+ *
+ * @return void
+ */
+function convoca_logs_campos_ocultos(): void {
+	foreach ( convoca_logs_campos_de_filtro() as $campo_filtro ) {
+		if ( isset( $_GET[ $campo_filtro ] ) && '' !== $_GET[ $campo_filtro ] ) {
+			printf(
+				'<input type="hidden" name="%1$s" value="%2$s">',
+				esc_attr( $campo_filtro ),
+				esc_attr( sanitize_text_field( wp_unslash( $_GET[ $campo_filtro ] ) ) )
+			);
+		}
+	}
+}
+
+/**
  * Centralized Logs page.
  */
 function convoca_logs_page(): void {
@@ -465,17 +519,7 @@ function convoca_logs_page(): void {
 	// Los filtros viven en la URL (issue #163): al enviar «Filtrar» o «Buscar» se redirige a la
 	// misma pantalla con los filtros en GET. Así la paginación, el orden y el enlace de
 	// «Exportar CSV» los conservan, y la página se puede recargar o compartir.
-	if ( convoca_logs_es_envio_de_filtros() ) {
-		$destino = admin_url( 'admin.php?page=conv-logs-central' );
-		foreach ( convoca_logs_campos_de_filtro() as $clave ) {
-			$valor = sanitize_text_field( wp_unslash( (string) ( $_POST[ $clave ] ?? '' ) ) );
-			if ( '' !== $valor ) {
-				$destino = add_query_arg( $clave, $valor, $destino );
-			}
-		}
-		wp_safe_redirect( $destino );
-		exit;
-	}
+	convoca_logs_redirigir_filtros();
 
 	// [PSR-4] Admin_Logs_List is autoloaded from includes/Admin_Logs_List.php
 	$table = new \Convoca\Core\Admin_Logs_List();
@@ -484,13 +528,7 @@ function convoca_logs_page(): void {
 	$retention = \Convoca\Core\Logger::get_log_retention_days();
 
 	// URL de exportación preservando los filtros actuales (ya en GET tras el redirect de #163).
-	$export_args = array( 'action' => 'convoca_export_logs_csv' );
-	foreach ( convoca_logs_campos_de_filtro() as $f ) {
-		if ( isset( $_GET[ $f ] ) && '' !== $_GET[ $f ] ) {
-			$export_args[ $f ] = sanitize_text_field( wp_unslash( $_GET[ $f ] ) );
-		}
-	}
-	$export_url = wp_nonce_url( add_query_arg( $export_args, admin_url( 'admin-post.php' ) ), 'convoca_export_logs_csv' );
+	$export_url = convoca_logs_export_url();
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Registros del Sistema', 'convoca-core' ); ?></h1>
@@ -541,17 +579,8 @@ function convoca_logs_page(): void {
 		<form method="post" id="convoca-logs-form">
 			<?php wp_nonce_field( 'bulk-logs' ); ?>
 			<input type="hidden" name="page" value="conv-logs-central">
-			<?php
-			foreach ( convoca_logs_campos_de_filtro() as $campo_filtro ) {
-				if ( isset( $_GET[ $campo_filtro ] ) && '' !== $_GET[ $campo_filtro ] ) {
-					printf(
-						'<input type="hidden" name="%1$s" value="%2$s">',
-						esc_attr( $campo_filtro ),
-						esc_attr( sanitize_text_field( wp_unslash( $_GET[ $campo_filtro ] ) ) )
-					);
-				}
-			}
-			$table->search_box( __( 'Buscar en logs', 'convoca-core' ), 'log_search' );
+			<?php convoca_logs_campos_ocultos(); ?>
+			<?php $table->search_box( __( 'Buscar en logs', 'convoca-core' ), 'log_search' ); ?>
 			echo '<div class="convoca-logs">';
 			$table->display();
 			echo '</div>';

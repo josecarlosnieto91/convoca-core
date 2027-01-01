@@ -516,6 +516,55 @@ class Admin_Templates {
 	}
 
 	/**
+	 * Pestaña activa: se conserva tras guardar (issue #170).
+	 *
+	 * @param array<string, array{name: string, content: string}> $templates Plantillas.
+	 * @return string clave de la plantilla activa.
+	 */
+	private static function pestana_activa( array $templates ): string {
+		$activa = isset( $_POST['convoca_active_tab'] ) ? sanitize_key( wp_unslash( (string) $_POST['convoca_active_tab'] ) ) : '';
+		if ( '' === $activa || ! isset( $templates[ $activa ] ) ) {
+			$activa = (string) array_key_first( $templates );
+		}
+
+		return $activa;
+	}
+
+	/**
+	 * Pestañas ARIA y paneles de edición de las plantillas.
+	 *
+	 * @param array<string, array{name: string, content: string}> $templates Plantillas.
+	 * @return void
+	 */
+	private static function render_pestanas( array $templates ): void {
+		$convoca_activa = self::pestana_activa( $templates );
+		?>
+		<input type="hidden" name="convoca_active_tab" id="convoca-active-tab" value="<?php echo esc_attr( $convoca_activa ); ?>">
+
+		<div class="nav-tab-wrapper" role="tablist" aria-label="<?php esc_attr_e( 'Plantillas de documentos', 'convoca-core' ); ?>">
+			<?php foreach ( $templates as $key => $data ) : ?>
+				<button type="button" role="tab" id="tab-link-<?php echo esc_attr( $key ); ?>" data-tab="<?php echo esc_attr( $key ); ?>"
+					aria-selected="<?php echo $key === $convoca_activa ? 'true' : 'false'; ?>"
+					aria-controls="tab-<?php echo esc_attr( $key ); ?>"
+					tabindex="<?php echo $key === $convoca_activa ? '0' : '-1'; ?>"
+					class="nav-tab <?php echo $key === $convoca_activa ? 'nav-tab-active' : ''; ?>">
+					<?php echo esc_html( $data['name'] ); ?>
+				</button>
+			<?php endforeach; ?>
+		</div>
+
+		<div class="template-tabs">
+			<?php foreach ( $templates as $key => $data ) : ?>
+				<div id="tab-<?php echo esc_attr( $key ); ?>" role="tabpanel" aria-labelledby="tab-link-<?php echo esc_attr( $key ); ?>" tabindex="0" class="conv-tab-content" style="<?php echo $key === $convoca_activa ? '' : 'display:none;'; ?> margin-top:20px;">
+					<label for="template_<?php echo esc_attr( $key ); ?>"><strong><?php echo esc_html( sprintf( /* translators: %s: template name. */ __( 'Código HTML de %s', 'convoca-core' ), $data['name'] ) ); ?></strong></label><br><br>
+					<textarea id="template_<?php echo esc_attr( $key ); ?>" name="template[<?php echo esc_attr( $key ); ?>]" rows="25" class="large-text code" style="font-family: monospace; background: #fcfcfc;"><?php echo esc_textarea( $data['content'] ); ?></textarea>
+				</div>
+			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Pinta la página del panel.
 	 *
 	 * @return mixed
@@ -547,35 +596,7 @@ class Admin_Templates {
 
 			<form method="post" action="">
 				<?php wp_nonce_field( 'convoca_save_templates_nonce' ); ?>
-				<?php
-				// Pestaña activa: se conserva tras guardar (issue #170).
-				$convoca_activa = isset( $_POST['convoca_active_tab'] ) ? sanitize_key( wp_unslash( (string) $_POST['convoca_active_tab'] ) ) : '';
-				if ( '' === $convoca_activa || ! isset( $templates[ $convoca_activa ] ) ) {
-					$convoca_activa = (string) array_key_first( $templates );
-				}
-				?>
-				<input type="hidden" name="convoca_active_tab" id="convoca-active-tab" value="<?php echo esc_attr( $convoca_activa ); ?>">
-
-				<div class="nav-tab-wrapper" role="tablist" aria-label="<?php esc_attr_e( 'Plantillas de documentos', 'convoca-core' ); ?>">
-					<?php foreach ( $templates as $key => $data ) : ?>
-						<button type="button" role="tab" id="tab-link-<?php echo esc_attr( $key ); ?>" data-tab="<?php echo esc_attr( $key ); ?>"
-							aria-selected="<?php echo $key === $convoca_activa ? 'true' : 'false'; ?>"
-							aria-controls="tab-<?php echo esc_attr( $key ); ?>"
-							tabindex="<?php echo $key === $convoca_activa ? '0' : '-1'; ?>"
-							class="nav-tab <?php echo $key === $convoca_activa ? 'nav-tab-active' : ''; ?>">
-							<?php echo esc_html( $data['name'] ); ?>
-						</button>
-					<?php endforeach; ?>
-				</div>
-
-				<div class="template-tabs">
-					<?php foreach ( $templates as $key => $data ) : ?>
-						<div id="tab-<?php echo esc_attr( $key ); ?>" role="tabpanel" aria-labelledby="tab-link-<?php echo esc_attr( $key ); ?>" tabindex="0" class="conv-tab-content" style="<?php echo $key === $convoca_activa ? '' : 'display:none;'; ?> margin-top:20px;">
-							<label for="template_<?php echo esc_attr( $key ); ?>"><strong><?php echo esc_html( sprintf( /* translators: %s: template name. */ __( 'Código HTML de %s', 'convoca-core' ), $data['name'] ) ); ?></strong></label><br><br>
-							<textarea id="template_<?php echo esc_attr( $key ); ?>" name="template[<?php echo esc_attr( $key ); ?>]" rows="25" class="large-text code" style="font-family: monospace; background: #fcfcfc;"><?php echo esc_textarea( $data['content'] ); ?></textarea>
-						</div>
-					<?php endforeach; ?>
-				</div>
+				<?php self::render_pestanas( $templates ); ?>
 
 				<p class="submit">
 					<input type="submit" name="convoca_save_templates" id="submit" class="button button-primary" value="<?php echo esc_attr__( 'Guardar Cambios', 'convoca-core' ); ?>">
