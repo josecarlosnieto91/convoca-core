@@ -450,6 +450,7 @@ function convoca_logs_page(): void {
 	}
 
 	// Guardar ajustes de retención por nivel.
+	$aviso_retencion = false;
 	if ( isset( $_POST['convoca_log_retention_save'] ) ) {
 		check_admin_referer( 'convoca_log_retention' );
 		$retention = array(
@@ -458,6 +459,7 @@ function convoca_logs_page(): void {
 			'error'   => absint( wp_unslash( $_POST['retention_error'] ?? 90 ) ),
 		);
 		update_option( 'convoca_log_retention_days', $retention );
+		$aviso_retencion = true;
 	}
 
 	// Los filtros viven en la URL (issue #163): al enviar «Filtrar» o «Buscar» se redirige a la
@@ -492,6 +494,12 @@ function convoca_logs_page(): void {
 	?>
 	<div class="wrap">
 		<h1>📋 <?php esc_html_e( 'Registros del Sistema', 'convoca-core' ); ?></h1>
+		<?php if ( $aviso_retencion ) : ?>
+			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Retención guardada.', 'convoca-core' ); ?></p></div>
+		<?php endif; ?>
+		<?php if ( '' !== $table->aviso ) : ?>
+			<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $table->aviso ); ?></p></div>
+		<?php endif; ?>
 		<?php if ( $table->approx_total ) : ?>
 			<p class="description"><?php esc_html_e( '⚠️ El contador de registros es aproximado para tablas grandes (>10.000 filas). Usa filtros para obtener un recuento exacto.', 'convoca-core' ); ?></p>
 		<?php endif; ?>
@@ -503,11 +511,11 @@ function convoca_logs_page(): void {
 					<?php wp_nonce_field( 'convoca_log_retention' ); ?>
 					<table class="form-table" role="presentation">
 						<tr>
-							<th scope="row"><label for="retention_info"><?php esc_html_e( 'Info (días)', 'convoca-core' ); ?></label></th>
+							<th scope="row"><label for="retention_info"><?php esc_html_e( 'Información (días)', 'convoca-core' ); ?></label></th>
 							<td><input type="number" min="1" max="3650" step="1" id="retention_info" name="retention_info" value="<?php echo esc_attr( (string) $retention['info'] ); ?>"></td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="retention_warning"><?php esc_html_e( 'Warning (días)', 'convoca-core' ); ?></label></th>
+							<th scope="row"><label for="retention_warning"><?php esc_html_e( 'Aviso (días)', 'convoca-core' ); ?></label></th>
 							<td><input type="number" min="1" max="3650" step="1" id="retention_warning" name="retention_warning" value="<?php echo esc_attr( (string) $retention['warning'] ); ?>"></td>
 						</tr>
 						<tr>
@@ -530,7 +538,7 @@ function convoca_logs_page(): void {
 		 * tabla siga mostrando lo mismo después de borrar.
 		 */
 		?>
-		<form method="post">
+		<form method="post" id="convoca-logs-form">
 			<?php wp_nonce_field( 'bulk-logs' ); ?>
 			<input type="hidden" name="page" value="conv-logs-central">
 			<?php
@@ -614,6 +622,25 @@ function convoca_logs_page(): void {
 					e.preventDefault();
 					primero.focus();
 				}
+			}
+		});
+	})();
+	</script>
+	<script>
+	(function(){
+		var form = document.getElementById('convoca-logs-form');
+		if (!form) { return; }
+		form.addEventListener('submit', function(e){
+			var a1 = form.querySelector('select[name="action"]');
+			var a2 = form.querySelector('select[name="action2"]');
+			var accion = (a1 && a1.value !== '-1') ? a1.value : (a2 ? a2.value : '');
+			// Confirmación antes de una acción destructiva (issue #174).
+			if (accion === 'delete' && !window.confirm('<?php echo esc_js( __( '¿Eliminar los registros seleccionados?', 'convoca-core' ) ); ?>')) {
+				e.preventDefault();
+				return;
+			}
+			if (accion === 'purge_30' && !window.confirm('<?php echo esc_js( __( '¿Purgar los registros de más de 30 días?', 'convoca-core' ) ); ?>')) {
+				e.preventDefault();
 			}
 		});
 	})();

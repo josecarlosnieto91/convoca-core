@@ -278,6 +278,23 @@ final class AdminPagesTest extends TestCase {
 	}
 
 	/**
+	 * Guardar la retención deja aviso visible (issue #174).
+	 */
+	public function test_guardar_retencion_deja_aviso(): void {
+		$GLOBALS['_test_caps'] = array( 'manage_convoca_logs' => true );
+		$_POST['convoca_log_retention_save'] = '1';
+		$_POST['_wpnonce']                   = 'bueno';
+		$_POST['retention_info']             = '14';
+		$_POST['retention_warning']          = '30';
+		$_POST['retention_error']            = '90';
+
+		$html = $this->pintar( 'Convoca\\Core\\convoca_logs_page' );
+
+		unset( $_POST['convoca_log_retention_save'], $_POST['_wpnonce'], $_POST['retention_info'], $_POST['retention_warning'], $_POST['retention_error'] );
+		$this->assertStringContainsString( 'Retención guardada.', $html );
+	}
+
+	/**
 	 * El modal de detalle es un diálogo modal con nombre, cierre con Escape, foco atrapado y
 	 * devuelto al disparador (issue #165).
 	 */

@@ -196,7 +196,54 @@ final class AdminLogsListTest extends TestCase {
 	}
 
 	/**
-	 * Y un nombre accesible con la fecha del registro (issue #164): axe marcaba 40 casillas sin
+	 * Y nombre accesible con la fecha del registro (issue #164): axe marcaba 40 casillas sin
+	 * etiqueta.
+	 */
+	public function test_las_cabeceras_dicen_lo_que_contienen(): void {
+		$columnas = $this->lista->get_columns();
+
+		$this->assertSame( 'Contexto', $columnas['context'], 'no son plugins (issue #174)' );
+		$this->assertSame( 'Objeto', $columnas['object_id'], 'sin «ID Objeto»' );
+	}
+
+	/**
+	 * Los niveles se traducen al pintarlos (los valores en la base siguen en inglés).
+	 */
+	public function test_los_niveles_se_pintan_en_castellano(): void {
+		$this->assertStringContainsString( 'Aviso', $this->columna( 'column_level', $this->fila( array( 'level' => 'warning' ) ) ) );
+		$this->assertStringContainsString( 'Información', $this->columna( 'column_level', $this->fila( array( 'level' => 'info' ) ) ) );
+		$this->assertStringContainsString( 'Éxito', $this->columna( 'column_level', $this->fila( array( 'level' => 'success' ) ) ) );
+	}
+
+	/**
+	 * El contador aproximado solo se marca en tablas grandes de verdad (issue #174).
+	 */
+	public function test_el_contador_aproximado_solo_en_tablas_grandes(): void {
+		$GLOBALS['_wp_stores']['get_var'] = '132';
+		$this->lista->prepare_items();
+		$this->assertFalse( $this->lista->approx_total, 'con 132 filas el contador es exacto' );
+
+		$GLOBALS['_wp_stores']['get_var'] = '50000';
+		$otra                             = new Admin_Logs_List();
+		$otra->prepare_items();
+		$this->assertTrue( $otra->approx_total, 'por encima de 10.000 sí es aproximado' );
+	}
+
+	/**
+	 * Borrar deja acuse con el número de filas (issue #174).
+	 */
+	public function test_borrar_deja_acuse_con_el_numero_de_filas(): void {
+		$_REQUEST['action'] = 'delete';
+		$_POST['log_ids']   = array( '5', '6' );
+
+		$this->lista->process_bulk_action();
+
+		$this->assertStringContainsString( 'registro', $this->lista->aviso );
+		$this->assertMatchesRegularExpression( '/\d+/', $this->lista->aviso, 'dice cuántos' );
+	}
+
+	/**
+	 * Y nombre accesible con la fecha del registro (issue #164): axe marcaba 40 casillas sin
 	 * etiqueta.
 	 */
 	public function test_la_casilla_tiene_nombre_accesible(): void {

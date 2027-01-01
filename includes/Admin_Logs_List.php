@@ -40,6 +40,13 @@ class Admin_Logs_List extends \WP_List_Table {
 	 */
 	public $approx_total = false;
 
+	/**
+	 * Aviso de la última acción masiva (cuántos registros se borraron), para pintarlo arriba.
+	 *
+	 * @var string
+	 */
+	public $aviso = '';
+
 	public function __construct() {
 		parent::__construct(
 			array(
@@ -56,10 +63,10 @@ class Admin_Logs_List extends \WP_List_Table {
 			'cb'         => __( '<input type="checkbox">', 'convoca-core' ),
 			'created_at' => __( 'Fecha', 'convoca-core' ),
 			'level'      => __( 'Nivel', 'convoca-core' ),
-			'context'    => __( 'Plugin', 'convoca-core' ),
+			'context'    => __( 'Contexto', 'convoca-core' ),
 			'message'    => __( 'Mensaje', 'convoca-core' ),
 			'user_id'    => __( 'Usuario', 'convoca-core' ),
-			'object_id'  => __( 'ID Objeto', 'convoca-core' ),
+			'object_id'  => __( 'Objeto', 'convoca-core' ),
 		);
 	}
 
@@ -222,12 +229,19 @@ class Admin_Logs_List extends \WP_List_Table {
 		$where_clause = implode( ' AND ', $where );
 		$offset       = ( $page - 1 ) * $per_page;
 
-		// Optimization: approximate count from information_schema when no filters.
+		// El contador aproximado de `information_schema` solo se usa en tablas grandes de verdad
+		// (issue #174): con 132 filas aparecía el aviso permanente «es aproximado para tablas
+		// grandes (>10.000 filas)». Por debajo del umbral se cuenta exacto.
 		$total = 0;
 		if ( empty( $args ) ) {
-			$approx             = $wpdb->get_var( "SELECT TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table'" );
-			$total              = max( (int) $approx, 0 );
-			$this->approx_total = true;
+			$approx = (int) $wpdb->get_var( "SELECT TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table'" );
+			if ( $approx > 10000 ) {
+				$total              = $approx;
+				$this->approx_total = true;
+			} else {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nombre de tabla propio, sin input.
+				$total = (int) $wpdb->get_var( "SELECT COUNT(id) FROM $table" );
+			}
 		} else {
 			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where_clause se compone solo con fragmentos fijos y marcadores, y los valores van en $args.
 			$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(id) FROM $table WHERE $where_clause", $args ) );
@@ -283,17 +297,27 @@ class Admin_Logs_List extends \WP_List_Table {
 			if ( ! empty( $ids ) ) {
 				$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 				// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $placeholders son %d generados sobre $ids (ya pasados por absint).
-				$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE id IN ($placeholders)", $ids ) );
+				$borrados    = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE id IN ($placeholders)", $ids ) );
+				$this->aviso = sprintf(
+					/* translators: %d: number of deleted log entries. */
+					_n( '%d registro eliminado.', '%d registros eliminados.', $borrados, 'convoca-core' ),
+					$borrados
+				);
 			}
 		}
 
 		if ( $this->current_action() === 'purge_30' ) {
 			check_admin_referer( 'bulk-logs' );
 			$date    = wp_date( 'Y-m-d H:i:s', strtotime( '-30 days' ) );
-			$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE created_at < %s", $date ) );
+			$deleted = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE created_at < %s", $date ) );
 			if ( $deleted ) {
 				\Convoca\Core\Logger::info( "Purga manual: $deleted registros antiguos eliminados.", 'System' );
 			}
+			$this->aviso = sprintf(
+				/* translators: %d: number of purged log entries. */
+				_n( '%d registro antiguo purgado.', '%d registros antiguos purgados.', $deleted, 'convoca-core' ),
+				$deleted
+			);
 		}
 	}
 
@@ -334,7 +358,7 @@ class Admin_Logs_List extends \WP_List_Table {
 			<select name="filter_level" aria-label="<?php esc_attr_e( 'Filtrar por nivel', 'convoca-core' ); ?>">
 				<option value=""><?php esc_html_e( 'Todos los niveles', 'convoca-core' ); ?></option>
 				<?php foreach ( $levels as $l ) : ?>
-					<option value="<?php echo esc_attr( $l ); ?>" <?php selected( $filter_level, $l ); ?>><?php echo esc_html( ucfirst( $l ) ); ?></option>
+					<option value="<?php echo esc_attr( $l ); ?>" <?php selected( $filter_level, $l ); ?>><?php echo esc_html( Utils::log_level_label( $l ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
 			<input type="date" name="filter_date_from" value="<?php echo esc_attr( $filter_date_from ); ?>" aria-label="<?php esc_attr_e( 'Desde', 'convoca-core' ); ?>">

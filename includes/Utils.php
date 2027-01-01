@@ -1266,7 +1266,23 @@ class Utils {
 				$css_class .= ' convoca-badge--info';
 				break;
 		}
-		return '<span class="' . esc_attr( $css_class ) . '">' . esc_html( ucfirst( $level ) ) . '</span>';
+		return '<span class="' . esc_attr( $css_class ) . '">' . esc_html( self::log_level_label( $level ) ) . '</span>';
+	}
+
+	/**
+	 * Nombre del nivel de registro en castellano (issue #174).
+	 *
+	 * El valor guardado en la base sigue en inglés (`info`, `warning`…); lo que se pinta, no.
+	 *
+	 * @param string $level Nivel (`info`, `warning`, `error`, `success`).
+	 */
+	public static function log_level_label( string $level ): string {
+		return match ( strtolower( $level ) ) {
+			'error'   => __( 'Error', 'convoca-core' ),
+			'warning' => __( 'Aviso', 'convoca-core' ),
+			'success' => __( 'Éxito', 'convoca-core' ),
+			default   => __( 'Información', 'convoca-core' ),
+		};
 	}
 
 	/**
