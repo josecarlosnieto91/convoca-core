@@ -652,3 +652,10 @@
 	font-size: 0.95rem;
 	opacity: 0.8;
 }
+
+/* Tabla de registros: casillas de selección con objetivo de 24 px (axe target-size, issue #164). */
+.convoca-logs .check-column input[type="checkbox"] {
+	width: 24px;
+	height: 24px;
+	margin: 0;
+}

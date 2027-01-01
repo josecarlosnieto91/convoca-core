@@ -194,6 +194,46 @@ final class AdminLogsListTest extends TestCase {
 	}
 
 	/**
+	 * Y un nombre accesible con la fecha del registro (issue #164): axe marcaba 40 casillas sin
+	 * etiqueta.
+	 */
+	public function test_la_casilla_tiene_nombre_accesible(): void {
+		$casilla = $this->columna( 'column_cb', $this->fila( array( 'created_at' => '2027-01-01 11:31:41' ) ) );
+
+		$this->assertStringContainsString( 'aria-label="Seleccionar registro del 01/01/2027 11:31"', $casilla );
+
+		$sin_fecha = $this->columna( 'column_cb', $this->fila( array( 'created_at' => '' ) ) );
+		$this->assertStringContainsString( 'aria-label="Seleccionar registro #55"', $sin_fecha, 'sin fecha, por identificador' );
+	}
+
+	/**
+	 * Los cuatro filtros tienen nombre accesible (issue #164): dos selects y dos fechas.
+	 */
+	public function test_los_filtros_tienen_nombre_accesible(): void {
+		$GLOBALS['_wp_stores']['col'] = array( 'Core/Lock', 'Common/Security' );
+
+		ob_start();
+		$this->lista->extra_tablenav( 'top' );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'aria-label="Filtrar por plugin"', $html );
+		$this->assertStringContainsString( 'aria-label="Filtrar por nivel"', $html );
+		$this->assertStringContainsString( 'aria-label="Desde"', $html );
+		$this->assertStringContainsString( 'aria-label="Hasta"', $html );
+	}
+
+	/**
+	 * La casilla «seleccionar todo» y las de fila tienen objetivo de 24 px en la pantalla de
+	 * registros (issue #164, axe target-size).
+	 */
+	public function test_las_casillas_tienen_objetivo_de_24_px(): void {
+		$css = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/css/convoca-common.css' );
+
+		$this->assertStringContainsString( '.convoca-logs .check-column input[type="checkbox"]', $css );
+		$this->assertMatchesRegularExpression( '/\.convoca-logs \.check-column input\[type="checkbox"\]\s*\{[^}]*width:\s*24px[^}]*height:\s*24px/s', $css );
+	}
+
+	/**
 	 * Las acciones en bloque son dos, y están escritas para que se entiendan.
 	 */
 	public function test_las_acciones_en_bloque(): void {

@@ -74,11 +74,35 @@ class Admin_Logs_List extends \WP_List_Table {
 	/**
 	 * Casilla de selección de la fila.
 	 *
+	 * Lleva nombre accesible (issue #164): un lector de pantalla anuncia qué registro se marca,
+	 * con su fecha si la fila la trae.
+	 *
 	 * @param object{id: int|string}|array{id?: int|string} $item Fila del listado.
 	 */
 	protected function column_cb( $item ): string {
-		$id = is_object( $item ) ? (int) $item->id : (int) ( $item['id'] ?? 0 );
-		return sprintf( '<input type="checkbox" name="log_ids[]" value="%d">', $id );
+		$id    = is_object( $item ) ? (int) $item->id : (int) ( $item['id'] ?? 0 );
+		$fecha = '';
+		if ( is_object( $item ) && ! empty( $item->created_at ) ) {
+			$ts    = strtotime( (string) $item->created_at );
+			$fecha = $ts ? wp_date( 'd/m/Y H:i', $ts ) : '';
+		}
+		$etiqueta = '' !== $fecha
+			? sprintf(
+				/* translators: %s: date and time of the log entry. */
+				__( 'Seleccionar registro del %s', 'convoca-core' ),
+				$fecha
+			)
+			: sprintf(
+				/* translators: %d: log entry identifier. */
+				__( 'Seleccionar registro #%d', 'convoca-core' ),
+				$id
+			);
+
+		return sprintf(
+			'<input type="checkbox" name="log_ids[]" value="%d" aria-label="%s">',
+			$id,
+			esc_attr( $etiqueta )
+		);
 	}
 
 	/**
@@ -298,20 +322,20 @@ class Admin_Logs_List extends \WP_List_Table {
 		wp_nonce_field( 'bulk-logs' );
 		?>
 		<div class="alignleft actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-			<select name="filter_context">
+			<select name="filter_context" aria-label="<?php esc_attr_e( 'Filtrar por plugin', 'convoca-core' ); ?>">
 				<option value=""><?php esc_html_e( 'Todos los plugins', 'convoca-core' ); ?></option>
 				<?php foreach ( $contexts as $c ) : ?>
 					<option value="<?php echo esc_attr( $c ); ?>" <?php selected( $filter_context, $c ); ?>><?php echo esc_html( $c ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<select name="filter_level">
+			<select name="filter_level" aria-label="<?php esc_attr_e( 'Filtrar por nivel', 'convoca-core' ); ?>">
 				<option value=""><?php esc_html_e( 'Todos los niveles', 'convoca-core' ); ?></option>
 				<?php foreach ( $levels as $l ) : ?>
 					<option value="<?php echo esc_attr( $l ); ?>" <?php selected( $filter_level, $l ); ?>><?php echo esc_html( ucfirst( $l ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<input type="date" name="filter_date_from" value="<?php echo esc_attr( $filter_date_from ); ?>">
-			<input type="date" name="filter_date_to" value="<?php echo esc_attr( $filter_date_to ); ?>">
+			<input type="date" name="filter_date_from" value="<?php echo esc_attr( $filter_date_from ); ?>" aria-label="<?php esc_attr_e( 'Desde', 'convoca-core' ); ?>">
+			<input type="date" name="filter_date_to" value="<?php echo esc_attr( $filter_date_to ); ?>" aria-label="<?php esc_attr_e( 'Hasta', 'convoca-core' ); ?>">
 			<?php submit_button( __( 'Filtrar', 'convoca-core' ), 'convoca-btn convoca-btn-outline', 'filter_action', false ); ?>
 		</div>
 		<?php

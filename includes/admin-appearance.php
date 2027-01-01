@@ -544,7 +544,9 @@ function convoca_logs_page(): void {
 				}
 			}
 			$table->search_box( __( 'Buscar en logs', 'convoca-core' ), 'log_search' );
+			echo '<div class="convoca-logs">';
 			$table->display();
+			echo '</div>';
 			?>
 		</form>
 	</div>
