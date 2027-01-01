@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T12:16:55+00:00\n"
+"POT-Creation-Date: 2027-01-01T13:49:03+00:00\n"
 "Project-Id-Version: Convoca Core 2.6.7\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-core\n"
 "X-Domain: convoca-core\n"
@@ -16,7 +16,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: convoca-core.php:3
-#: includes/Admin_Setup_Wizard.php:265
+#: includes/Admin_Setup_Wizard.php:266
 msgid "Convoca Core"
 msgstr ""
 
@@ -69,7 +69,7 @@ msgstr ""
 #: includes/admin-appearance.php:212
 #: includes/admin-appearance.php:330
 #: includes/admin-appearance.php:503
-#: includes/admin-appearance.php:687
+#: includes/admin-appearance.php:686
 #: includes/admin-global-menu.php:116
 #: includes/admin-global-menu.php:153
 #: includes/admin-global-menu.php:218
@@ -164,75 +164,75 @@ msgstr ""
 msgid "Buscar en logs"
 msgstr ""
 
-#: includes/admin-appearance.php:592
+#: includes/admin-appearance.php:591
 msgid "Detalle del Log"
 msgstr ""
 
-#: includes/admin-appearance.php:594
+#: includes/admin-appearance.php:593
 msgid "Cerrar"
 msgstr ""
 
-#: includes/admin-appearance.php:667
+#: includes/admin-appearance.php:666
 msgid "¿Eliminar los registros seleccionados?"
 msgstr ""
 
-#: includes/admin-appearance.php:671
+#: includes/admin-appearance.php:670
 msgid "¿Purgar los registros de más de 30 días?"
 msgstr ""
 
-#: includes/admin-appearance.php:703
+#: includes/admin-appearance.php:702
 msgid "Socios activos"
 msgstr ""
 
-#: includes/admin-appearance.php:710
+#: includes/admin-appearance.php:709
 msgid "Altas este mes"
 msgstr ""
 
-#: includes/admin-appearance.php:717
+#: includes/admin-appearance.php:716
 msgid "Inscripciones confirmadas"
 msgstr ""
 
-#: includes/admin-appearance.php:724
+#: includes/admin-appearance.php:723
 msgid "En lista de espera"
 msgstr ""
 
-#: includes/admin-appearance.php:731
+#: includes/admin-appearance.php:730
 msgid "Ingresos este mes"
 msgstr ""
 
-#: includes/admin-appearance.php:738
+#: includes/admin-appearance.php:737
 msgid "Turnos sin cubrir"
 msgstr ""
 
-#: includes/admin-appearance.php:746
+#: includes/admin-appearance.php:745
 msgid "Panel de Control Convoca"
 msgstr ""
 
-#: includes/admin-appearance.php:748
+#: includes/admin-appearance.php:747
 msgid "Actualizar datos"
 msgstr ""
 
-#: includes/admin-appearance.php:749
+#: includes/admin-appearance.php:748
 msgid "Generar memoria PDF"
 msgstr ""
 
-#: includes/admin-appearance.php:770
+#: includes/admin-appearance.php:769
 msgid "Tendencia (6 meses)"
 msgstr ""
 
-#: includes/admin-appearance.php:796
+#: includes/admin-appearance.php:795
 msgid "Ingresos mensuales"
 msgstr ""
 
-#: includes/admin-appearance.php:816
+#: includes/admin-appearance.php:815
 msgid "Inscripciones por estado"
 msgstr ""
 
-#: includes/admin-appearance.php:835
+#: includes/admin-appearance.php:834
 msgid "Métodos de pago (mes)"
 msgstr ""
 
-#: includes/admin-appearance.php:854
+#: includes/admin-appearance.php:853
 msgid "Últimos 7 días — Pagos"
 msgstr ""
 
@@ -364,7 +364,7 @@ msgstr ""
 
 #. translators: %s: database table name
 #: includes/admin-global-menu.php:190
-#: includes/Admin_Setup_Wizard.php:271
+#: includes/Admin_Setup_Wizard.php:272
 #, php-format
 msgid "Tabla %s"
 msgstr ""
@@ -925,9 +925,9 @@ msgid "Asistente"
 msgstr ""
 
 #: includes/Admin_Setup_Wizard.php:167
-#: includes/Admin_Setup_Wizard.php:607
-#: includes/Admin_Setup_Wizard.php:1046
-#: includes/Admin_Setup_Wizard.php:1179
+#: includes/Admin_Setup_Wizard.php:608
+#: includes/Admin_Setup_Wizard.php:1047
+#: includes/Admin_Setup_Wizard.php:1180
 msgid "Acceso denegado."
 msgstr ""
 
@@ -968,475 +968,475 @@ msgstr ""
 msgid "Finalización"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:237
+#: includes/Admin_Setup_Wizard.php:238
 msgid "completado"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:238
+#: includes/Admin_Setup_Wizard.php:239
 msgid "paso actual"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:238
+#: includes/Admin_Setup_Wizard.php:239
 msgid "pendiente"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:240
+#: includes/Admin_Setup_Wizard.php:241
 msgid "Volver a este paso"
 msgstr ""
 
 #. translators: 1: step name, 2: step state (completado, paso actual, pendiente).
-#: includes/Admin_Setup_Wizard.php:251
+#: includes/Admin_Setup_Wizard.php:252
 #, php-format
 msgid "Paso %1$s: %2$s"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:265
+#: includes/Admin_Setup_Wizard.php:266
 msgid "Plugin activo."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:265
+#: includes/Admin_Setup_Wizard.php:266
 msgid "Activa Convoca Core."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:271
+#: includes/Admin_Setup_Wizard.php:272
 msgid "Correcto."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:271
+#: includes/Admin_Setup_Wizard.php:272
 msgid "No encontrada."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:275
+#: includes/Admin_Setup_Wizard.php:276
 msgid "1. Infraestructura y Base de Datos"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:430
-#: includes/Admin_Setup_Wizard.php:945
+#: includes/Admin_Setup_Wizard.php:431
+#: includes/Admin_Setup_Wizard.php:946
 msgid "2. Páginas del Sistema"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:459
+#: includes/Admin_Setup_Wizard.php:460
 msgid "Crear o reparar páginas"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:478
+#: includes/Admin_Setup_Wizard.php:479
 msgid "No existe la página."
 msgstr ""
 
 #. translators: %s: shortcode esperado en la página
-#: includes/Admin_Setup_Wizard.php:482
+#: includes/Admin_Setup_Wizard.php:483
 #, php-format
 msgid "Existe, pero su contenido no incluye %s."
 msgstr ""
 
 #. translators: 1: module name, 2: shortcode
-#: includes/Admin_Setup_Wizard.php:490
+#: includes/Admin_Setup_Wizard.php:491
 #, php-format
 msgid "Falta %1$s: ningún plugin activo registra %2$s."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:611
+#: includes/Admin_Setup_Wizard.php:612
 msgid "Otra operación de creación de páginas está en curso."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:639
-#: includes/Admin_Setup_Wizard.php:967
+#: includes/Admin_Setup_Wizard.php:640
+#: includes/Admin_Setup_Wizard.php:968
 msgid "3. Planes de Membresía"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:641
+#: includes/Admin_Setup_Wizard.php:642
 msgid "No se han detectado planes. Activa Convoca Members para configurarlos."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:643
+#: includes/Admin_Setup_Wizard.php:644
 msgid "Marca los planes disponibles, edita su nombre, modalidad y precio anual:"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:651
-#: includes/Admin_Setup_Wizard.php:816
+#: includes/Admin_Setup_Wizard.php:652
+#: includes/Admin_Setup_Wizard.php:817
 msgid "Activo"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:652
+#: includes/Admin_Setup_Wizard.php:653
 msgid "Nombre visible"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:653
+#: includes/Admin_Setup_Wizard.php:654
 msgid "ID corto"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:654
+#: includes/Admin_Setup_Wizard.php:655
 msgid "Modalidad"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:655
+#: includes/Admin_Setup_Wizard.php:656
 msgid "Precio (€)"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:677
+#: includes/Admin_Setup_Wizard.php:678
 msgid "Solo minúsculas, números y guiones"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:692
+#: includes/Admin_Setup_Wizard.php:693
 msgid "Guardar planes"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:695
+#: includes/Admin_Setup_Wizard.php:696
 msgid "Los planes se guardan en Convoca Members (Ajustes → Miembros → Planes) y se aplican al formulario de alta."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:706
+#: includes/Admin_Setup_Wizard.php:707
 msgid "4. Configuración de Redsys"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:713
+#: includes/Admin_Setup_Wizard.php:714
 msgid "Merchant Code"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:717
+#: includes/Admin_Setup_Wizard.php:718
 msgid "Secret Key"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:719
+#: includes/Admin_Setup_Wizard.php:720
 msgid "Configurada — déjalo vacío para conservarla"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:719
+#: includes/Admin_Setup_Wizard.php:720
 msgid "Sin configurar"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:721
+#: includes/Admin_Setup_Wizard.php:722
 msgid "La clave está guardada. No se muestra en la página."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:726
-#: includes/Admin_Setup_Wizard.php:751
+#: includes/Admin_Setup_Wizard.php:727
+#: includes/Admin_Setup_Wizard.php:752
 msgid "Guardar"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:736
+#: includes/Admin_Setup_Wizard.php:737
 msgid "5. Convoca Shifts"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:743
+#: includes/Admin_Setup_Wizard.php:744
 msgid "Hora de apertura"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:747
+#: includes/Admin_Setup_Wizard.php:748
 msgid "Hora de cierre"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:767
-#: includes/Admin_Setup_Wizard.php:1004
+#: includes/Admin_Setup_Wizard.php:768
+#: includes/Admin_Setup_Wizard.php:1005
 msgid "Convoca Members"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:768
+#: includes/Admin_Setup_Wizard.php:769
 msgid "Fichas de socios, cuotas, carnets digitales y área personal."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:772
-#: includes/Admin_Setup_Wizard.php:1005
+#: includes/Admin_Setup_Wizard.php:773
+#: includes/Admin_Setup_Wizard.php:1006
 msgid "Convoca Enroll"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:773
+#: includes/Admin_Setup_Wizard.php:774
 msgid "Inscripciones a actividades, listas de espera y asistencia."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:777
-#: includes/Admin_Setup_Wizard.php:1006
+#: includes/Admin_Setup_Wizard.php:778
+#: includes/Admin_Setup_Wizard.php:1007
 msgid "Convoca Gateway"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:778
+#: includes/Admin_Setup_Wizard.php:779
 msgid "Cobro de cuotas con tarjeta o Bizum vía Redsys."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:782
-#: includes/Admin_Setup_Wizard.php:1007
+#: includes/Admin_Setup_Wizard.php:783
+#: includes/Admin_Setup_Wizard.php:1008
 msgid "Convoca Shifts"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:783
+#: includes/Admin_Setup_Wizard.php:784
 msgid "Turnos de voluntariado con calendario y check-in."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:787
-#: includes/Admin_Setup_Wizard.php:1008
+#: includes/Admin_Setup_Wizard.php:788
+#: includes/Admin_Setup_Wizard.php:1009
 msgid "Convoca Publisher"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:788
+#: includes/Admin_Setup_Wizard.php:789
 msgid "Publica en 7 redes sociales desde una sola entrada."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:792
-#: includes/Admin_Setup_Wizard.php:1009
+#: includes/Admin_Setup_Wizard.php:793
+#: includes/Admin_Setup_Wizard.php:1010
 msgid "Convoca Assistant"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:793
+#: includes/Admin_Setup_Wizard.php:794
 msgid "Asistente conversacional local, sin IA, sin enviar datos."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:798
+#: includes/Admin_Setup_Wizard.php:799
 msgid "6. El Ecosistema Convoca"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:801
+#: includes/Admin_Setup_Wizard.php:802
 msgid "Tema de los documentos guardado."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:805
+#: includes/Admin_Setup_Wizard.php:806
 msgid "Cada módulo es un plugin independiente: funciona solo o en conjunto con el resto. Todo es open source y los datos viven en tu propia web."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:816
+#: includes/Admin_Setup_Wizard.php:817
 msgid "No instalado"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:822
+#: includes/Admin_Setup_Wizard.php:823
 msgid "💡 Importar tus socios actuales: ve a Miembros → Importar CSV y arrastra tu hoja de Excel. En segundos tendrás todas las fichas digitales."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:825
+#: includes/Admin_Setup_Wizard.php:826
 msgid "¿Necesitas instalar algún módulo? Encuéntralos en WordPress.org o en getconvoca.app — los módulos base son gratuitos para siempre."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:828
-#: includes/Admin_Setup_Wizard.php:837
+#: includes/Admin_Setup_Wizard.php:829
+#: includes/Admin_Setup_Wizard.php:838
 msgid "Tema de los documentos"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:830
+#: includes/Admin_Setup_Wizard.php:831
 msgid "Elige el estilo por defecto de carnets, certificados y emails transaccionales. Podrás cambiarlo después en Ajustes → Documentos."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:841
+#: includes/Admin_Setup_Wizard.php:842
 msgid "Claro (por defecto)"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:846
+#: includes/Admin_Setup_Wizard.php:847
 msgid "Oscuro"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:850
+#: includes/Admin_Setup_Wizard.php:851
 msgid "Guardar tema"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:862
+#: includes/Admin_Setup_Wizard.php:863
 msgid "7. Finalización"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:897
+#: includes/Admin_Setup_Wizard.php:898
 msgid "Finalizar configuración"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:900
+#: includes/Admin_Setup_Wizard.php:901
 msgid "Faltan requisitos obligatorios. Revisa los pasos marcados en ámbar."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:924
+#: includes/Admin_Setup_Wizard.php:925
 msgid "1. Infraestructura"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:927
+#: includes/Admin_Setup_Wizard.php:928
 msgid "Convoca Core activo."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:927
+#: includes/Admin_Setup_Wizard.php:928
 msgid "Convoca Core NO activo."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:928
+#: includes/Admin_Setup_Wizard.php:929
 msgid "Tablas de base de datos creadas."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:928
+#: includes/Admin_Setup_Wizard.php:929
 msgid "Faltan tablas de base de datos."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:930
+#: includes/Admin_Setup_Wizard.php:931
 msgid "Ejecuta el paso 1 para crear la infraestructura."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:948
+#: includes/Admin_Setup_Wizard.php:949
 msgid "Crea las páginas pendientes en el paso 2."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:970
+#: includes/Admin_Setup_Wizard.php:971
 msgid "Sin planes activos."
 msgstr ""
 
 #. translators: %d: número de planes activos
-#: includes/Admin_Setup_Wizard.php:972
+#: includes/Admin_Setup_Wizard.php:973
 #, php-format
 msgid "%d planes activos:"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:975
+#: includes/Admin_Setup_Wizard.php:976
 msgid "Activa al menos un plan en el paso 3."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:983
+#: includes/Admin_Setup_Wizard.php:984
 msgid "4. Pagos (Redsys)"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:985
+#: includes/Admin_Setup_Wizard.php:986
 msgid "Merchant Code configurado."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:985
+#: includes/Admin_Setup_Wizard.php:986
 msgid "Merchant Code vacío."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:986
+#: includes/Admin_Setup_Wizard.php:987
 msgid "Completa la configuración de Redsys en el paso 4."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:993
+#: includes/Admin_Setup_Wizard.php:994
 msgid "5. Turnos de Voluntariado"
 msgstr ""
 
 #. translators: 1: opening time, 2: closing time.
-#: includes/Admin_Setup_Wizard.php:995
+#: includes/Admin_Setup_Wizard.php:996
 #, php-format
 msgid "Horario del centro: %1$s – %2$s"
 msgstr ""
 
 #. translators: 1: opening time, 2: closing time.
-#: includes/Admin_Setup_Wizard.php:996
+#: includes/Admin_Setup_Wizard.php:997
 msgid "Define el horario en el paso 5."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:1019
+#: includes/Admin_Setup_Wizard.php:1020
 msgid "6. Ecosistema Convoca"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:1023
+#: includes/Admin_Setup_Wizard.php:1024
 msgid "Los 6 módulos están instalados y activos."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:1025
+#: includes/Admin_Setup_Wizard.php:1026
 #, php-format
 msgid "%d de 6 módulos activos."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:1026
+#: includes/Admin_Setup_Wizard.php:1027
 msgid "Faltan: "
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:1028
+#: includes/Admin_Setup_Wizard.php:1029
 msgid "Activa los módulos restantes en el paso 6."
 msgstr ""
 
 #. translators: %s: slug en conflicto
-#: includes/Admin_Setup_Wizard.php:1055
+#: includes/Admin_Setup_Wizard.php:1056
 #, php-format
 msgid "El ID corto «%s» ya está en uso. Elige otro."
 msgstr ""
 
 #. translators: %s: slug en conflicto
-#: includes/Admin_Setup_Wizard.php:1056
+#: includes/Admin_Setup_Wizard.php:1057
 msgid "No se guardó: el ID corto introducido ya existe."
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:1190
+#: includes/Admin_Setup_Wizard.php:1191
 msgid "Anterior"
 msgstr ""
 
-#: includes/Admin_Setup_Wizard.php:1195
+#: includes/Admin_Setup_Wizard.php:1196
 msgid "Siguiente"
 msgstr ""
 
-#: includes/Admin_Templates.php:58
+#: includes/Admin_Templates.php:92
 msgid "Plantillas PDF (Convoca)"
 msgstr ""
 
-#: includes/Admin_Templates.php:59
+#: includes/Admin_Templates.php:93
 msgid "Plantillas PDF"
 msgstr ""
 
-#: includes/Admin_Templates.php:83
+#: includes/Admin_Templates.php:117
 msgid "Plantillas restauradas a sus valores por defecto."
 msgstr ""
 
 #. translators: %s: template name
-#: includes/Admin_Templates.php:105
+#: includes/Admin_Templates.php:139
 #, php-format
 msgid "Error: La plantilla \"%s\" contiene HTML inválido o peligroso."
 msgstr ""
 
-#: includes/Admin_Templates.php:121
+#: includes/Admin_Templates.php:155
 msgid "Plantillas actualizadas correctamente."
 msgstr ""
 
-#: includes/Admin_Templates.php:123
+#: includes/Admin_Templates.php:157
 msgid "No hay cambios que guardar."
 msgstr ""
 
-#: includes/Admin_Templates.php:438
+#: includes/Admin_Templates.php:473
 msgid "Convoca: Las plantillas PDF se han restaurado a sus valores por defecto debido a datos corruptos. Se ha guardado una copia de seguridad."
 msgstr ""
 
-#: includes/Admin_Templates.php:460
+#: includes/Admin_Templates.php:495
 msgid "Convoca: Algunas plantillas PDF estaban corruptas. Se han restaurado a sus valores por defecto. Se ha guardado una copia de seguridad."
 msgstr ""
 
-#: includes/Admin_Templates.php:489
+#: includes/Admin_Templates.php:524
 msgid "Acuerdo de Incorporación"
 msgstr ""
 
-#: includes/Admin_Templates.php:490
+#: includes/Admin_Templates.php:525
 msgid "Anexo de Voluntariado"
 msgstr ""
 
-#: includes/Admin_Templates.php:491
+#: includes/Admin_Templates.php:526
 msgid "Certificado"
 msgstr ""
 
-#: includes/Admin_Templates.php:492
+#: includes/Admin_Templates.php:527
 msgid "Acuerdo de Desvinculación"
 msgstr ""
 
-#: includes/Admin_Templates.php:544
+#: includes/Admin_Templates.php:668
 msgid "Plantillas de documentos"
 msgstr ""
 
 #. translators: %s: template name.
-#: includes/Admin_Templates.php:559
+#: includes/Admin_Templates.php:683
 #, php-format
 msgid "Código HTML de %s"
 msgstr ""
 
-#: includes/Admin_Templates.php:583
+#: includes/Admin_Templates.php:707
 msgid "Plantillas de Documentos (PDF)"
 msgstr ""
 
-#: includes/Admin_Templates.php:584
+#: includes/Admin_Templates.php:708
 msgid "Edita el diseño HTML de los documentos PDF o restaura los valores por defecto."
 msgstr ""
 
-#: includes/Admin_Templates.php:589
+#: includes/Admin_Templates.php:713
 msgid "Aquí puedes modificar el diseño HTML de los documentos generados por el sistema de firmas (Convoca Core)."
 msgstr ""
 
 #. translators: %s: lista de marcadores disponibles.
-#: includes/Admin_Templates.php:593
+#: includes/Admin_Templates.php:717
 #, php-format
 msgid "Utiliza etiquetas como %s para que se rellenen automáticamente según el contexto."
 msgstr ""
 
-#: includes/Admin_Templates.php:602
+#: includes/Admin_Templates.php:726
 msgid "Guardar Cambios"
 msgstr ""
 
-#: includes/Admin_Templates.php:608
+#: includes/Admin_Templates.php:732
 msgid "¿Estás seguro de que deseas restaurar las plantillas por defecto? Perderás cualquier cambio que hayas hecho en el HTML."
 msgstr ""
 
-#: includes/Admin_Templates.php:611
+#: includes/Admin_Templates.php:735
 msgid "Restaurar Plantillas por Defecto"
 msgstr ""
 
