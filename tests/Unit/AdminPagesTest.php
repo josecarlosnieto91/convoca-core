@@ -162,6 +162,21 @@ final class AdminPagesTest extends TestCase {
 	}
 
 	/**
+	 * La pantalla de Registros pinta la tabla de verdad (regresión #181): el `display()` va
+	 * dentro de PHP y envuelto en `.convoca-logs`. Sin `<?php`, la plantilla imprimía el código
+	 * como texto y la tabla, los filtros y el modal se quedaban sin contenido.
+	 */
+	public function test_el_registro_pinta_la_tabla_y_no_el_codigo_php(): void {
+		$GLOBALS['_test_caps'] = array( 'manage_convoca_logs' => true );
+
+		$html = $this->pintar( 'Convoca\\Core\\convoca_logs_page' );
+
+		$this->assertStringContainsString( 'La vista de logs requiere el panel de administración.', $html, 'display() se ejecuta dentro de PHP' );
+		$this->assertStringNotContainsString( '$table->display();', $html, 'el código PHP no se imprime como texto' );
+		$this->assertMatchesRegularExpression( '/<div class="convoca-logs">\s*<div class="notice notice-warning">/', $html, 'la salida de la tabla va dentro de su contenedor' );
+	}
+
+	/**
 	 * **La retención se guarda saneada**, no como texto: son días, no comentarios.
 	 */
 	public function test_la_retencion_se_guarda_saneada(): void {

@@ -581,10 +581,9 @@ function convoca_logs_page(): void {
 			<input type="hidden" name="page" value="conv-logs-central">
 			<?php convoca_logs_campos_ocultos(); ?>
 			<?php $table->search_box( __( 'Buscar en logs', 'convoca-core' ), 'log_search' ); ?>
-			echo '<div class="convoca-logs">';
-			$table->display();
-			echo '</div>';
-			?>
+			<div class="convoca-logs">
+				<?php $table->display(); ?>
+			</div>
 		</form>
 	</div>
 	<div id="conv-log-modal-backdrop" class="conv-log-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100000;align-items:center;justify-content:center;">
