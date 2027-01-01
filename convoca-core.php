@@ -358,22 +358,26 @@ if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'Convoca\\Core\\CLI_Migracio
 
 
 /* ── REST endpoint: /convoca/v1/admin/metrics ── */
-add_action(
-	'rest_api_init',
-	function () {
-		register_rest_route(
-			'convoca/v1',
-			'/admin/metrics',
-			array(
-				'methods'             => 'GET',
-				'callback'            => 'Convoca\\Core\\convoca_rest_metrics',
-				'permission_callback' => function () {
-					return current_user_can( 'manage_options' );
-				},
-			)
-		);
-	}
-);
+add_action( 'rest_api_init', 'Convoca\\Core\\convoca_rest_metrics_registrar' );
+
+/**
+ * Registra la ruta `/convoca/v1/admin/metrics`.
+ *
+ * @return void
+ */
+function convoca_rest_metrics_registrar(): void {
+	register_rest_route(
+		'convoca/v1',
+		'/admin/metrics',
+		array(
+			'methods'             => 'GET',
+			'callback'            => 'Convoca\\Core\\convoca_rest_metrics',
+			'permission_callback' => function () {
+				return current_user_can( 'manage_options' );
+			},
+		)
+	);
+}
 
 /**
  * Métricas del endpoint `/convoca/v1/admin/metrics` (issue #161: una sola implementación).

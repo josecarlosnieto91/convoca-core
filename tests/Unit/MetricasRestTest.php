@@ -26,11 +26,7 @@ class MetricasRestTest extends TestCase {
 	public function test_la_ruta_de_metricas_usa_la_funcion_unica(): void {
 		$GLOBALS['_wp_routes'] = array();
 
-		foreach ( (array) ( $GLOBALS['_wp_hooks']['rest_api_init'] ?? array() ) as $cb ) {
-			if ( is_callable( $cb ) ) {
-				$cb();
-			}
-		}
+		\Convoca\Core\convoca_rest_metrics_registrar();
 
 		$ruta = null;
 		foreach ( (array) $GLOBALS['_wp_routes'] as $registrada ) {
