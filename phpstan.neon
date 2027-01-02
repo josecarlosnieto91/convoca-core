@@ -48,6 +48,10 @@ parameters:
             identifier: requireOnce.fileNotFound
             path: includes/Utils.php
         -
+            message: '#Path in require_once\(\) "/tmp/wp/wp-admin/#'
+            identifier: requireOnce.fileNotFound
+            path: includes/Update_Client.php
+        -
             message: '#Path in require_once\(\) "/tmp/wp/wp-content/plugins/convoca-core/vendor/autoload.php"#'
             identifier: requireOnce.fileNotFound
             path: includes/Signature.php
@@ -59,6 +63,12 @@ parameters:
             message: '#Right side of && is always true#'
             identifier: booleanAnd.rightAlwaysTrue
             path: includes/Logger.php
+        # Igual que en Logger: WP_DEBUG se fija a true en el bootstrap de análisis y en producción es
+        # configurable; el chequeo definido&&WP_DEBUG es correcto en runtime.
+        -
+            message: '#Right side of && is always true#'
+            identifier: booleanAnd.rightAlwaysTrue
+            path: includes/Update_Client.php
         # check_admin_referer() muere (wp_die) si el nonce falla: el stub lo tipa
         # como siempre-true con stubs recientes; el patrón isset&&check_admin_referer
         # es el estándar WP de verificación de nonce en POST.

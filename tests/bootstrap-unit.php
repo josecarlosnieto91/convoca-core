@@ -104,6 +104,27 @@ if (!function_exists('get_transient')) {
     }
 }
 
+// --- Site transients (update_plugins / update_themes / caché del actualizador) ---
+if (!function_exists('get_site_transient')) {
+    function get_site_transient($key) {
+        $s = $GLOBALS['_wp_stores']['site_transients'] ?? array();
+        return array_key_exists($key, $s) ? $s[$key] : false;
+    }
+    function set_site_transient($key, $value, $exp = 0) {
+        // Como WordPress: el filtro `pre_set_site_transient_{$key}` puede cambiar el valor o
+        // devolver `false` (entonces no se guarda).
+        $value = apply_filters("pre_set_site_transient_{$key}", $value, $key);
+        if (false === $value) {
+            return false;
+        }
+        $GLOBALS['_wp_stores']['site_transients'][$key] = $value;
+        return true;
+    }
+    function delete_site_transient($key) {
+        unset($GLOBALS['_wp_stores']['site_transients'][$key]); return true;
+    }
+}
+
 // --- Post meta functions ---
 if (!function_exists('get_post_meta')) {
     function get_post_meta($id, $key, $single = false) {
@@ -550,6 +571,10 @@ if (!function_exists('current_user_can')) {
  * ¿Estamos en el panel? La campana del admin bar sólo se pinta ahí.
  */
 if (!function_exists('is_admin')) { function is_admin() { return !empty($GLOBALS['_wp_stores']['is_admin']); } }
+if (!function_exists('wp_get_environment_type')) {
+    /** Entorno de WordPress (`production` por defecto); la prueba lo fija en `_wp_stores['environment_type']`. */
+    function wp_get_environment_type() { return (string) ($GLOBALS['_wp_stores']['environment_type'] ?? 'production'); }
+}
 
 /** ¿Petición ajax o cron? Las pantallas que redirigen no deben hacerlo ahí. */
 if (!function_exists('wp_doing_ajax')) { function wp_doing_ajax() { return !empty($GLOBALS['_wp_stores']['doing_ajax']); } }
@@ -820,6 +845,14 @@ if (!function_exists('wp_remote_post')) {
      */
     function wp_remote_post($u, $a = []) {
         $GLOBALS['_wp_http_posts'][] = ['url' => $u, 'args' => $a];
+        // Cola de respuestas (`_wp_stores['http_response_queue']`): una por petición, para probar
+        // pasadas con varios productos. Cada elemento puede ser una respuesta o un callable que la
+        // produce (y que puede mirar la petición).
+        if (!empty($GLOBALS['_wp_stores']['http_response_queue']) && is_array($GLOBALS['_wp_stores']['http_response_queue'])) {
+            $siguiente = array_shift($GLOBALS['_wp_stores']['http_response_queue']);
+            if (is_callable($siguiente)) { return $siguiente($u, $a); }
+            return $siguiente;
+        }
         // Se devuelve lo programado sea lo que sea: un `WP_Error` también es una respuesta legítima de
         // `wp_remote_post()`, y con `is_array()` se descartaba —así no había forma de simular un fallo de red,
         // y la rama que evita degradar una licencia activa quedaba inmedible.
@@ -2052,6 +2085,23 @@ if (!function_exists('wp_remote_retrieve_response_code')) {
 if (!function_exists('wp_remote_retrieve_body')) {
     function wp_remote_retrieve_body($r) { return (string) ($r['body'] ?? ''); }
 }
+if (!function_exists('wp_remote_retrieve_header')) {
+    /** Cabecera de respuesta HTTP (en minúsculas, como WordPress); `''` si no está. */
+    function wp_remote_retrieve_header($r, $header) {
+        $cabeceras = $r['headers'] ?? array();
+        if (is_object($cabeceras) && method_exists($cabeceras, 'getAll')) {
+            return $cabeceras->getAll((string) $header);
+        }
+        $cabeceras = is_array($cabeceras) ? $cabeceras : array();
+        $clave = strtolower((string) $header);
+        foreach ($cabeceras as $nombre => $valor) {
+            if (strtolower((string) $nombre) === $clave) {
+                return $valor;
+            }
+        }
+        return '';
+    }
+}
 if (!function_exists('is_wp_error')) {
     // Ya suele existir; si no, la mínima: un array de respuesta no es un error.
     function is_wp_error($t) { return $t instanceof \WP_Error; }
@@ -2440,6 +2490,43 @@ if (!function_exists('get_plugin_data')) {
     function get_plugin_data($file = '', $markup = true, $translate = true) {
         $datos = (array) ($GLOBALS['_wp_stores']['plugin_data'][(string) $file] ?? array());
         return array_merge(array('Name' => '', 'Version' => ''), $datos);
+    }
+}
+if (!function_exists('get_plugins')) {
+    /**
+     * Plugins instalados: `_wp_stores['plugins']` con la forma de `get_plugins()`
+     * (`'convoca-core/convoca-core.php' => ['Name' => ..., 'Version' => ...]`).
+     */
+    function get_plugins() {
+        return (array) ($GLOBALS['_wp_stores']['plugins'] ?? array());
+    }
+}
+if (!class_exists('WP_Theme')) {
+    /** Tema instalado mínimo: existencia y cabeceras (`Version`), desde `_wp_stores['themes']`. */
+    class WP_Theme {
+        private $stylesheet;
+        public function __construct($stylesheet = '') { $this->stylesheet = (string) $stylesheet; }
+        public function exists() {
+            $temas = $GLOBALS['_wp_stores']['themes'] ?? array();
+            if (!array_key_exists($this->stylesheet, $temas)) { return false; }
+            $tema = $temas[$this->stylesheet];
+            return is_array($tema) ? (bool) ($tema['exists'] ?? true) : (bool) $tema;
+        }
+        public function get($header) {
+            $temas = $GLOBALS['_wp_stores']['themes'] ?? array();
+            $tema  = $temas[$this->stylesheet] ?? array();
+            return is_array($tema) ? (string) ($tema[$header] ?? '') : '';
+        }
+        public function get_stylesheet() { return $this->stylesheet; }
+        public function get_template() { return $this->stylesheet; }
+    }
+}
+if (!function_exists('wp_get_theme')) {
+    function wp_get_theme($stylesheet = null, $theme_root = null) {
+        if (null === $stylesheet) {
+            $stylesheet = (string) ($GLOBALS['_wp_stores']['stylesheet'] ?? '');
+        }
+        return new WP_Theme((string) $stylesheet);
     }
 }
 

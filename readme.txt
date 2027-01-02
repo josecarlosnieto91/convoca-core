@@ -31,6 +31,8 @@ Base plugin for the Convoca ecosystem. Provides shared functionality for all oth
 
 This plugin may connect to an external license validation service at `getconvoca.app/api/license.php` to verify PRO license keys. This connection is entirely optional and only occurs when the administrator enters a license key in the admin panel. The plugin works without this connection with all free features.
 
+It also checks for its own updates (and those of the other Convoca plugins and themes that support it) against `getconvoca.app/api/update.php`: once per product and hour at most, without any request while loading the plugin, and cancelled automatically if the service answers with a rate limit or fails. PRO products send the license key and site URL in the POST body over HTTPS to check updates; free products never send a license. Update packages are served by `getconvoca.app/api/download.php` with a short-lived signed URL. No personal data is sent for update checks beyond the site URL.
+
 = Privacy =
 
 This plugin is the technical core of the Convoca ecosystem and provides infrastructure functionality. It does not directly collect personal data, but its centralized logging system may record user and administrator actions that indirectly include personal data (IP addresses, timestamps, performed actions, request content). The rate limiting system temporarily stores IP addresses to prevent abuse.

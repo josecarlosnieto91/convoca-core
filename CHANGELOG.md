@@ -1,3 +1,14 @@
+## [Unreleased]
+
+### Añadido
+
+- **Actualizador propio desde getconvoca.app** (`Convoca\Core\Update_Client`): WordPress ofrece las
+  actualizaciones de los plugins y temas Convoca (vía clásica `pre_set_site_transient_update_plugins`
+  / `update_themes`, sin `Update URI`) y las aplica con el toggle de auto-actualización del
+  administrador. Licencia PRO (en el cuerpo POST, nunca en logs ni transients), canal `stable`/`beta`/
+  `nightly`, caché de 1 h con cortacircuitos, renovación de la firma caducada antes de descargar,
+  avisos de licencia y convivencia con wp.org. Contrato en `docs/API.md`.
+
 ## [2.6.8] — 2027-01-02
 
 ### Corregido

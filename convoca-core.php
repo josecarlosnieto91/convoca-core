@@ -136,6 +136,10 @@ function convoca_core_init( string $clase ): bool {
 
 convoca_core_require( 'Rest_Hardening.php' );
 
+// Actualizador propio (plugins y temas) desde getconvoca.app. Se carga siempre —también en cron,
+// donde corre `wp_maybe_auto_update()`— y no hace ninguna petición al cargar: todo va en ganchos.
+convoca_core_require( 'Update_Client.php' );
+
 /**
  * Basic Autoloader fallback.
  * Supports Convoca\Core\ClassName mapped to includes/ClassName.php
@@ -303,6 +307,9 @@ add_action(
 
 		// Initialize license manager.
 		convoca_core_init( License_Manager::class );
+
+		// Actualizador propio: solo registra ganchos (cero HTTP al cargar).
+		convoca_core_init( Update_Client::class );
 
 		// Servir `/.well-known/convoca-license.txt` (license-api#48). Es un fichero de funciones, no
 		// una clase: el autoload PSR-4 no lo trae, hay que requerirlo aquí.
